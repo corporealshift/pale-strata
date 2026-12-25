@@ -74,8 +74,8 @@ All art is generated programmatically / by AI agents using a hybrid 3D workflow:
 ### M2: Core RPG Loop — Leveling, Tablets, Loot & Enchanting
 - [x] **Character Level-Ups (M2A):** Enemy XP drops → character level-up granting manual **Stat Points** (`Might`, `Dexterity`, `Resonance`, `Grit`) + **1 Class/Level Perk** picker (`data/perks.json`).
 - [x] **Found Tablets & Loadout Swapping (M2A):** Collectible ancient tablets in the world that unlock new skills (including cross-class/strata skills); loadout UI to swap which 4 active skills sit on the combat bar.
-- [ ] **D2-Inspired Loot Generator (`data/items.json`, `data/affixes.json`):** Normal, Magic, Rare, and Unique/Relic drops with crisp ground labels, tap-to-pickup, and clean mobile **slot-bag inventory** with tap-to-compare and quick-equip.
-- [ ] **Enchantment System (`data/enchantments.json`):** Salvage/harvest strata essences and imbue/alter gear at camp (limited rare socketing; primary crafting depth in enchantments).
+- [x] **D2-Inspired Loot Generator (M2B; `data/items.json`, `data/affixes.json`, `src/loot/`):** Normal, Magic, Rare, and Unique/Relic drops with crisp ground labels, tap-to-pickup, and clean mobile **slot-bag inventory** with tap-to-compare and quick-equip.
+- [ ] **Enchantment System (M2C; `data/enchantments.json`; salvage already yields strata shards):** Salvage/harvest strata essences and imbue/alter gear at camp (limited rare socketing; primary crafting depth in enchantments).
 - [ ] **Strata Tonics:** 2–3 scarce single-use tactical elixirs (e.g., Piercing Sight, Stone-Skin, Resonance Surge) slotted on the HUD.
 
 ### M3: Open-ish Surface + Deep Procedural Strata Generator

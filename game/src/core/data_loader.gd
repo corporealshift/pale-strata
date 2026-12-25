@@ -5,12 +5,21 @@ var classes_by_id: Dictionary = {}
 var skills_by_id: Dictionary = {}
 var regions_by_id: Dictionary = {}
 var perks_by_id: Dictionary = {}
+var item_slots: Array[String] = []
+var item_slot_names: Dictionary = {}
+var rarities_by_id: Dictionary = {}
+var rare_names: Dictionary = {}
+var item_bases_by_id: Dictionary = {}
+var uniques_by_id: Dictionary = {}
+var affixes_by_id: Dictionary = {}
 
 ## Every modifier key the simulation understands. Generated content (rho) that uses
 ## anything else is reported at load instead of silently doing nothing.
-const PERK_MODIFIER_KEYS: Array[String] = [
+const MODIFIER_KEYS: Array[String] = [
 	"damage_pct", "crit_chance", "crit_damage", "cooldown_pct",
 	"max_health_pct", "max_energy_pct", "energy_regen_pct", "damage_taken_pct",
+	"might", "dexterity", "resonance", "grit",
+	"damage_flat", "skill_rank", "max_health", "max_energy", "health_on_hit", "light_radius_pct",
 	"move_speed_pct", "guard_seconds", "health_on_kill", "energy_on_kill", "skill_xp_pct",
 ]
 
@@ -24,6 +33,7 @@ func reload_all() -> void:
 	skills_by_id.clear()
 	regions_by_id.clear()
 	perks_by_id.clear()
+	_load_items()
 
 	var classes_doc := _load_json("res://data/classes.json")
 	for entry in classes_doc.get("classes", []):
@@ -62,13 +72,47 @@ func get_perk_def(perk_id: String) -> Dictionary:
 func _validate_perks() -> void:
 	for perk_id: String in perks_by_id:
 		var perk: Dictionary = perks_by_id[perk_id]
-		for modifier: Dictionary in perk.get("modifiers", []):
-			var key := String(modifier.get("key", ""))
-			if not PERK_MODIFIER_KEYS.has(key):
-				push_error("DataLoader: perk '%s' has unknown modifier key '%s'" % [perk_id, key])
+		_validate_modifiers(perk_id, perk.get("modifiers", []))
 		for required: String in perk.get("requires_perks", []):
 			if not perks_by_id.has(required):
 				push_error("DataLoader: perk '%s' requires missing perk '%s'" % [perk_id, required])
+
+
+func _load_items() -> void:
+	item_slots.clear()
+	item_slot_names.clear()
+	for by_id: Dictionary in [rarities_by_id, item_bases_by_id, uniques_by_id, affixes_by_id]:
+		by_id.clear()
+
+	var items_doc := _load_json("res://data/items.json")
+	for entry in items_doc.get("slots", []):
+		item_slots.append(String(entry["id"]))
+		item_slot_names[String(entry["id"])] = String(entry["name"])
+	for entry in items_doc.get("rarities", []):
+		rarities_by_id[String(entry["id"])] = entry
+	rare_names = items_doc.get("rare_names", {})
+	for entry in items_doc.get("bases", []):
+		item_bases_by_id[String(entry["id"])] = entry
+		if not item_slots.has(String(entry.get("slot", ""))):
+			push_error("DataLoader: item '%s' has an unknown slot" % entry["id"])
+		_validate_modifiers(String(entry["id"]), entry.get("modifiers", []))
+	for entry in items_doc.get("uniques", []):
+		uniques_by_id[String(entry["id"])] = entry
+		if not item_bases_by_id.has(String(entry.get("base_id", ""))):
+			push_error("DataLoader: unique '%s' has an unknown base_id" % entry["id"])
+		_validate_modifiers(String(entry["id"]), entry.get("modifiers", []))
+
+	var affixes_doc := _load_json("res://data/affixes.json")
+	for entry in affixes_doc.get("affixes", []):
+		affixes_by_id[String(entry["id"])] = entry
+		_validate_modifiers(String(entry["id"]), [entry])
+
+
+func _validate_modifiers(owner_id: String, modifiers: Array) -> void:
+	for modifier: Dictionary in modifiers:
+		var key := String(modifier.get("key", ""))
+		if not MODIFIER_KEYS.has(key):
+			push_error("DataLoader: '%s' has unknown modifier key '%s'" % [owner_id, key])
 
 
 func _load_json(path: String) -> Dictionary:

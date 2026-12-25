@@ -13,12 +13,8 @@ var _shake_amount: float = 0.0
 var _inspect_mode: bool = false
 var _hud: MobileHUD
 var _fx: CombatFX
-var _dry_kills: int = 0
-var _ground_tablets: Array[SkillTablet3D] = []
+var _loot: GroundLoot
 
-const TABLET_DROP_CHANCE: float = 0.35
-## After this many kills in a row without a tablet, the next kill always drops one.
-const TABLET_PITY_KILLS: int = 3
 ## Test pickups placed near the start: one a new Delver can use, one that needs a stat.
 const STARTER_TABLETS: Dictionary = {
 	"fissure_snare": Vector3(-10.2, 0.0, 1.6),
@@ -75,12 +71,15 @@ func _ready() -> void:
 	_player.hurt.connect(_fx.show_hurt)
 	_player.hitstop_requested.connect(_fx.hitstop)
 
-	# Spawn 3 animated Calcified Husks: one guarding the East crypt past the arch + two deeper in the crypt!
+	_loot = GroundLoot.new()
+	_loot.name = "GroundLoot"
+	_loot.player = _player
+
+	# Spawn mixed Stratum I enemy pack in the East Crypt (bruisers + fast flankers + ranged crystal spitter!)
 	var enemies: Array[Node3D] = []
 	var husk_spawns: Array[Vector3] = [
 		Vector3(6.0, 0.08, 0.0),
-		Vector3(9.2, 0.08, -2.5),
-		Vector3(9.4, 0.08, 2.6),
+		Vector3(10.4, 0.08, -2.8),
 	]
 	for i in range(husk_spawns.size()):
 		var husk := CalcifiedHusk3D.new()
@@ -90,6 +89,29 @@ func _ready() -> void:
 		add_child(husk)
 		husk.killed.connect(_on_enemy_killed)
 		enemies.append(husk)
+
+	var stalker_spawns: Array[Dictionary] = [
+		{"pos": Vector3(7.6, 0.08, -2.6), "side": -1.0},
+		{"pos": Vector3(7.6, 0.08, 2.6), "side": 1.0},
+	]
+	for i in range(stalker_spawns.size()):
+		var stalker := ChalkStalker3D.new()
+		stalker.name = "ChalkStalker_%d" % i
+		stalker.position = stalker_spawns[i]["pos"]
+		stalker.flank_side = float(stalker_spawns[i]["side"])
+		stalker.target_player = _player
+		add_child(stalker)
+		stalker.killed.connect(_on_enemy_killed)
+		enemies.append(stalker)
+
+	var spitter := QuartzSpitter3D.new()
+	spitter.name = "QuartzSpitter_0"
+	spitter.position = Vector3(10.0, 0.08, 0.6)
+	spitter.target_player = _player
+	add_child(spitter)
+	spitter.killed.connect(_on_enemy_killed)
+	enemies.append(spitter)
+
 	_player.set_enemies(enemies)
 
 	# Attach existing multi-touch Android HUD
@@ -98,8 +120,12 @@ func _ready() -> void:
 	add_child(_hud)
 	_hud.setup(_player)
 
+	# Added after the HUD so it sees taps first and can keep them from the joystick
+	_loot.is_touch_blocked = _hud.blocks_touch
+	_loot.message.connect(_hud.show_toast.bind(MobileHUD.ToastPriority.PICKUP))
+	add_child(_loot)
 	for skill_id: String in STARTER_TABLETS:
-		_spawn_tablet(skill_id, STARTER_TABLETS[skill_id])
+		_loot.spawn_tablet(skill_id, STARTER_TABLETS[skill_id])
 
 	_check_visual_inspect_arg()
 
@@ -120,10 +146,11 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 	_inspect_mode = true
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var shots: Array[Dictionary] = [
-		{"name": "01_husk_menacing_closeup.png", "pivot": Vector3(6.0, 0.08, 0.0), "cam": Vector3(2.4, 2.3, 4.3), "look": Vector3(0.0, 1.35, 0.0), "hud": false, "husk_anim": "Idle", "seek": 0.4},
-		{"name": "02_scale_comparison.png", "pivot": Vector3(4.5, 0.0, 0.0), "cam": Vector3(2.6, 2.8, 5.2), "look": Vector3(0.0, 1.15, 0.0), "hud": false, "anim": "Idle", "seek": 0.4, "husk_anim": "Idle", "move_player": Vector3(2.8, 0.0, 0.0)},
-		{"name": "03_husk_swipe_rake.png", "pivot": Vector3(6.0, 0.08, 0.0), "cam": Vector3(2.4, 2.3, 4.3), "look": Vector3(0.0, 1.35, 0.0), "hud": false, "husk_anim": "Attack", "seek": 0.417},
-		{"name": "04_overview_bridge.png", "pivot": Vector3(0.5, 0.0, 0.0), "cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 0.9, 0.0), "hud": true, "anim": "Idle", "seek": 0.4, "move_player": Vector3(0.0, 0.0, 0.0)},
+		{"name": "01_quartz_spitter_closeup.png", "pivot": Vector3(10.8, 0.08, 0.3), "cam": Vector3(-2.6, 2.0, 3.4), "look": Vector3(0.0, 0.95, 0.0), "hud": false, "node_anim": "QuartzSpitter_0", "anim": "Idle", "seek": 0.4},
+		{"name": "02_chalk_stalker_closeup.png", "pivot": Vector3(7.6, 0.08, 2.6), "cam": Vector3(-2.4, 1.8, 3.0), "look": Vector3(0.0, 0.80, 0.0), "hud": false, "node_anim": "ChalkStalker_1", "anim": "Idle", "seek": 0.4},
+		{"name": "03_cleave_vfx_closeup.png", "pivot": _player.position, "cam": Vector3(-0.8, 4.4, 5.0), "look": Vector3(0.8, 0.85, 0.0), "hud": false, "player_anim": "AttackCleave", "seek": 0.58, "vfx": "cleave"},
+		{"name": "04_slam_vfx_closeup.png", "pivot": _player.position, "cam": Vector3(-0.8, 4.6, 5.4), "look": Vector3(1.1, 0.75, 0.0), "hud": false, "player_anim": "CastSlam", "seek": 0.375, "vfx": "slam"},
+		{"name": "05_mixed_pack_overview.png", "pivot": Vector3(4.5, 0.0, 0.0), "cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 0.9, 0.0), "hud": true, "player_anim": "Idle", "seek": 0.4, "move_player": Vector3(0.5, 0.0, 0.0)},
 	]
 	for idx in range(shots.size()):
 		if only_shot >= 0 and idx != only_shot:
@@ -132,35 +159,45 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 		_hud.visible = bool(s["hud"])
 		if s.has("move_player"):
 			_player.position = s["move_player"]
-		var anim_name := String(s.get("anim", ""))
-		if not anim_name.is_empty():
+		var p_anim := String(s.get("player_anim", ""))
+		if not p_anim.is_empty():
 			_player.set_physics_process(false)
 			var ap: AnimationPlayer = _player.get("_anim_player")
 			var seek_t := float(s.get("seek", -1.0))
 			if ap != null:
 				ap.stop(true)
-				ap.play(anim_name, 0.0)
+				ap.play(p_anim, 0.0)
 				if seek_t >= 0.0:
 					ap.seek(seek_t, true)
 					ap.pause()
-		var husk_anim := String(s.get("husk_anim", ""))
-		if not husk_anim.is_empty():
-			var h0 := get_node_or_null("CalcifiedHusk_0")
-			if h0 != null:
-				h0.set_physics_process(false)
-				var hap: AnimationPlayer = h0.get("_anim_player")
+		var n_name := String(s.get("node_anim", ""))
+		if not n_name.is_empty():
+			var target_n := get_node_or_null(n_name)
+			if target_n != null:
+				target_n.set_physics_process(false)
+				var nap: AnimationPlayer = target_n.get("_anim_player")
 				var seek_t := float(s.get("seek", -1.0))
-				if hap != null:
-					hap.stop(true)
-					hap.play(husk_anim, 0.0)
+				if nap != null:
+					nap.stop(true)
+					nap.play(String(s.get("anim", "Idle")), 0.0)
 					if seek_t >= 0.0:
-						hap.seek(seek_t, true)
-						hap.pause()
+						nap.seek(seek_t, true)
+						nap.pause()
 		_camera_pivot.position = s["pivot"]
 		_camera.position = s["cam"]
 		_camera.look_at(_camera_pivot.global_position + s["look"], Vector3.UP)
-		for _f in range(12):
+		# Let Godot finish initial swapchain frames before spawning transient VFX so we capture mid-effect!
+		for _f in range(8):
 			await get_tree().process_frame
+		var vfx_kind := String(s.get("vfx", ""))
+		if vfx_kind == "cleave":
+			CombatVFX3D.spawn_cleave_arc(self, _player.position, Vector3(1.0, 0.0, 0.0), 2.8, Color("#f2a94b"))
+			CombatVFX3D.spawn_hit_burst(self, _player.position + Vector3(1.9, 1.15, 0.0), Color("#f2a94b"), false)
+		elif vfx_kind == "slam":
+			CombatVFX3D.spawn_seismic_slam(self, _player.position, Vector3(1.0, 0.0, 0.0), 4.2, Color("#e87838"))
+		if not vfx_kind.is_empty():
+			for _f2 in range(5):
+				await get_tree().process_frame
 		var img := get_viewport().get_texture().get_image()
 		var path := out_dir.path_join(String(s["name"]))
 		img.save_png(path)
@@ -168,76 +205,8 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 	get_tree().quit()
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	# Desktop shortcut for tap-to-pickup
-	var key := event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.keycode == KEY_F:
-		for tablet in _ground_tablets:
-			if tablet.is_in_reach():
-				tablet.collect()
-				return
-
-
-func _on_enemy_killed(enemy: CalcifiedHusk3D) -> void:
-	var skill_id := _pick_tablet_skill()
-	if skill_id.is_empty():
-		return
-	if _dry_kills < TABLET_PITY_KILLS and randf() >= TABLET_DROP_CHANCE:
-		_dry_kills += 1
-		return
-	_dry_kills = 0
-	_spawn_tablet(skill_id, Vector3(enemy.global_position.x, 0.0, enemy.global_position.z))
-
-
-## Weighted pick among skills that are neither learned nor already lying on the ground.
-func _pick_tablet_skill() -> String:
-	var on_ground: Array[String] = []
-	for tablet in _ground_tablets:
-		on_ground.append(tablet.skill_id)
-	var ids: Array[String] = []
-	var weights: PackedFloat32Array = []
-	for skill_id: String in DataLoader.skills_by_id:
-		var weight := float(DataLoader.get_skill_def(skill_id).get("tablet_weight", 0.0))
-		if weight > 0.0 and not GameState.is_skill_unlocked(skill_id) and not on_ground.has(skill_id):
-			ids.append(skill_id)
-			weights.append(weight)
-	if ids.is_empty():
-		return ""
-	return ids[RandomNumberGenerator.new().rand_weighted(weights)]
-
-
-func _spawn_tablet(skill_id: String, pos: Vector3) -> void:
-	var tablet := SkillTablet3D.new()
-	tablet.skill_id = skill_id
-	tablet.player = _player
-	tablet.is_touch_blocked = _hud.blocks_touch
-	tablet.position = _find_clear_tablet_spot(pos)
-	tablet.collected.connect(_on_tablet_collected)
-	tablet.out_of_reach.connect(func(_t: SkillTablet3D) -> void:
-		_hud.show_toast("Move closer to read the tablet", Color(0.84, 0.82, 0.76))
-	)
-	add_child(tablet)
-	_ground_tablets.append(tablet)
-
-
-## Nudges a drop along the hall when another tablet already lies there, so both labels
-## stay readable and tappable. X only: that is the safe direction on the bridge too.
-func _find_clear_tablet_spot(pos: Vector3) -> Vector3:
-	for offset: float in [0.0, 1.8, -1.8, 3.6, -3.6]:
-		var spot := Vector3(clampf(pos.x + offset, -13.0, 13.0), pos.y, pos.z)
-		var is_clear := true
-		for tablet in _ground_tablets:
-			if tablet.position.distance_to(spot) < 1.6:
-				is_clear = false
-				break
-		if is_clear:
-			return spot
-	return pos
-
-
-func _on_tablet_collected(tablet: SkillTablet3D) -> void:
-	_ground_tablets.erase(tablet)
-	GameState.unlock_skill(tablet.skill_id)
+func _on_enemy_killed(enemy: Node3D) -> void:
+	_loot.on_enemy_killed(enemy)
 
 
 func _process(delta: float) -> void:

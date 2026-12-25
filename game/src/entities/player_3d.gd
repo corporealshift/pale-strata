@@ -29,6 +29,7 @@ var _vfx_root: Node3D
 var _brace_shield: MeshInstance3D
 
 var _flicker_time: float = 0.0
+var _footstep_timer: float = 0.0
 var _action_lock_timer: float = 0.0
 var _current_anim: String = ""
 var _brace_timer: float = 0.0
@@ -137,7 +138,7 @@ func _physics_process(delta: float) -> void:
 	_flicker_time += delta
 	var flicker := sin(_flicker_time * 7.5) * 0.20 + sin(_flicker_time * 17.3) * 0.12
 	_lantern.light_energy = 3.4 + flicker
-	_lantern.omni_range = 13.5 + flicker * 0.35
+	_lantern.omni_range = (13.5 + flicker * 0.35) * (1.0 + GameState.get_modifier("light_radius_pct"))
 
 	if _invuln_timer > 0.0:
 		_invuln_timer = maxf(0.0, _invuln_timer - delta)
@@ -178,7 +179,12 @@ func _physics_process(delta: float) -> void:
 		if _action_lock_timer <= 0.0:
 			facing_dir = dir
 			_play_anim("Run")
+			_footstep_timer -= delta
+			if is_on_floor() and _footstep_timer <= 0.0:
+				_footstep_timer = 0.30
+				AudioManager.play_sfx("footstep", 0.10, -13.5, 220)
 	else:
+		_footstep_timer = 0.08
 		velocity.x = move_toward(velocity.x, 0.0, 26.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 26.0 * delta)
 		if _action_lock_timer <= 0.0:
@@ -259,12 +265,22 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 	if heavy:
 		_play_anim("CastSlam", true)
 		_action_lock_timer = 0.56
+		AudioManager.play_sfx("swing_heavy", 0.06, -4.0)
 	elif not guard.is_empty():
 		_play_anim("Hit", true)
 		_action_lock_timer = 0.22
+		AudioManager.play_sfx("skill_guard", 0.04, -2.5)
+	elif not dash.is_empty():
+		_play_anim("AttackCleave", true)
+		_action_lock_timer = 0.36
+		AudioManager.play_sfx("skill_dash", 0.07, -3.0)
 	else:
 		_play_anim("AttackCleave", true)
 		_action_lock_timer = 0.50
+		if String(sdef.get("aim_mode", "cone")) == "line":
+			AudioManager.play_sfx("skill_cast_crystal", 0.07, -3.5)
+		else:
+			AudioManager.play_sfx("swing_heavy", 0.09, -4.5)
 	if not guard.is_empty():
 		_brace_timer = float(guard.get("seconds", 3.0)) + GameState.get_modifier("guard_seconds")
 		_guard_damage_mult = float(guard.get("damage_taken_mult", 0.5))
@@ -300,7 +316,12 @@ func _execute_skill_impact(
 	knock_force: float,
 	heavy: bool,
 ) -> void:
-	_spawn_3d_vfx(aim_mode, dir, range_m, col)
+	CombatVFX3D.spawn_skill_vfx(get_parent(), aim_mode, global_position, dir, range_m, col, heavy)
+	if heavy:
+		if aim_mode == "cone":
+			AudioManager.play_sfx("seismic_slam", 0.05, -0.5, 120)
+		else:
+			AudioManager.play_sfx("skill_cast_crystal", 0.06, -2.0, 120)
 
 	var hits := 0
 	var total_dmg := 0.0
@@ -326,9 +347,13 @@ func _execute_skill_impact(
 			total_dmg += amount
 			any_crit = any_crit or crit
 			hit_landed.emit(enemy.global_position + Vector3(0.0, 2.1, 0.0), amount, crit, heavy)
+			CombatVFX3D.spawn_hit_burst(get_parent(), enemy.global_position + Vector3(0.0, 1.3, 0.0), col, heavy or crit)
 			enemy.call("take_damage", amount, knock * knock_force, col, heavy)
+			GameState.register_hit()
 
 	if hits > 0 or heavy:
+		if hits > 0:
+			AudioManager.play_sfx("hit_crit" if any_crit else "hit_stone", 0.09, -1.5 if any_crit else -2.5, 65)
 		screen_shake_requested.emit(0.32 if heavy else (0.20 if any_crit else 0.14))
 		if heavy and hits > 0:
 			hitstop_requested.emit(HITSTOP_HEAVY)
@@ -355,6 +380,7 @@ func take_damage(amount: float) -> void:
 	GameState.health = maxf(0.0, GameState.health - dmg)
 	GameState.stats_changed.emit()
 	_invuln_timer = 0.45
+	AudioManager.play_sfx("player_hurt", 0.08, -2.5, 180)
 	screen_shake_requested.emit(0.22)
 
 	if GameState.health <= 0.0:

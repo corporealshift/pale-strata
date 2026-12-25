@@ -22,6 +22,8 @@ var _toast_priority: int = 0
 var _xp_bar: ProgressBar
 var _menu_btn: Button
 var _level_btn: Button
+var _gear_btn: Button
+var _last_bag_count: int = 0
 var _modal: CharacterModal
 var _pressed_btn: Button
 var _pressed_btn_touch: int = -1
@@ -44,6 +46,8 @@ func setup(p_player: Node) -> void:
 	GameState.leveled_up.connect(_on_leveled_up)
 	GameState.skill_unlocked.connect(_on_skill_unlocked)
 	GameState.loadout_changed.connect(_sync_loadout)
+	GameState.inventory_changed.connect(_sync_inventory)
+	_sync_inventory()
 	GameState.stats_changed.connect(_sync_stats)
 	GameState.flasks_changed.connect(_sync_flasks)
 	GameState.skill_xp_gained.connect(_on_skill_xp_gained)
@@ -129,6 +133,11 @@ func _build_ui() -> void:
 	_menu_btn.custom_minimum_size = Vector2(110.0, 52.0)
 	_menu_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu_box.add_child(_menu_btn)
+
+	_gear_btn = _make_flask_button("GEAR", Color(0.62, 0.66, 0.72))
+	_gear_btn.custom_minimum_size = Vector2(110.0, 52.0)
+	_gear_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu_box.add_child(_gear_btn)
 
 	# Top-center transient Skill XP / cast feedback toast
 	_toast_label = Label.new()
@@ -283,7 +292,7 @@ func blocks_touch(canvas_pos: Vector2) -> bool:
 
 
 func _menu_button_at(canvas_pos: Vector2) -> Button:
-	for btn: Button in [_level_btn, _menu_btn]:
+	for btn: Button in [_level_btn, _menu_btn, _gear_btn]:
 		if btn.is_visible_in_tree() and btn.get_global_rect().grow(6.0).has_point(canvas_pos):
 			return btn
 	return null
@@ -303,7 +312,11 @@ func _input(event: InputEvent) -> void:
 		_pressed_btn = null
 		_pressed_btn_touch = -1
 		if released_on == pressed_btn:
-			var tab := CharacterModal.Tab.CHARACTER if pressed_btn == _level_btn else CharacterModal.Tab.LOADOUT
+			var tab := CharacterModal.Tab.LOADOUT
+			if pressed_btn == _level_btn:
+				tab = CharacterModal.Tab.CHARACTER
+			elif pressed_btn == _gear_btn:
+				tab = CharacterModal.Tab.GEAR
 			open_modal.call_deferred(tab)
 
 
@@ -352,6 +365,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			open_modal(CharacterModal.Tab.CHARACTER)
 		KEY_L:
 			open_modal(CharacterModal.Tab.LOADOUT)
+		KEY_I:
+			open_modal(CharacterModal.Tab.GEAR)
 
 
 func _trigger_button_keyboard(btn: SkillButton) -> void:
@@ -385,6 +400,15 @@ func _sync_progression() -> void:
 	var points := GameState.get_spendable_points()
 	_level_btn.visible = points > 0
 	_level_btn.text = "LEVEL UP  +%d" % points
+
+
+func _sync_inventory() -> void:
+	var bag := GameState.inventory.bag
+	_gear_btn.text = "GEAR  %d/%d" % [bag.size(), Inventory.BAG_SIZE]
+	# The modal pauses the game, so a bag that grows during play means a ground pickup.
+	if bag.size() > _last_bag_count and not get_tree().paused:
+		show_toast("Found %s" % bag.back()["name"], ItemText.rarity_color(bag.back()), ToastPriority.PICKUP)
+	_last_bag_count = bag.size()
 
 
 func _sync_loadout() -> void:

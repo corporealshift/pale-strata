@@ -1,0 +1,509 @@
+{
+  "schema_version": 1,
+  "affixes": [
+    {
+      "id": "jagged",
+      "name": "Jagged",
+      "type": "prefix",
+      "slots": [
+        "weapon",
+        "gloves"
+      ],
+      "weight": 10,
+      "key": "damage_flat",
+      "step": 1,
+      "tiers": [
+        {
+          "min_level": 1,
+          "min": 1,
+          "max": 3
+        },
+        {
+          "min_level": 4,
+          "min": 3,
+          "max": 6
+        },
+        {
+          "min_level": 8,
+          "min": 6,
+          "max": 10
+        }
+      ]
+    },
+    {
+      "id": "tremoring",
+      "name": "Tremoring",
+      "type": "prefix",
+      "slots": [
+        "weapon",
+        "gloves",
+        "talisman"
+      ],
+      "weight": 7,
+      "key": "damage_pct",
+      "step": 0.01,
+      "tiers": [
+        {
+          "min_level": 1,
+          "min": 0.05,
+          "max": 0.1
+        },
+        {
+          "min_level": 5,
+          "min": 0.1,
+          "max": 0.18
+        }
+      ],
+      "skill_tag": "quake"
+    },
+    {
+      "id": "resounding",
+      "name": "Resounding",
+      "type": "prefix",
+      "slots": [
+        "weapon",
+        "helm",
+        "talisman"
+      ],
+      "weight": 7,
+      "key": "damage_pct",
+      "step": 0.01,
+      "tiers": [
+        {
+          "min_level": 1,
+          "min": 0.05,
+          "max": 0.1
+        },
+        {
+          "min_level": 5,
+          "min": 0.1,
+          "max": 0.18
+        }
+      ],
+      "skill_tag": "harmonic"
+    },
+    {
+      "id": "honed",
+      "name": "Honed",
+      "type": "prefix",
+      "slots": [
+        "weapon",
+        "gloves"
+      ],
+      "weight": 7,
+      "key": "damage_pct",
+      "step": 0.01,
+      "tiers": [
+        {
+          "min_level": 1,
+          "min": 0.05,
+          "max": 0.1
+        },
+        {
+          "min_level": 5,
+          "min": 0.1,
+          "max": 0.18
+        }
+      ],
+      "skill_tag": "physical"
+    },
+    {
+      "id": "stout",
+      "name": "Stout",
+      "type": "prefix",
+      "slots": [
+        "helm",
+        "chest",
+        "gloves",
+        "boots",
+        "talisman"
+      ],
+      "weight": 10,
+      "key": "max_health",
+      "step": 1,
+      "tiers": [
+        {
+          "min_level": 1,
+          "min": 6,
+          "max": 12
+        },
+        {
+          "min_level": 4,
+          "min": 12,
+          "max": 22
+        },
+        {
+          "min_level": 8,
+          "min": 22,
+          "max": 36
+        }
+      ]
+    },
+    {
+      "id": "humming",
+      "name": "Humming",
+      "type": "prefix",
+      "slots": [
+        "weapon",
+        "helm",
+        "talisman"
+      ],
+      "weight": 10,
+      "key": "max_energy",
+      "step": 1,
+      "tiers": [
+        {
+          "min_level": 1,
+          "min": 4,
+          "max": 9
+        },
+        {
+          "min_level": 4,
+          "min": 9,
+          "max": 16
+        }
+      ]
+    },
+    {
+      "id": "shored",
+      "name": "Shored",
+      "type": "prefix",
+      "slots": [
+        "helm",
+        "chest",
+        "boots"
+      ],
+      "weight": 6,
+      "key": "damage_taken_pct",
+      "step": 0.01,
+      "tiers": [
+        {
+          "min_level": 1,
+          "min": -0.03,
+          "max": -0.01
+        },
+        {
+          "min_level": 5,
+          "min": -0.05,
+          "max": -0.03
+        }
+      ]
+    },
+    {
+      "id": "swift",
+      "name": "Swift",
+      "type": "prefix",
+      "slots": [
+        "boots"
+      ],
+      "weight": 10,
+      "key": "move_speed_pct",
+      "step": 0.01,
+      "tiers": [
+        {
+          "min_level": 1,
+          "min": 0.03,
+          "max": 0.06
+        },
+        {
+          "min_level": 5,
+          "min": 0.06,
+          "max": 0.1
+        }
+      ]
+    },
+    {
+      "id": "lucent",
+      "name": "Lucent",
+      "type": "prefix",
+      "slots": [
+        "helm",
+        "chest",
+        "boots",
+        "talisman"
+      ],
+      "weight": 6,
+      "key": "light_radius_pct",
+      "step": 0.01,
+      "tiers": [
+        {
+          "min_level": 1,
+          "min": 0.06,
+          "max": 0.14
+        },
+        {
+          "min_level": 5,
+          "min": 0.14,
+          "max": 0.24
+        }
+      ]
+    },
+    {
+      "id": "masterwork",
+      "name": "Masterwork",
+      "type": "prefix",
+      "slots": [
+        "weapon",
+        "helm",
+        "talisman"
+      ],
+      "weight": 2,
+      "key": "skill_rank",
+      "step": 1,
+      "tiers": [
+        {
+          "min_level": 4,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "of_might",
+      "name": "of Might",
+      "type": "suffix",
+      "slots": [
+        "weapon",
+        "chest",
+        "gloves",
+        "talisman"
+      ],
+      "weight": 10,
+      "key": "might",
+      "step": 1,
+      "tiers": [
+        {
+          "min_level": 1,
+          "min": 1,
+          "max": 2
+        },
+        {
+          "min_level": 5,
+          "min": 2,
+          "max": 4
+        }
+      ]
+    },
+    {
+      "id": "of_precision",
+      "name": "of Precision",
+      "type": "suffix",
+      "slots": [
+        "weapon",
+        "gloves",
+        "boots",
+        "talisman"
+      ],
+      "weight": 10,
+      "key": "dexterity",
+      "step": 1,
+      "tiers": [
+        {
+          "min_level": 1,
+          "min": 1,
+          "max": 2
+        },
+        {
+          "min_level": 5,
+          "min": 2,
+          "max": 4
+        }
+      ]
+    },
+    {
+      "id": "of_resonance",
+      "name": "of Resonance",
+      "type": "suffix",
+      "slots": [
+        "weapon",
+        "helm",
+        "talisman"
+      ],
+      "weight": 10,
+      "key": "resonance",
+      "step": 1,
+      "tiers": [
+        {
+          "min_level": 1,
+          "min": 1,
+          "max": 2
+        },
+        {
+          "min_level": 5,
+          "min": 2,
+          "max": 4
+        }
+      ]
+    },
+    {
+      "id": "of_grit",
+      "name": "of Grit",
+      "type": "suffix",
+      "slots": [
+        "helm",
+        "chest",
+        "gloves",
+        "boots"
+      ],
+      "weight": 10,
+      "key": "grit",
+      "step": 1,
+      "tiers": [
+        {
+          "min_level": 1,
+          "min": 1,
+          "max": 2
+        },
+        {
+          "min_level": 5,
+          "min": 2,
+          "max": 4
+        }
+      ]
+    },
+    {
+      "id": "of_fracture",
+      "name": "of Fracture",
+      "type": "suffix",
+      "slots": [
+        "weapon",
+        "helm",
+        "gloves",
+        "talisman"
+      ],
+      "weight": 7,
+      "key": "crit_chance",
+      "step": 0.01,
+      "tiers": [
+        {
+          "min_level": 1,
+          "min": 0.01,
+          "max": 0.03
+        },
+        {
+          "min_level": 5,
+          "min": 0.03,
+          "max": 0.05
+        }
+      ]
+    },
+    {
+      "id": "of_ruin",
+      "name": "of Ruin",
+      "type": "suffix",
+      "slots": [
+        "weapon",
+        "gloves"
+      ],
+      "weight": 6,
+      "key": "crit_damage",
+      "step": 0.01,
+      "tiers": [
+        {
+          "min_level": 2,
+          "min": 0.08,
+          "max": 0.15
+        },
+        {
+          "min_level": 6,
+          "min": 0.15,
+          "max": 0.28
+        }
+      ]
+    },
+    {
+      "id": "of_haste",
+      "name": "of Haste",
+      "type": "suffix",
+      "slots": [
+        "helm",
+        "gloves",
+        "boots",
+        "talisman"
+      ],
+      "weight": 5,
+      "key": "cooldown_pct",
+      "step": 0.01,
+      "tiers": [
+        {
+          "min_level": 2,
+          "min": -0.04,
+          "max": -0.02
+        },
+        {
+          "min_level": 6,
+          "min": -0.07,
+          "max": -0.04
+        }
+      ]
+    },
+    {
+      "id": "of_the_leech",
+      "name": "of the Leech",
+      "type": "suffix",
+      "slots": [
+        "weapon",
+        "gloves"
+      ],
+      "weight": 4,
+      "key": "health_on_hit",
+      "step": 1,
+      "tiers": [
+        {
+          "min_level": 3,
+          "min": 1,
+          "max": 2
+        }
+      ]
+    },
+    {
+      "id": "of_the_grave",
+      "name": "of the Grave",
+      "type": "suffix",
+      "slots": [
+        "weapon",
+        "chest"
+      ],
+      "weight": 10,
+      "key": "health_on_kill",
+      "step": 1,
+      "tiers": [
+        {
+          "min_level": 1,
+          "min": 2,
+          "max": 4
+        },
+        {
+          "min_level": 5,
+          "min": 4,
+          "max": 8
+        }
+      ]
+    },
+    {
+      "id": "of_breath",
+      "name": "of Breath",
+      "type": "suffix",
+      "slots": [
+        "chest",
+        "boots",
+        "talisman"
+      ],
+      "weight": 10,
+      "key": "energy_regen_pct",
+      "step": 0.01,
+      "tiers": [
+        {
+          "min_level": 1,
+          "min": 0.04,
+          "max": 0.09
+        },
+        {
+          "min_level": 5,
+          "min": 0.09,
+          "max": 0.16
+        }
+      ]
+    }
+  ]
+}

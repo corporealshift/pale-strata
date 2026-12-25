@@ -10,6 +10,7 @@ signal progression_changed
 signal leveled_up(level: int)
 signal skill_unlocked(skill_id: String, equipped_slot: int)
 signal loadout_changed
+signal inventory_changed
 
 const STAT_IDS: Array[String] = ["might", "dexterity", "resonance", "grit"]
 const ACTIVE_SLOT_COUNT: int = 4
@@ -25,11 +26,12 @@ var unspent_perk_points: int = 0
 var current_region_id: String = "pale_shelf"
 var current_stratum_name: String = "Stratum I — Chalk Foundations (Test Chamber)"
 
-# stat_id -> int
+# Trained stats, without gear: stat_id -> int. Skill and item requirements read these,
+# so taking off a ring can never invalidate something else that is equipped.
 var stats: Dictionary = {"might": 10, "dexterity": 10, "resonance": 10, "grit": 10}
 # perk_id -> rank taken
 var perk_ranks: Dictionary = {}
-# "key" or "key:skill_tag" -> summed modifier value from all perks
+# "key" or "key:skill_tag" -> summed modifier value from all perks and equipped gear
 var _modifiers: Dictionary = {}
 
 # Derived from stats + perks by _recompute_derived()
@@ -54,8 +56,12 @@ var unlocked_skills: Array[String] = []
 # skill_id -> { "rank": int, "xp": int, "xp_needed": int }
 var skill_progress: Dictionary = {}
 
+var inventory: Inventory = Inventory.new()
+
 
 func _ready() -> void:
+	inventory.changed.connect(inventory_changed.emit)
+	inventory.equipment_changed.connect(_on_equipment_changed)
 	init_character("delver")
 
 
@@ -75,6 +81,7 @@ func init_character(class_id: String) -> void:
 	perk_ranks.clear()
 	skill_progress.clear()
 	unlocked_skills.clear()
+	inventory.clear()
 	active_skill_slots.fill("")
 
 	var cls := DataLoader.get_class_def(class_id)
@@ -106,6 +113,11 @@ func init_character(class_id: String) -> void:
 
 func get_stat(stat: String) -> int:
 	return int(stats.get(stat, 0))
+
+
+## Trained stat plus gear bonuses. This is what combat formulas use.
+func get_total_stat(stat: String) -> int:
+	return get_stat(stat) + int(get_modifier(stat))
 
 
 func get_modifier(key: String) -> float:
@@ -169,29 +181,60 @@ func get_spendable_points() -> int:
 	return total
 
 
-func _recompute_derived() -> void:
+func _add_modifiers(modifiers: Array, times: int) -> void:
+	for modifier: Dictionary in modifiers:
+		var key := ItemText.modifier_id(modifier)
+		_modifiers[key] = get_modifier(key) + float(modifier.get("value", 0.0)) * times
+
+
+func _on_equipment_changed() -> void:
+	# No refill here, or swapping a health item on and off would heal for free.
+	_recompute_derived(false)
+	stats_changed.emit()
+
+
+func _recompute_derived(fill_growth: bool = true) -> void:
 	_modifiers.clear()
 	for perk_id: String in perk_ranks:
-		for modifier: Dictionary in DataLoader.get_perk_def(perk_id).get("modifiers", []):
-			var key := String(modifier.get("key", ""))
-			if modifier.has("skill_tag"):
-				key += ":" + String(modifier["skill_tag"])
-			_modifiers[key] = get_modifier(key) + float(modifier.get("value", 0.0)) * get_perk_rank(perk_id)
+		_add_modifiers(DataLoader.get_perk_def(perk_id).get("modifiers", []), get_perk_rank(perk_id))
+	for slot: String in inventory.equipped:
+		_add_modifiers(inventory.equipped[slot]["modifiers"], 1)
 
 	var old_max_health := max_health
 	var old_max_energy := max_energy
-	max_health = CombatMath.max_health(get_stat("grit")) * (1.0 + get_modifier("max_health_pct"))
-	max_energy = CombatMath.max_energy(get_stat("resonance")) * (1.0 + get_modifier("max_energy_pct"))
-	# Growing a pool also fills the new part of it. A fallen character stays at 0 health.
+	max_health = (CombatMath.max_health(get_total_stat("grit")) + get_modifier("max_health")) * (1.0 + get_modifier("max_health_pct"))
+	max_energy = (CombatMath.max_energy(get_total_stat("resonance")) + get_modifier("max_energy")) * (1.0 + get_modifier("max_energy_pct"))
+	# Growing a pool by leveling also fills the new part of it. A fallen character stays at 0 health.
 	if health > 0.0:
-		health = clampf(health + maxf(0.0, max_health - old_max_health), 1.0, max_health)
-	energy = clampf(energy + maxf(0.0, max_energy - old_max_energy), 0.0, max_energy)
-	energy_regen_per_sec = CombatMath.energy_regen(get_stat("resonance")) * (1.0 + get_modifier("energy_regen_pct"))
+		health = clampf(health + (maxf(0.0, max_health - old_max_health) if fill_growth else 0.0), 1.0, max_health)
+	energy = clampf(energy + (maxf(0.0, max_energy - old_max_energy) if fill_growth else 0.0), 0.0, max_energy)
+	energy_regen_per_sec = CombatMath.energy_regen(get_total_stat("resonance")) * (1.0 + get_modifier("energy_regen_pct"))
 	crit_chance = minf(
 		CombatMath.MAX_CRIT_CHANCE,
-		CombatMath.crit_chance(get_stat("dexterity")) + get_modifier("crit_chance")
+		CombatMath.crit_chance(get_total_stat("dexterity")) + get_modifier("crit_chance")
 	)
 	crit_multiplier = CombatMath.BASE_CRIT_MULTIPLIER + get_modifier("crit_damage")
+
+
+# --- Gear ---------------------------------------------------------------------------
+
+func get_item_missing_requirements(item: Dictionary) -> String:
+	return _missing_stats(DataLoader.item_bases_by_id[item["base_id"]].get("requirements", {}))
+
+
+func equip_item(uid: int) -> bool:
+	var item := inventory.find_in_bag(uid)
+	if item.is_empty() or not get_item_missing_requirements(item).is_empty():
+		return false
+	return inventory.equip(uid)
+
+
+## Heals from life-on-hit gear. Called once per enemy struck.
+func register_hit() -> void:
+	var heal := get_modifier("health_on_hit")
+	if heal > 0.0 and health > 0.0:
+		health = minf(max_health, health + heal)
+		stats_changed.emit()
 
 
 # --- Character XP -------------------------------------------------------------
@@ -225,16 +268,29 @@ func grant_character_xp(amount: int) -> void:
 
 # --- Skill damage and cooldowns -------------------------------------------------
 
+## A modifier's untagged value plus every value tagged for this skill.
+func get_skill_modifier(skill_id: String, key: String) -> float:
+	var total := get_modifier(key)
+	for tag: String in DataLoader.get_skill_def(skill_id).get("tags", []):
+		total += get_modifier(key + ":" + tag)
+	return total
+
+
+func get_bonus_skill_ranks(skill_id: String) -> int:
+	return int(get_skill_modifier(skill_id, "skill_rank"))
+
+
 ## Average non-critical damage at the current rank, stats and perks.
 func get_skill_damage(skill_id: String) -> float:
 	var sdef := DataLoader.get_skill_def(skill_id)
-	var bonus := get_modifier("damage_pct")
-	for tag: String in sdef.get("tags", []):
-		bonus += get_modifier("damage_pct:" + tag)
+	var bonus := get_skill_modifier(skill_id, "damage_pct")
+	var total_stats: Dictionary = {}
+	for stat in STAT_IDS:
+		total_stats[stat] = get_total_stat(stat)
 	return (
-		float(sdef.get("base_damage", 20.0))
-		* CombatMath.rank_damage_multiplier(int(get_skill_state(skill_id)["rank"]))
-		* CombatMath.stat_damage_multiplier(sdef.get("scaling", {}), stats)
+		(float(sdef.get("base_damage", 20.0)) + get_modifier("damage_flat"))
+		* CombatMath.rank_damage_multiplier(int(get_skill_state(skill_id)["rank"]) + get_bonus_skill_ranks(skill_id))
+		* CombatMath.stat_damage_multiplier(sdef.get("scaling", {}), total_stats)
 		* (1.0 + bonus)
 	)
 
@@ -262,8 +318,11 @@ func is_skill_unlocked(skill_id: String) -> bool:
 
 ## Unmet stat requirements as "Resonance 7, Might 13", or "" when all are met.
 func get_missing_requirements(skill_id: String) -> String:
+	return _missing_stats(DataLoader.get_skill_def(skill_id).get("requirements", {}))
+
+
+func _missing_stats(requirements: Dictionary) -> String:
 	var missing: PackedStringArray = []
-	var requirements: Dictionary = DataLoader.get_skill_def(skill_id).get("requirements", {})
 	for stat: String in requirements:
 		if get_stat(stat) < int(requirements[stat]):
 			missing.append("%s %d" % [stat.capitalize(), int(requirements[stat])])

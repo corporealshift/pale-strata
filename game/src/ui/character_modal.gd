@@ -1,9 +1,9 @@
 extends Control
 class_name CharacterModal
-## Full-screen touch modal with a Character tab (stat points + perks) and a Loadout tab
-## (which 4 unlocked skills sit on the combat bar). Pauses the game while open.
+## Full-screen touch modal: Character (stat points + perks), Loadout (which 4 unlocked
+## skills sit on the combat bar) and Gear (see GearPage). Pauses the game while open.
 
-enum Tab { CHARACTER, LOADOUT }
+enum Tab { CHARACTER, LOADOUT, GEAR }
 
 const STAT_BLURBS: Dictionary = {
 	"might": "Physical damage",
@@ -11,9 +11,6 @@ const STAT_BLURBS: Dictionary = {
 	"resonance": "Harmonic damage, energy and regen",
 	"grit": "Maximum health",
 }
-const TEXT := Color(0.93, 0.90, 0.83)
-const DIM := Color(0.64, 0.66, 0.70)
-const GOLD := Color(1.0, 0.82, 0.40)
 
 var _tab: Tab = Tab.CHARACTER
 var _selected_slot: int = 0
@@ -23,6 +20,7 @@ var _title: Label
 var _tab_buttons: Dictionary = {}
 var _character_page: Control
 var _loadout_page: Control
+var _gear_page: GearPage
 
 var _points_label: Label
 var _stat_values: Dictionary = {}
@@ -49,7 +47,7 @@ func _ready() -> void:
 func open(tab: Tab) -> void:
 	_pending_perk_id = ""
 	_selected_slot = maxi(0, GameState.active_skill_slots.find(""))
-	_set_hint("Pick a slot, then tap a skill to place it there.", DIM)
+	_set_hint("Pick a slot, then tap a skill to place it there.", UiKit.DIM)
 	visible = true
 	get_tree().paused = true
 	# While open, Android Back closes this modal instead of quitting the game.
@@ -92,7 +90,7 @@ func _build() -> void:
 	panel.custom_minimum_size = Vector2(1080.0, 640.0)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var panel_style := _box(Color(0.075, 0.085, 0.11, 0.98), Color(0.42, 0.37, 0.28), 2, 10)
+	var panel_style := UiKit.box(Color(0.075, 0.085, 0.11, 0.98), Color(0.42, 0.37, 0.28), 2, 10)
 	panel_style.set_content_margin_all(20.0)
 	panel.add_theme_stylebox_override("panel", panel_style)
 	add_child(panel)
@@ -106,11 +104,12 @@ func _build() -> void:
 	column.add_child(header)
 	_add_tab_button(header, Tab.CHARACTER, "CHARACTER")
 	_add_tab_button(header, Tab.LOADOUT, "LOADOUT")
-	_title = _label("", 18, TEXT)
+	_add_tab_button(header, Tab.GEAR, "GEAR")
+	_title = UiKit.label("", 18, UiKit.TEXT)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	header.add_child(_title)
-	var close_btn := _button("CLOSE", Vector2(120.0, 56.0))
+	var close_btn := UiKit.button("CLOSE", Vector2(120.0, 56.0))
 	close_btn.pressed.connect(close)
 	header.add_child(close_btn)
 
@@ -118,10 +117,12 @@ func _build() -> void:
 	column.add_child(_character_page)
 	_loadout_page = _build_loadout_page()
 	column.add_child(_loadout_page)
+	_gear_page = GearPage.new()
+	column.add_child(_gear_page)
 
 
 func _add_tab_button(parent: Control, tab: Tab, text: String) -> void:
-	var btn := _button(text, Vector2(170.0, 56.0))
+	var btn := UiKit.button(text, Vector2(150.0, 56.0))
 	btn.pressed.connect(_show_tab.bind(tab))
 	parent.add_child(btn)
 	_tab_buttons[tab] = btn
@@ -136,7 +137,7 @@ func _build_character_page() -> Control:
 	left.custom_minimum_size.x = 430.0
 	left.add_theme_constant_override("separation", 10)
 	page.add_child(left)
-	_points_label = _label("", 18, GOLD)
+	_points_label = UiKit.label("", 18, UiKit.GOLD)
 	left.add_child(_points_label)
 
 	for stat in GameState.STAT_IDS:
@@ -147,15 +148,15 @@ func _build_character_page() -> Control:
 		names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		names.alignment = BoxContainer.ALIGNMENT_CENTER
 		names.add_theme_constant_override("separation", 0)
-		names.add_child(_label(stat.capitalize(), 18, TEXT))
-		names.add_child(_label(String(STAT_BLURBS[stat]), 13, DIM))
+		names.add_child(UiKit.label(stat.capitalize(), 18, UiKit.TEXT))
+		names.add_child(UiKit.label(String(STAT_BLURBS[stat]), 13, UiKit.DIM))
 		row.add_child(names)
-		var value := _label("", 26, TEXT)
+		var value := UiKit.label("", 26, UiKit.TEXT)
 		value.custom_minimum_size.x = 48.0
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(value)
 		_stat_values[stat] = value
-		var plus := _button("+", Vector2(64.0, 60.0), 26)
+		var plus := UiKit.button("+", Vector2(64.0, 60.0), 26)
 		plus.pressed.connect(func() -> void:
 			GameState.spend_stat_point(stat)
 			_refresh()
@@ -163,7 +164,7 @@ func _build_character_page() -> Control:
 		row.add_child(plus)
 		_stat_buttons[stat] = plus
 
-	_derived_label = _label("", 15, DIM)
+	_derived_label = UiKit.label("", 15, UiKit.DIM)
 	_derived_label.add_theme_constant_override("line_spacing", 6)
 	left.add_child(_derived_label)
 
@@ -171,7 +172,7 @@ func _build_character_page() -> Control:
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 10)
 	page.add_child(right)
-	_perk_header = _label("", 18, GOLD)
+	_perk_header = UiKit.label("", 18, UiKit.GOLD)
 	right.add_child(_perk_header)
 
 	var list := _scroll_list(right)
@@ -190,15 +191,15 @@ func _build_loadout_page() -> Control:
 	slots.add_theme_constant_override("separation", 10)
 	page.add_child(slots)
 	for i in range(GameState.ACTIVE_SLOT_COUNT):
-		var btn := _button("", Vector2(0.0, 76.0))
+		var btn := UiKit.button("", Vector2(0.0, 76.0))
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.pressed.connect(_on_slot_pressed.bind(i))
 		slots.add_child(btn)
 		_slot_buttons.append(btn)
 
-	_primary_label = _label("", 14, DIM)
+	_primary_label = UiKit.label("", 14, UiKit.DIM)
 	page.add_child(_primary_label)
-	_loadout_hint = _label("", 16, DIM)
+	_loadout_hint = UiKit.label("", 16, UiKit.DIM)
 	page.add_child(_loadout_hint)
 
 	var list := _scroll_list(page)
@@ -226,7 +227,7 @@ func _scroll_list(parent: Control) -> VBoxContainer:
 func _add_card(list: Control, action: Callable) -> Dictionary:
 	var card := PanelContainer.new()
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
-	var style := _box(Color(0.11, 0.125, 0.16), Color(0.22, 0.24, 0.29), 1, 6)
+	var style := UiKit.box(Color(0.11, 0.125, 0.16), Color(0.22, 0.24, 0.29), 1, 6)
 	style.set_content_margin_all(10.0)
 	style.content_margin_right = 18.0
 	card.add_theme_stylebox_override("panel", style)
@@ -240,12 +241,12 @@ func _add_card(list: Control, action: Callable) -> Dictionary:
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.add_theme_constant_override("separation", 2)
 	row.add_child(texts)
-	var name_label := _label("", 17, TEXT)
+	var name_label := UiKit.label("", 17, UiKit.TEXT)
 	texts.add_child(name_label)
-	var detail_label := _label("", 14, DIM)
+	var detail_label := UiKit.label("", 14, UiKit.DIM)
 	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texts.add_child(detail_label)
-	var btn := _button("", Vector2(150.0, 56.0))
+	var btn := UiKit.button("", Vector2(150.0, 56.0))
 	btn.mouse_filter = Control.MOUSE_FILTER_PASS
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	btn.pressed.connect(action)
@@ -258,6 +259,7 @@ func _add_card(list: Control, action: Callable) -> Dictionary:
 func _show_tab(tab: Tab) -> void:
 	_tab = tab
 	_pending_perk_id = ""
+	_gear_page.reset_selection()
 	_refresh()
 
 
@@ -278,7 +280,7 @@ func _on_slot_pressed(slot: int) -> void:
 
 func _on_skill_pressed(skill_id: String) -> void:
 	if GameState.equip_skill(_selected_slot, skill_id):
-		_set_hint("%s placed in slot %d." % [_skill_name(skill_id), _selected_slot + 1], GOLD)
+		_set_hint("%s placed in slot %d." % [_skill_name(skill_id), _selected_slot + 1], UiKit.GOLD)
 	_refresh()
 
 
@@ -287,16 +289,20 @@ func _on_skill_pressed(skill_id: String) -> void:
 func _refresh() -> void:
 	_character_page.visible = _tab == Tab.CHARACTER
 	_loadout_page.visible = _tab == Tab.LOADOUT
+	_gear_page.visible = _tab == Tab.GEAR
 	for tab: Tab in _tab_buttons:
-		_set_highlight(_tab_buttons[tab], tab == _tab)
+		UiKit.set_highlight(_tab_buttons[tab], tab == _tab)
 	_title.text = "%s  ·  Level %d  ·  %d / %d XP" % [
 		String(DataLoader.get_class_def(GameState.active_class_id).get("name", "")),
 		GameState.character_level, GameState.character_xp, GameState.character_xp_needed,
 	]
-	if _tab == Tab.CHARACTER:
-		_refresh_character()
-	else:
-		_refresh_loadout()
+	match _tab:
+		Tab.CHARACTER:
+			_refresh_character()
+		Tab.LOADOUT:
+			_refresh_loadout()
+		Tab.GEAR:
+			_gear_page.refresh()
 
 
 func _refresh_character() -> void:
@@ -304,7 +310,9 @@ func _refresh_character() -> void:
 	_points_label.text = "Stat points: %d" % points
 	_points_label.modulate = Color.WHITE if points > 0 else Color(1.0, 1.0, 1.0, 0.55)
 	for stat: String in _stat_values:
-		_stat_values[stat].text = str(GameState.get_stat(stat))
+		# Trained value first: requirements ignore the gear bonus
+		var gear_bonus := GameState.get_total_stat(stat) - GameState.get_stat(stat)
+		_stat_values[stat].text = str(GameState.get_stat(stat)) + (" %+d" % gear_bonus if gear_bonus else "")
 		_stat_buttons[stat].disabled = points <= 0
 	_derived_label.text = "Health %d      Energy %d  (+%.1f / s)\nCritical chance %.1f%%      Critical damage %d%%\n%s damage %d" % [
 		roundi(GameState.max_health), roundi(GameState.max_energy), GameState.energy_regen_per_sec,
@@ -321,7 +329,7 @@ func _refresh_character() -> void:
 		var lock_reason := GameState.get_perk_lock_reason(perk_id)
 		var rank := GameState.get_perk_rank(perk_id)
 		card["name"].text = "%s   %d / %d" % [String(perk["name"]), rank, int(perk.get("max_rank", 1))]
-		card["name"].add_theme_color_override("font_color", GOLD if rank > 0 else TEXT)
+		card["name"].add_theme_color_override("font_color", UiKit.GOLD if rank > 0 else UiKit.TEXT)
 		card["detail"].text = String(perk.get("description", ""))
 		var btn: Button = card["button"]
 		btn.disabled = perk_points <= 0 or not lock_reason.is_empty()
@@ -329,7 +337,7 @@ func _refresh_character() -> void:
 			btn.text = lock_reason
 		else:
 			btn.text = "CONFIRM" if _pending_perk_id == perk_id else "TAKE"
-		_set_highlight(btn, _pending_perk_id == perk_id)
+		UiKit.set_highlight(btn, _pending_perk_id == perk_id)
 
 
 func _refresh_loadout() -> void:
@@ -339,7 +347,7 @@ func _refresh_loadout() -> void:
 		if not slot_skill.is_empty():
 			slot_text = "%s  R%d" % [_skill_name(slot_skill), int(GameState.get_skill_state(slot_skill)["rank"])]
 		_slot_buttons[i].text = "SLOT %d\n%s" % [i + 1, slot_text]
-		_set_highlight(_slot_buttons[i], i == _selected_slot)
+		UiKit.set_highlight(_slot_buttons[i], i == _selected_slot)
 	_primary_label.text = "Primary attack: %s  R%d" % [
 		_skill_name(GameState.primary_skill_id),
 		int(GameState.get_skill_state(GameState.primary_skill_id)["rank"]),
@@ -353,8 +361,10 @@ func _refresh_loadout() -> void:
 			continue
 		var sdef := DataLoader.get_skill_def(skill_id)
 		var state := GameState.get_skill_state(skill_id)
-		card["name"].text = "%s   Rank %d   %d / %d XP" % [
-			_skill_name(skill_id), int(state["rank"]), int(state["xp"]), int(state["xp_needed"])
+		var bonus_ranks := GameState.get_bonus_skill_ranks(skill_id)
+		card["name"].text = "%s   Rank %d%s   %d / %d XP" % [
+			_skill_name(skill_id), int(state["rank"]), " (+%d)" % bonus_ranks if bonus_ranks else "",
+			int(state["xp"]), int(state["xp_needed"]),
 		]
 		card["name"].add_theme_color_override("font_color", Color(String(sdef.get("color_hex", "#ffffff"))))
 		card["detail"].text = "%s  %s\n%d damage  ·  %d energy  ·  %.1fs cooldown" % [
@@ -383,41 +393,3 @@ func _skill_name(skill_id: String) -> String:
 func _set_hint(text: String, color: Color) -> void:
 	_loadout_hint.text = text
 	_loadout_hint.add_theme_color_override("font_color", color)
-
-
-func _label(text: String, font_size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	return label
-
-
-func _button(text: String, min_size: Vector2, font_size: int = 16) -> Button:
-	var btn := Button.new()
-	btn.text = text
-	btn.custom_minimum_size = min_size
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_font_size_override("font_size", font_size)
-	btn.add_theme_color_override("font_disabled_color", Color(0.50, 0.52, 0.56))
-	btn.add_theme_stylebox_override("disabled", _box(Color(0.09, 0.10, 0.125), Color(0.19, 0.20, 0.24), 1, 8))
-	_set_highlight(btn, false)
-	return btn
-
-
-func _set_highlight(btn: Button, highlighted: bool) -> void:
-	var border := GOLD if highlighted else Color(0.40, 0.43, 0.50)
-	var fill := Color(0.27, 0.22, 0.12) if highlighted else Color(0.15, 0.17, 0.215)
-	var style := _box(fill, border, 2, 8)
-	btn.add_theme_stylebox_override("normal", style)
-	btn.add_theme_stylebox_override("hover", style)
-	btn.add_theme_stylebox_override("pressed", _box(fill.lightened(0.12), border, 2, 8))
-
-
-func _box(fill: Color, border: Color, border_width: int, radius: int) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = fill
-	style.border_color = border
-	style.set_border_width_all(border_width)
-	style.set_corner_radius_all(radius)
-	return style

@@ -42,7 +42,7 @@ Read `DESIGN.md` for full game design pillars and `PLAN.md` for the current mile
 - **Multi-touch buttons:** Godot emulates the mouse for the first finger only, so `Button.pressed` never fires for a second finger while the joystick is held. HUD buttons that must work mid-move read `InputEventScreenTouch` (see `MobileHUD._input`).
 - **Pausing with held touches:** paused nodes never see the finger lift. Call `cancel_touch()` on the joystick and skill buttons before pausing.
 - **Hitstop** changes `Engine.time_scale`, so time it with `Time.get_ticks_msec()`, not delta.
-- **Perk modifiers:** a new `key` in `perks.json` must be added to `DataLoader.PERK_MODIFIER_KEYS` and read somewhere in gameplay code.
+- **Modifiers (perks, items, affixes):** a new `key` must be added to `DataLoader.MODIFIER_KEYS` and `ItemText` and read somewhere in gameplay code.
 - **Android Texture Compression:** Keep `textures/vram_compression/import_etc2_astc=true` in `game/project.godot` or Android export will refuse to build.
 
 ---

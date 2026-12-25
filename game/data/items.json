@@ -1,0 +1,536 @@
+{
+  "schema_version": 1,
+  "slots": [
+    {
+      "id": "weapon",
+      "name": "Weapon"
+    },
+    {
+      "id": "helm",
+      "name": "Helm"
+    },
+    {
+      "id": "chest",
+      "name": "Chest"
+    },
+    {
+      "id": "gloves",
+      "name": "Gloves"
+    },
+    {
+      "id": "boots",
+      "name": "Boots"
+    },
+    {
+      "id": "talisman",
+      "name": "Talisman"
+    }
+  ],
+  "rarities": [
+    {
+      "id": "normal",
+      "name": "Normal",
+      "color_hex": "#d8d4c8",
+      "weight": 48,
+      "min_affixes": 0,
+      "max_affixes": 0,
+      "max_per_type": 0,
+      "salvage_shards": 1
+    },
+    {
+      "id": "magic",
+      "name": "Magic",
+      "color_hex": "#6fa8ff",
+      "weight": 36,
+      "min_affixes": 1,
+      "max_affixes": 2,
+      "max_per_type": 1,
+      "salvage_shards": 3
+    },
+    {
+      "id": "rare",
+      "name": "Rare",
+      "color_hex": "#ffd75e",
+      "weight": 13,
+      "min_affixes": 3,
+      "max_affixes": 4,
+      "max_per_type": 2,
+      "salvage_shards": 8
+    },
+    {
+      "id": "unique",
+      "name": "Relic",
+      "color_hex": "#e08a3c",
+      "weight": 3,
+      "min_affixes": 0,
+      "max_affixes": 0,
+      "max_per_type": 0,
+      "salvage_shards": 25
+    }
+  ],
+  "rare_names": {
+    "first": [
+      "Hollow",
+      "Ashen",
+      "Buried",
+      "Marrow",
+      "Silent",
+      "Sunken",
+      "Cinder",
+      "Lime",
+      "Under",
+      "Grave"
+    ],
+    "second": [
+      "Song",
+      "Weight",
+      "Seam",
+      "Oath",
+      "Hunger",
+      "Ledger",
+      "Vein",
+      "Toll",
+      "Hush",
+      "Burden"
+    ]
+  },
+  "bases": [
+    {
+      "id": "survey_pick",
+      "name": "Survey Pick",
+      "slot": "weapon",
+      "min_level": 1,
+      "weight": 10,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "damage_flat",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "breach_maul",
+      "name": "Breach Maul",
+      "slot": "weapon",
+      "min_level": 1,
+      "weight": 8,
+      "requirements": {
+        "might": 13
+      },
+      "modifiers": [
+        {
+          "key": "damage_flat",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "id": "tuning_stave",
+      "name": "Tuning Stave",
+      "slot": "weapon",
+      "min_level": 1,
+      "weight": 6,
+      "requirements": {
+        "resonance": 8
+      },
+      "modifiers": [
+        {
+          "key": "damage_flat",
+          "value": 3
+        },
+        {
+          "key": "max_energy",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "id": "harpoon_bow",
+      "name": "Harpoon Crossbow",
+      "slot": "weapon",
+      "min_level": 2,
+      "weight": 6,
+      "requirements": {
+        "dexterity": 10
+      },
+      "modifiers": [
+        {
+          "key": "damage_flat",
+          "value": 4
+        },
+        {
+          "key": "crit_chance",
+          "value": 0.03
+        }
+      ]
+    },
+    {
+      "id": "monolith_hammer",
+      "name": "Monolith Hammer",
+      "slot": "weapon",
+      "min_level": 4,
+      "weight": 5,
+      "requirements": {
+        "might": 17
+      },
+      "modifiers": [
+        {
+          "key": "damage_flat",
+          "value": 10
+        }
+      ]
+    },
+    {
+      "id": "miners_hood",
+      "name": "Miner's Hood",
+      "slot": "helm",
+      "min_level": 1,
+      "weight": 10,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "id": "lamp_helm",
+      "name": "Lamp Helm",
+      "slot": "helm",
+      "min_level": 2,
+      "weight": 7,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 10
+        },
+        {
+          "key": "light_radius_pct",
+          "value": 0.08
+        }
+      ]
+    },
+    {
+      "id": "chalk_mask",
+      "name": "Chalk Mask",
+      "slot": "helm",
+      "min_level": 3,
+      "weight": 5,
+      "requirements": {
+        "resonance": 7
+      },
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 8
+        },
+        {
+          "key": "energy_regen_pct",
+          "value": 0.08
+        }
+      ]
+    },
+    {
+      "id": "padded_vest",
+      "name": "Padded Vest",
+      "slot": "chest",
+      "min_level": 1,
+      "weight": 10,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 14
+        }
+      ]
+    },
+    {
+      "id": "shoring_plate",
+      "name": "Shoring Plate",
+      "slot": "chest",
+      "min_level": 2,
+      "weight": 7,
+      "requirements": {
+        "grit": 12
+      },
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 20
+        },
+        {
+          "key": "damage_taken_pct",
+          "value": -0.03
+        }
+      ]
+    },
+    {
+      "id": "strata_cuirass",
+      "name": "Strata Cuirass",
+      "slot": "chest",
+      "min_level": 5,
+      "weight": 4,
+      "requirements": {
+        "grit": 15,
+        "might": 14
+      },
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 32
+        },
+        {
+          "key": "damage_taken_pct",
+          "value": -0.05
+        }
+      ]
+    },
+    {
+      "id": "rope_wraps",
+      "name": "Rope Wraps",
+      "slot": "gloves",
+      "min_level": 1,
+      "weight": 10,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "damage_flat",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "riveted_grips",
+      "name": "Riveted Grips",
+      "slot": "gloves",
+      "min_level": 2,
+      "weight": 7,
+      "requirements": {
+        "might": 13
+      },
+      "modifiers": [
+        {
+          "key": "damage_flat",
+          "value": 2
+        },
+        {
+          "key": "max_health",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "id": "hobnail_boots",
+      "name": "Hobnail Boots",
+      "slot": "boots",
+      "min_level": 1,
+      "weight": 10,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "id": "shaft_runners",
+      "name": "Shaft Runners",
+      "slot": "boots",
+      "min_level": 2,
+      "weight": 7,
+      "requirements": {
+        "dexterity": 8
+      },
+      "modifiers": [
+        {
+          "key": "move_speed_pct",
+          "value": 0.04
+        }
+      ]
+    },
+    {
+      "id": "bone_charm",
+      "name": "Bone Charm",
+      "slot": "talisman",
+      "min_level": 1,
+      "weight": 10,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "max_energy",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "id": "quartz_pendant",
+      "name": "Quartz Pendant",
+      "slot": "talisman",
+      "min_level": 2,
+      "weight": 7,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "max_energy",
+          "value": 10
+        },
+        {
+          "key": "energy_regen_pct",
+          "value": 0.05
+        }
+      ]
+    },
+    {
+      "id": "first_builder_seal",
+      "name": "First-Builder Seal",
+      "slot": "talisman",
+      "min_level": 5,
+      "weight": 4,
+      "requirements": {
+        "resonance": 8
+      },
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.05
+        }
+      ]
+    }
+  ],
+  "uniques": [
+    {
+      "id": "the_long_note",
+      "name": "The Long Note",
+      "base_id": "breach_maul",
+      "min_level": 1,
+      "weight": 6,
+      "lore": "It was struck once, before the shelf rose. It has not finished ringing.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.25,
+          "skill_tag": "quake"
+        },
+        {
+          "key": "skill_rank",
+          "value": 1,
+          "skill_tag": "quake"
+        },
+        {
+          "key": "max_energy",
+          "value": 12
+        }
+      ]
+    },
+    {
+      "id": "foremans_last_lamp",
+      "name": "Foreman's Last Lamp",
+      "base_id": "lamp_helm",
+      "min_level": 2,
+      "weight": 6,
+      "lore": "Found burning, nine floors below the last shift.",
+      "modifiers": [
+        {
+          "key": "light_radius_pct",
+          "value": 0.35
+        },
+        {
+          "key": "crit_chance",
+          "value": 0.05
+        },
+        {
+          "key": "max_health",
+          "value": 18
+        }
+      ]
+    },
+    {
+      "id": "coat_of_nine_collapses",
+      "name": "Coat of Nine Collapses",
+      "base_id": "shoring_plate",
+      "min_level": 2,
+      "weight": 5,
+      "lore": "Each seam was sewn by someone who was not dug out in time.",
+      "modifiers": [
+        {
+          "key": "damage_taken_pct",
+          "value": -0.1
+        },
+        {
+          "key": "max_health",
+          "value": 30
+        },
+        {
+          "key": "grit",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "gravewright_grips",
+      "name": "Gravewright Grips",
+      "base_id": "rope_wraps",
+      "min_level": 2,
+      "weight": 6,
+      "lore": "The knots tighten when something nearby stops breathing.",
+      "modifiers": [
+        {
+          "key": "health_on_hit",
+          "value": 2
+        },
+        {
+          "key": "health_on_kill",
+          "value": 8
+        },
+        {
+          "key": "damage_flat",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "pale_walkers",
+      "name": "Pale Walkers",
+      "base_id": "hobnail_boots",
+      "min_level": 1,
+      "weight": 6,
+      "lore": "The chalk on the soles never wears off, and never matches the ground.",
+      "modifiers": [
+        {
+          "key": "move_speed_pct",
+          "value": 0.12
+        },
+        {
+          "key": "dexterity",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "tooth_of_the_shelf",
+      "name": "Tooth of the Shelf",
+      "base_id": "bone_charm",
+      "min_level": 3,
+      "weight": 4,
+      "lore": "The Pale Shelf is a jaw. This came loose.",
+      "modifiers": [
+        {
+          "key": "skill_rank",
+          "value": 1
+        },
+        {
+          "key": "damage_pct",
+          "value": 0.1
+        },
+        {
+          "key": "crit_damage",
+          "value": 0.2
+        }
+      ]
+    }
+  ]
+}
