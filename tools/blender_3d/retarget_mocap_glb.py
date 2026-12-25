@@ -709,29 +709,36 @@ def _replace_nla_track_action(arm: bpy.types.Object, track_name: str, new_act: b
             return
 
 
-def _apply_husk_calcified_posture(arm: bpy.types.Object, twitch: float = 0.0) -> None:
-    """Layers rigid, crooked mineral-encrusted upper-body posture & stiff raised claws onto the Husk."""
+def _apply_husk_calcified_posture(arm: bpy.types.Object, strain: float = 0.0) -> None:
+    """
+    Layers a rigid, crooked mineral-encrusted upper-body posture & stiff raised claws
+    onto the Husk. Head & neck remain strictly locked in a steady uncanny tilt (never
+    snapping or jittering frame-to-frame); `strain` (smooth 0..1) adds subtle torso
+    pulling tension during joint-seize stalls.
+    """
     WX = Vector((1.0, 0.0, 0.0))
     WY = Vector((0.0, 1.0, 0.0))
     WZ = Vector((0.0, 0.0, 1.0))
 
-    # Hunched stiff spine & awkwardly cocked calcified skull
+    # Hunched stiff spine (smooth subtle tension lean when a joint seizes)
     _apply_world_delta(arm, "DEF-spine.001", WX, 9.0)
-    _apply_world_delta(arm, "DEF-spine.001", WY, 5.0)
-    _apply_world_delta(arm, "DEF-spine.002", WX, 13.0)
-    _apply_world_delta(arm, "DEF-spine.002", WY, -7.0)
-    _apply_world_delta(arm, "DEF-spine.003", WX, 11.0 + twitch * 4.0)
-    _apply_world_delta(arm, "DEF-spine.003", WZ, 8.0 + twitch * 6.0)
-    _apply_world_delta(arm, "DEF-neck", WX, -8.0)
-    _apply_world_delta(arm, "DEF-neck", WY, 14.0 + twitch * 7.0)
-    _apply_world_delta(arm, "DEF-head", WX, -12.0)
-    _apply_world_delta(arm, "DEF-head", WY, 10.0 + twitch * 9.0)
+    _apply_world_delta(arm, "DEF-spine.001", WY, 4.0)
+    _apply_world_delta(arm, "DEF-spine.002", WX, 13.0 + strain * 3.5)
+    _apply_world_delta(arm, "DEF-spine.002", WY, -6.0)
+    _apply_world_delta(arm, "DEF-spine.003", WX, 10.0 + strain * 3.0)
+    _apply_world_delta(arm, "DEF-spine.003", WZ, 6.0 + strain * 3.0)
+
+    # Steady, calcified fused neck/skull staring eerily at target (zero glitchy snapping!)
+    _apply_world_delta(arm, "DEF-neck", WX, -5.0)
+    _apply_world_delta(arm, "DEF-neck", WY, 9.0)
+    _apply_world_delta(arm, "DEF-head", WX, -7.0)
+    _apply_world_delta(arm, "DEF-head", WY, 6.0)
 
     # Stiff gnarled predatory arms held semi-forward with splayed claws
     _aim_bone_axis_world(arm, "DEF-upper_arm.R", 1, Vector((-0.36, -0.44, -0.82)))
-    _aim_bone_axis_world(arm, "DEF-forearm.R", 1, Vector((-0.18, -0.88, -0.44 + twitch * 0.12)))
+    _aim_bone_axis_world(arm, "DEF-forearm.R", 1, Vector((-0.18, -0.88, -0.44 + strain * 0.05)))
     _aim_bone_axis_world(arm, "DEF-upper_arm.L", 1, Vector((0.40, -0.34, -0.85)))
-    _aim_bone_axis_world(arm, "DEF-forearm.L", 1, Vector((0.22, -0.82, -0.52 - twitch * 0.10)))
+    _aim_bone_axis_world(arm, "DEF-forearm.L", 1, Vector((0.22, -0.82, -0.52)))
 
 
 def build_calcified_husk_anims(arm: bpy.types.Object) -> None:
@@ -789,13 +796,8 @@ def build_calcified_husk_anims(arm: bpy.types.Object) -> None:
             pb.location = l_map[pb.name].copy()
         bpy.context.view_layer.update()
 
-        # Two crisp uncannily brief joint-seize twitches during the idle loop
-        twitch = 0.0
-        if f in (17, 18):
-            twitch = 1.0 if f == 17 else 0.5
-        elif f in (36, 37):
-            twitch = -0.85 if f == 36 else -0.35
-        _apply_husk_calcified_posture(arm, twitch=twitch)
+        # Calm rigid mineral stance with slow natural breathing (zero jerky head twitches)
+        _apply_husk_calcified_posture(arm, strain=0.0)
         bpy.context.view_layer.update()
 
         cur_fz = min(
@@ -816,18 +818,19 @@ def build_calcified_husk_anims(arm: bpy.types.Object) -> None:
 
     _replace_nla_track_action(arm, "Idle", new_idle, 48)
 
-    # 2. Build Stiff, Joint-Seizing Stuttering Walk (38 frames @ 24fps = 1.58s loop)
-    # Piece-wise time warp: two distinct 5-frame joint-seize stalls + sharp lurch snaps!
+    # 2. Build Stiff, Joint-Seizing Stuttering Walk (38 frames @ 24fps = 1.54s loop)
+    # Piece-wise time warp: two crisp 5-frame joint-seize freezes + sharp snap-lurches!
+    # Keep these exact frame knots synced with CalcifiedHusk3D._calc_walk_stride_mult()!
     src_walk.name = "Walk_Old"
     new_walk = bpy.data.actions.new(name="Walk")
     warp_knots = [
         (1,  1.0),
         (7,  7.5),
-        (12, 8.2),   # SEIZE #1: calcified right knee sticks for 5 frames!
-        (16, 16.5),  # SNAP-LURCH #1: jerks abruptly forward!
+        (12, 7.8),   # SEIZE #1 (frames 7..12): calcified right knee locks almost solid!
+        (16, 16.5),  # SNAP-LURCH #1 (frames 12..16): jerks abruptly forward!
         (24, 23.0),
-        (29, 23.7),  # SEIZE #2: hip & spine lock briefly for 5 frames!
-        (33, 30.2),  # SNAP-LURCH #2: catches up sharply!
+        (29, 23.3),  # SEIZE #2 (frames 24..29): calcified hip/spine locks almost solid!
+        (33, 30.2),  # SNAP-LURCH #2 (frames 29..33): snaps forward sharply!
         (38, 33.0),  # Seamless wrap back to Walk_Loop start (frame 33 == frame 1)
     ]
 
@@ -840,6 +843,7 @@ def build_calcified_husk_anims(arm: bpy.types.Object) -> None:
                 return s0 + (s1 - s0) * u
         return 1.0
 
+    prev_walk_q = {}
     for f in range(1, 39):
         src_f = eval_warp(f)
         q_map, l_map = sample_action(src_walk, src_f)
@@ -857,14 +861,14 @@ def build_calcified_husk_anims(arm: bpy.types.Object) -> None:
 
         bpy.context.view_layer.update()
 
-        # Visible joint-seize shudder during the two stall windows!
-        twitch = 0.0
-        if 8 <= f <= 12:
-            twitch = 0.9 if (f % 2 == 0) else -0.55
-        elif 25 <= f <= 29:
-            twitch = -0.85 if (f % 2 == 1) else 0.50
+        # Smooth subtle torso-strain bell curve during the two seize freezes (zero head jitter!)
+        strain = 0.0
+        if 7 <= f <= 12:
+            strain = math.sin(math.pi * float(f - 7) / 5.0)
+        elif 24 <= f <= 29:
+            strain = math.sin(math.pi * float(f - 24) / 5.0)
 
-        _apply_husk_calcified_posture(arm, twitch=twitch)
+        _apply_husk_calcified_posture(arm, strain=strain)
         bpy.context.view_layer.update()
 
         cur_fz = min(
@@ -875,6 +879,11 @@ def build_calcified_husk_anims(arm: bpy.types.Object) -> None:
         bpy.context.view_layer.update()
 
         for pb in arm.pose.bones:
+            q = pb.rotation_quaternion.copy()
+            if pb.name in prev_walk_q and prev_walk_q[pb.name].dot(q) < 0.0:
+                q = -q
+                pb.rotation_quaternion = q
+            prev_walk_q[pb.name] = q
             pb.keyframe_insert(data_path="rotation_quaternion", frame=f)
             if pb.name == "DEF-hips":
                 pb.keyframe_insert(data_path="location", frame=f)
@@ -901,7 +910,7 @@ def build_calcified_husk_anims(arm: bpy.types.Object) -> None:
             ("DEF-spine.001", WZ, -14.0), ("DEF-spine.001", WX, -6.0),
             ("DEF-spine.002", WZ, -16.0), ("DEF-spine.002", WX, -6.0),
             ("DEF-spine.003", WZ, -12.0),
-            ("DEF-head", WZ, 30.0),
+            ("DEF-head", WZ, 14.0),
         ], [
             ("DEF-upper_arm.R", 1, Vector((-0.82, 0.40, 0.41))),
             ("DEF-forearm.R", 1, Vector((-0.58, -0.45, 0.68))),
@@ -917,7 +926,7 @@ def build_calcified_husk_anims(arm: bpy.types.Object) -> None:
             ("DEF-spine.001", WZ, 12.0), ("DEF-spine.001", WX, 10.0),
             ("DEF-spine.002", WZ, 16.0), ("DEF-spine.002", WX, 12.0),
             ("DEF-spine.003", WZ, 14.0), ("DEF-spine.003", WX, 8.0),
-            ("DEF-head", WZ, -26.0), ("DEF-head", WX, -14.0),
+            ("DEF-head", WZ, -10.0), ("DEF-head", WX, -8.0),
         ], [
             ("DEF-upper_arm.R", 1, Vector((-0.22, -0.95, -0.22))),
             ("DEF-forearm.R", 1, Vector((0.46, -0.87, -0.18))),
@@ -933,7 +942,7 @@ def build_calcified_husk_anims(arm: bpy.types.Object) -> None:
             ("DEF-spine.001", WZ, 18.0), ("DEF-spine.001", WX, 12.0),
             ("DEF-spine.002", WZ, 22.0), ("DEF-spine.002", WX, 14.0),
             ("DEF-spine.003", WZ, 18.0), ("DEF-spine.003", WX, 10.0),
-            ("DEF-head", WZ, -36.0), ("DEF-head", WX, -16.0),
+            ("DEF-head", WZ, -14.0), ("DEF-head", WX, -10.0),
         ], [
             ("DEF-upper_arm.R", 1, Vector((0.36, -0.86, -0.36))),
             ("DEF-forearm.R", 1, Vector((0.76, -0.52, -0.39))),

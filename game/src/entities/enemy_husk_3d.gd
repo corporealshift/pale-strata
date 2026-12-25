@@ -58,6 +58,8 @@ func _ready() -> void:
 		_anim_player = _find_animation_player(inst)
 		_collect_meshes(inst)
 		if _anim_player != null:
+			# Lock skeleton sampling to _physics_process so joint-seize movement sync has zero frame drift!
+			_anim_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 			for loop_name in ["Idle", "Walk"]:
 				if _anim_player.has_animation(loop_name):
 					_anim_player.get_animation(loop_name).loop_mode = Animation.LOOP_LINEAR
@@ -160,18 +162,10 @@ func _physics_process(delta: float) -> void:
 				elif dist > AGGRO_RANGE * 1.65:
 					_state = State.IDLE
 				else:
-					# Sync ground velocity to the Husk's joint-seize stutter beats so feet never ice-skate!
-					var stride_mult := 1.0
-					if _anim_player != null and _current_anim == "Walk":
-						var clip_len := maxf(0.1, _anim_player.current_animation_length)
-						var phase := fmod(_anim_player.current_animation_position, clip_len) / clip_len
-						if (phase >= 0.18 and phase <= 0.32) or (phase >= 0.63 and phase <= 0.77):
-							stride_mult = 0.25  # Calcified joint seizes briefly!
-						elif (phase > 0.32 and phase <= 0.45) or (phase > 0.77 and phase <= 0.90):
-							stride_mult = 1.42  # Joint snaps free with an abrupt lurch!
+					_play_anim("Walk")
+					var stride_mult := _calc_walk_stride_mult()
 					move_vec = dir * MOVE_SPEED * stride_mult
 					_face_dir(dir, minf(1.0, delta * 9.0))
-					_play_anim("Walk")
 			State.WINDUP:
 				_state_timer -= delta
 				# Strike lands cleanly at the apex of the wide Claw Swipe (0.34s into windup)
@@ -307,6 +301,30 @@ func _find_animation_player(root: Node) -> AnimationPlayer:
 		if found != null:
 			return found
 	return null
+
+
+func _calc_walk_stride_mult() -> float:
+	# Exact derivative match to warp_knots in tools/blender_3d/retarget_mocap_glb.py (frames 1..38):
+	# Stops completely during the two 5-frame joint-seize freezes (f=7..12 and f=24..29) and
+	# surges right as the seized leg snaps free (f=12..16 and f=29..33) so feet never slide!
+	if _anim_player == null or _current_anim != "Walk":
+		return 1.0
+	var clip_len := maxf(0.05, _anim_player.current_animation_length)
+	var phase := clampf(fmod(_anim_player.current_animation_position, clip_len) / clip_len, 0.0, 1.0)
+	var frame := 1.0 + phase * 37.0
+	if frame < 7.0:
+		return 1.25
+	elif frame < 12.0:
+		return 0.0   # SEIZE #1: calcified right knee locks solid -> dead stop!
+	elif frame < 16.0:
+		return 2.35  # SNAP-LURCH #1: leg snaps forward!
+	elif frame < 24.0:
+		return 0.94
+	elif frame < 29.0:
+		return 0.0   # SEIZE #2: calcified hip/spine locks solid -> dead stop!
+	elif frame < 33.0:
+		return 1.95  # SNAP-LURCH #2: catches up sharply!
+	return 0.65
 
 
 func _play_anim(anim_name: String, force: bool = false) -> void:
