@@ -211,37 +211,47 @@ def build_kit() -> None:
     arch = join_objects("MegalithArch", arch_parts)
     arch.location = Vector((8.0, 0.0, 0.0))
 
-    # 3. CliffBridge — sculpted arched stone chasm bridge (4.8m wide x 6.8m long)
+    # 3. CliffBridge — sculpted arched stone chasm bridge spanning X: 7.2m long x 4.4m wide, flush with landings
     bridge_parts = []
-    deck = sculpt_stone_block("BridgeDeck", (4.8, 6.8, 0.85), subdiv=4, roughness_amp=0.08, flatten_top=True, mat=mat_flagstone, seed=61)
-    deck.location = Vector((0.0, 0.0, -0.42))
+    deck = sculpt_stone_block("BridgeDeck", (7.2, 4.4, 0.80), subdiv=4, roughness_amp=0.04, flatten_top=True, mat=mat_flagstone, seed=61)
+    deck.location = Vector((0.0, 0.0, -0.415))
     bridge_parts.append(deck)
 
-    # Under-bridge stone vault arch ribs hanging over the chasm
+    # Under-bridge stone piers & arch ribs plunging into the chasm (never poke above Z=-0.2)
     for sgn in (-1.0, 1.0):
-        pier = sculpt_stone_block(f"BridgePier_{sgn}", (4.4, 1.15, 4.4), subdiv=3, roughness_amp=0.12, mat=mat_stone, seed=65 + int(sgn))
-        pier.location = Vector((0.0, sgn * 2.8, -2.5))
+        pier = sculpt_stone_block(f"BridgePier_{sgn}", (1.15, 4.1, 4.8), subdiv=3, roughness_amp=0.10, mat=mat_stone, seed=65 + int(sgn))
+        pier.location = Vector((sgn * 2.95, 0.0, -2.75))
         bridge_parts.append(pier)
 
-    # Broken weathered parapet curb blocks along both edges
+    for ai in range(7):
+        t = (ai + 0.5) / 7.0
+        ang = math.pi * t
+        ax = math.cos(ang) * 2.45
+        az = -2.25 + math.sin(ang) * 1.45
+        rib = sculpt_stone_block(f"BridgeArchRib_{ai}", (0.78, 4.15, 0.55), subdiv=2, roughness_amp=0.04, mat=mat_stone, seed=80 + ai)
+        rib.location = Vector((ax, 0.0, az))
+        rib.rotation_euler = (0.0, ang - math.pi * 0.5, 0.0)
+        bridge_parts.append(rib)
+
+    # Broken weathered parapet curb blocks strictly along outer Z edges (Y = +/-1.96 in Blender)
     curb_blocks = [
-        (-2.15, -2.1, 0.34, (0.58, 1.65, 0.58)),
-        (-2.18, -0.2, 0.24, (0.54, 1.35, 0.38)),
-        (-2.12, 1.8, 0.36, (0.60, 1.75, 0.62)),
-        (2.15, -1.9, 0.36, (0.58, 1.70, 0.60)),
-        (2.16, 0.3, 0.22, (0.52, 1.25, 0.36)),
-        (2.14, 2.0, 0.32, (0.58, 1.50, 0.54)),
+        (-2.25, -1.98, 0.28, (1.85, 0.44, 0.56)),
+        (0.00,  -2.00, 0.20, (1.90, 0.42, 0.40)),
+        (2.25,  -1.98, 0.30, (1.85, 0.44, 0.60)),
+        (-2.20,  1.98, 0.30, (1.85, 0.44, 0.60)),
+        (0.05,   2.00, 0.19, (1.85, 0.42, 0.38)),
+        (2.25,   1.98, 0.27, (1.85, 0.44, 0.54)),
     ]
     for idx, (cx, cy, cz, csz) in enumerate(curb_blocks):
-        cb = sculpt_stone_block(f"Curb_{idx}", csz, subdiv=2, roughness_amp=0.055, mat=mat_stone, seed=70 + idx)
+        cb = sculpt_stone_block(f"Curb_{idx}", csz, subdiv=2, roughness_amp=0.04, mat=mat_stone, seed=70 + idx)
         cb.location = Vector((cx, cy, cz))
         bridge_parts.append(cb)
 
     bridge = join_objects("CliffBridge", bridge_parts)
     bridge.location = Vector((16.0, 0.0, 0.0))
 
-    # 4. CliffEdgeLedge — organic fractured cliff rock skirt to wrap slab borders over the chasm
-    ledge = sculpt_stone_block("CliffLedge", (11.6, 1.4, 5.2), subdiv=4, roughness_amp=0.22, flatten_top=True, mat=mat_stone, seed=91)
+    # 4. CliffLedge — organic fractured cliff rock skirt (3.4m wide flank section, top flush at Z=0.0)
+    ledge = sculpt_stone_block("CliffLedge", (1.2, 3.5, 5.2), subdiv=3, roughness_amp=0.14, flatten_top=True, mat=mat_stone, seed=91)
     ledge.location = Vector((26.0, 0.0, -2.6))
 
     # 5. QuartzCluster — dramatic glowing crystal spires erupting from jagged stone

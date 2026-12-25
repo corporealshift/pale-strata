@@ -26,14 +26,15 @@ func _ready() -> void:
 		_kit_root = null
 	_spawn_dust_particles()
 
-	# Spawn animated 3D Delver on the southwest pillared ruin landing
+	# Spawn animated 3D Delver in the West Ruined Pillar Hall facing East across the bridge
 	_player = Player3D.new()
 	_player.name = "Player3D"
-	_player.spawn_position = Vector3(-5.2, 0.05, 4.4)
+	_player.spawn_position = Vector3(-7.5, 0.08, 0.0)
 	_player.position = _player.spawn_position
+	_player.facing_dir = Vector3(1.0, 0.0, 0.0)
 	add_child(_player)
 
-	# Isometric 3/4 Diablo II: Resurrected style camera rig
+	# Isometric 3/4 Diablo II: Resurrected style camera rig (looking NW->SE diagonal so X-bridge spans cleanly across screen!)
 	_camera_pivot = Node3D.new()
 	_camera_pivot.position = _player.position
 	add_child(_camera_pivot)
@@ -42,7 +43,7 @@ func _ready() -> void:
 	_camera.fov = 26.0
 	_camera.near = 0.5
 	_camera.far = 90.0
-	_camera.position = Vector3(13.5, 16.5, 13.5)
+	_camera.position = Vector3(11.5, 16.5, 14.5)
 	_camera_pivot.add_child(_camera)
 	_camera.look_at(_camera_pivot.position + Vector3(0.0, 0.9, 0.0), Vector3.UP)
 	_camera.current = true
@@ -53,12 +54,12 @@ func _ready() -> void:
 		_shake_amount = maxf(_shake_amount, strength)
 	)
 
-	# Spawn 3 animated Calcified Husks across the bridge and shadowed crypt landing
+	# Spawn 3 animated Calcified Husks: one guarding the East bridgehead + two in the East crypt!
 	var enemies: Array[Node3D] = []
 	var husk_spawns: Array[Vector3] = [
-		Vector3(3.2, 0.05, -2.4),
-		Vector3(6.8, 0.05, -5.2),
-		Vector3(4.5, 0.05, -6.8),
+		Vector3(4.2, 0.08, 0.0),
+		Vector3(8.5, 0.08, -2.5),
+		Vector3(8.8, 0.08, 2.6),
 	]
 	for i in range(husk_spawns.size()):
 		var husk := CalcifiedHusk3D.new()
@@ -162,63 +163,82 @@ func _load_kit() -> void:
 
 
 func _build_arena() -> void:
-	# 1. Southwest Pillared Hall Landing (where the Delver starts)
-	_add_stone_slab(Vector3(-5.2, -1.5, 4.4), Vector3(11.0, 3.0, 10.5), _flagstone_mat)
-	# Organic sculpted cliff rock skirts hiding sharp slab edges over the chasm!
-	_place_kit_prop("CliffLedge", Vector3(-5.2, -2.55, -0.85), 0.0, false)
-	_place_kit_prop("CliffLedge", Vector3(0.35, -2.55, 4.4), 90.0, false)
+	# Clean, non-overlapping floorplan (all walkable tops flush at EXACT Y = 0.0):
+	#   West Pillar Hall:  X in [-14.0, -3.5], Z in [-5.5, +5.5]
+	#   Open Chasm Gap:    X in [-3.5, +3.5] (7.0m deep misty abyss!)
+	#   Stone Bridge:      X in [-3.6, +3.6], Z in [-2.2, +2.2] (flush at Y = 0.0)
+	#   East Crypt Hall:   X in [+3.5, +14.0], Z in [-5.5, +5.5]
 
-	# 2. Sculpted Central Stone Bridge spanning the abyssal chasm!
-	_place_kit_prop("CliffBridge", Vector3(-0.2, 0.0, 0.0), -45.0, false)
-	# Smooth invisible walkable bridge collision deck matching the sculpted bridge
-	_add_invisible_blocker(Vector3(-0.2, -0.5, 0.0), Vector3(4.6, 1.0, 6.6), -45.0)
+	# 1. West Ruined Pillar Hall (Delver start)
+	_add_stone_slab(Vector3(-8.75, -1.5, 0.0), Vector3(10.5, 3.0, 11.0), _flagstone_mat)
+	# Flank chasm cliff skirts ONLY outside the bridge mouth (Z in [-5.5,-2.1] and [+2.1,+5.5])
+	_place_kit_prop("CliffLedge", Vector3(-3.3, -2.6, -3.85), 0.0, false)
+	_place_kit_prop("CliffLedge", Vector3(-3.3, -2.6, 3.85), 0.0, false)
 
-	# 3. Northeast Shadowed Crypt Landing (where Calcified Husks emerge!)
-	_add_stone_slab(Vector3(5.2, -1.5, -5.0), Vector3(11.5, 3.0, 10.5), _flagstone_mat)
-	_place_kit_prop("CliffLedge", Vector3(5.2, -2.55, 0.25), 180.0, false)
-	_place_kit_prop("CliffLedge", Vector3(-0.55, -2.55, -5.0), -90.0, false)
+	# 2. Flush Central Stone Bridge spanning the 7.0m chasm (X in [-3.6, +3.6], Z in [-2.2, +2.2])
+	_place_kit_prop("CliffBridge", Vector3(0.0, 0.0, 0.0), 0.0, false)
+	# Exact flush walkable deck collider (top at Y = 0.0)
+	_add_invisible_blocker(Vector3(0.0, -0.5, 0.0), Vector3(7.4, 1.0, 4.4))
+	# Solid bridge parapet curb colliders so characters NEVER clip through the stone rails or fall off!
+	_add_invisible_blocker(Vector3(0.0, 0.85, -2.02), Vector3(7.2, 1.7, 0.56))
+	_add_invisible_blocker(Vector3(0.0, 0.85, 2.02), Vector3(7.2, 1.7, 0.56))
 
-	# 4. Distant dark chasm floor far below (catches fog & abyssal depth)
-	_add_stone_slab(Vector3(0.0, -7.5, 0.0), Vector3(52.0, 1.0, 52.0), _pillar_mat, 0.0, false)
+	# 3. East Shadowed Crypt Landing (Calcified Husks emerge here)
+	_add_stone_slab(Vector3(8.75, -1.5, 0.0), Vector3(10.5, 3.0, 11.0), _flagstone_mat)
+	_place_kit_prop("CliffLedge", Vector3(3.3, -2.6, -3.85), 180.0, false)
+	_place_kit_prop("CliffLedge", Vector3(3.3, -2.6, 3.85), 180.0, false)
 
-	# 5. Ruined perimeter walls & megalithic archways framing the hall
-	_add_stone_slab(Vector3(-10.6, 1.9, 4.4), Vector3(0.9, 4.2, 10.8), _pillar_mat)
-	_add_stone_slab(Vector3(-5.2, 1.9, 9.6), Vector3(11.2, 4.2, 0.9), _pillar_mat)
-	_add_stone_slab(Vector3(10.8, 1.9, -5.0), Vector3(0.9, 4.2, 10.8), _pillar_mat)
-	_add_stone_slab(Vector3(5.2, 1.9, -10.2), Vector3(11.6, 4.2, 0.9), _pillar_mat)
+	# 4. Distant dark chasm floor far below (catches blue-slate fog & abyssal depth)
+	_add_stone_slab(Vector3(0.0, -8.5, 0.0), Vector3(56.0, 1.0, 48.0), _pillar_mat, 0.0, false)
 
-	# Invisible safety rails over open chasm drops (leaving bridge mouths wide open)
-	_add_invisible_blocker(Vector3(-6.2, 1.0, -0.9), Vector3(7.4, 2.5, 0.4))
-	_add_invisible_blocker(Vector3(0.4, 1.0, 6.0), Vector3(0.4, 2.5, 7.0))
-	_add_invisible_blocker(Vector3(-0.6, 1.0, -6.2), Vector3(0.4, 2.5, 7.0))
-	_add_invisible_blocker(Vector3(6.4, 1.0, 0.4), Vector3(7.4, 2.5, 0.4))
+	# 5. Ruined perimeter walls framing West & East halls
+	_add_stone_slab(Vector3(-14.2, 1.9, 0.0), Vector3(0.9, 4.4, 11.8), _pillar_mat)
+	_add_stone_slab(Vector3(-8.75, 1.9, -5.8), Vector3(11.4, 4.4, 0.9), _pillar_mat)
+	_add_stone_slab(Vector3(-8.75, 1.9, 5.8), Vector3(11.4, 4.4, 0.9), _pillar_mat)
 
-	# 6. Modular Blender Stratum I Kit props: Carved Pillars, Megalith Arches, Quartz & Rubble
+	_add_stone_slab(Vector3(14.2, 1.9, 0.0), Vector3(0.9, 4.4, 11.8), _pillar_mat)
+	_add_stone_slab(Vector3(8.75, 1.9, -5.8), Vector3(11.4, 4.4, 0.9), _pillar_mat)
+	_add_stone_slab(Vector3(8.75, 1.9, 5.8), Vector3(11.4, 4.4, 0.9), _pillar_mat)
+
+	# Exact safety rails along the 4 open chasm flank edges (bridge mouth Z in [-1.75, +1.75] stays 100% open!)
+	_add_invisible_blocker(Vector3(-3.35, 1.0, -3.95), Vector3(0.45, 2.2, 3.8))
+	_add_invisible_blocker(Vector3(-3.35, 1.0, 3.95), Vector3(0.45, 2.2, 3.8))
+	_add_invisible_blocker(Vector3(3.35, 1.0, -3.95), Vector3(0.45, 2.2, 3.8))
+	_add_invisible_blocker(Vector3(3.35, 1.0, 3.95), Vector3(0.45, 2.2, 3.8))
+
+	# 6. Modular Blender Stratum I Kit props: Carved Pillars, Vaulted Arches, Quartz & Braziers
 	for p_pos in [
-		Vector3(-8.4, 0.0, 1.2),
-		Vector3(-8.4, 0.0, 7.2),
-		Vector3(-2.6, 0.0, 7.4),
-		Vector3(2.4, 0.0, -8.2),
-		Vector3(8.6, 0.0, -8.0),
-		Vector3(8.6, 0.0, -1.8),
+		Vector3(-11.8, 0.0, -3.6),
+		Vector3(-11.8, 0.0, 3.6),
+		Vector3(-4.6, 0.0, -4.2),
+		Vector3(-4.6, 0.0, 4.2),
+		Vector3(4.6, 0.0, -4.2),
+		Vector3(4.6, 0.0, 4.2),
+		Vector3(11.8, 0.0, -3.6),
+		Vector3(11.8, 0.0, 3.6),
 	]:
 		_place_kit_prop("CarvedPillar", p_pos, 0.0, true, 0.65)
 
-	_place_kit_prop("MegalithArch", Vector3(-6.8, 0.0, 0.8), -45.0, false)
-	_place_kit_prop("MegalithArch", Vector3(6.8, 0.0, -2.2), -45.0, false)
+	# Monumental stone archways framing both ends of the bridge (rotated 90° so opening faces X-bridge!)
+	_place_kit_prop("MegalithArch", Vector3(-4.1, 0.0, 0.0), 90.0, false)
+	_place_kit_prop("MegalithArch", Vector3(4.1, 0.0, 0.0), 90.0, false)
+	for arch_x in [-4.1, 4.1]:
+		for arch_z in [-2.15, 2.15]:
+			_add_invisible_blocker(Vector3(arch_x, 1.5, arch_z), Vector3(1.15, 3.0, 1.15))
 
-	# Glowing phosphor-cyan quartz clusters with dynamic cyan point lights!
+	# Glowing phosphor-cyan quartz clusters along chasm ledges and crypt corners
 	for q_pos in [
-		Vector3(-9.0, 0.0, 5.2),
-		Vector3(-3.0, 0.0, -0.2),
-		Vector3(2.2, 0.0, 0.2),
-		Vector3(8.8, 0.0, -4.6),
-		Vector3(3.4, 0.0, -8.8),
+		Vector3(-12.2, 0.0, 0.0),
+		Vector3(-4.2, 0.0, -2.9),
+		Vector3(-4.2, 0.0, 2.9),
+		Vector3(4.2, 0.0, -2.9),
+		Vector3(4.2, 0.0, 2.9),
+		Vector3(12.2, 0.0, 0.0),
 	]:
 		_place_crystal_cluster(q_pos)
 
-	# Warm flickering iron braziers framing the Southwest expedition hall
-	for b_pos in [Vector3(-7.6, 0.0, 4.2), Vector3(-2.8, 0.0, 3.4)]:
+	# Warm flickering iron braziers framing the West hall entrance toward the bridge
+	for b_pos in [Vector3(-8.2, 0.0, -3.4), Vector3(-8.2, 0.0, 3.4)]:
 		_place_kit_prop("AncientBrazier", b_pos, 0.0, true, 0.45)
 		var bl := OmniLight3D.new()
 		bl.light_color = Color(1.0, 0.62, 0.24)
@@ -230,10 +250,10 @@ func _build_arena() -> void:
 
 	# Scattered broken stone rubble
 	for r_data in [
-		[Vector3(-7.4, 0.0, 8.2), 25.0],
-		[Vector3(-2.2, 0.0, 5.6), 110.0],
-		[Vector3(2.8, 0.0, -1.0), -35.0],
-		[Vector3(7.8, 0.0, -6.6), 60.0],
+		[Vector3(-10.4, 0.0, 4.4), 25.0],
+		[Vector3(-6.2, 0.0, -4.4), 110.0],
+		[Vector3(6.8, 0.0, -4.3), -35.0],
+		[Vector3(10.6, 0.0, 4.2), 60.0],
 	]:
 		_place_kit_prop("StoneRubble", r_data[0], r_data[1], false)
 
