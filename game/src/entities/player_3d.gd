@@ -6,10 +6,15 @@ class_name Player3D
 
 signal skill_cast_feedback(message: String, accent: Color)
 signal screen_shake_requested(intensity: float)
+signal hit_landed(world_pos: Vector3, amount: float, crit: bool, heavy: bool)
+signal hurt(world_pos: Vector3, amount: float)
+signal hitstop_requested(seconds: float)
 
 const MOVE_SPEED: float = 5.4
 const TURN_SPEED: float = 14.0
 const GRAVITY: float = 22.0
+const HITSTOP_HEAVY: float = 0.09
+const HITSTOP_CRIT: float = 0.045
 
 var external_move_vector: Vector2 = Vector2.ZERO
 var facing_dir: Vector3 = Vector3(0.707, 0.0, -0.707).normalized()
@@ -27,6 +32,9 @@ var _flicker_time: float = 0.0
 var _action_lock_timer: float = 0.0
 var _current_anim: String = ""
 var _brace_timer: float = 0.0
+var _guard_damage_mult: float = 1.0
+var _dash_timer: float = 0.0
+var _dash_velocity: Vector3 = Vector3.ZERO
 var _invuln_timer: float = 0.0
 var _is_dead: bool = false
 
@@ -155,7 +163,14 @@ func _physics_process(delta: float) -> void:
 	var move_world := _iso_right * stick.x + _iso_forward * (-stick.y)
 	var speed_mult := 0.32 if _action_lock_timer > 0.0 else 1.0
 
-	if move_world.length() > 0.08:
+	speed_mult *= 1.0 + GameState.get_modifier("move_speed_pct")
+
+	var is_dashing := _dash_timer > 0.0
+	if is_dashing:
+		_dash_timer = maxf(0.0, _dash_timer - delta)
+		velocity.x = _dash_velocity.x
+		velocity.z = _dash_velocity.z
+	elif move_world.length() > 0.08:
 		var dir := move_world.normalized()
 		velocity.x = dir.x * MOVE_SPEED * speed_mult
 		velocity.z = dir.z * MOVE_SPEED * speed_mult
@@ -174,6 +189,10 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 
 	move_and_slide()
+
+	# After the last dash tick, drop to run speed so momentum does not double the distance.
+	if is_dashing and _dash_timer <= 0.0:
+		velocity = velocity.limit_length(MOVE_SPEED)
 
 	# Safety catch if somehow pushed off the chasm edge
 	if global_position.y < -4.0:
@@ -232,39 +251,37 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 	facing_dir = dir
 	_model_root.rotation.y = atan2(dir.x, dir.z)
 
-	# Trigger matching Blender skeletal animation
-	if skill_id == "seismic_slam" or skill_id == "fault_line":
+	# Heavy strikes, guards and dashes are flagged per skill in skills.json
+	var heavy := bool(sdef.get("heavy", false))
+	var guard: Dictionary = sdef.get("guard", {})
+	var dash: Dictionary = sdef.get("dash", {})
+	if heavy:
 		_play_anim("CastSlam", true)
 		_action_lock_timer = 0.48
-	elif skill_id == "iron_brace":
+	elif not guard.is_empty():
 		_play_anim("Hit", true)
-		_brace_timer = 4.0
-		_brace_shield.visible = true
 		_action_lock_timer = 0.20
 	else:
 		_play_anim("AttackCleave", true)
 		_action_lock_timer = 0.34
+	if not guard.is_empty():
+		_brace_timer = float(guard.get("seconds", 3.0)) + GameState.get_modifier("guard_seconds")
+		_guard_damage_mult = float(guard.get("damage_taken_mult", 0.5))
+		_brace_shield.visible = true
+	if not dash.is_empty():
+		_dash_timer = maxf(0.05, float(dash.get("seconds", 0.18)))
+		_dash_velocity = dir * (float(dash.get("distance", 3.0)) / _dash_timer)
+		_invuln_timer = maxf(_invuln_timer, _dash_timer + 0.12)
 
 	var col := Color(String(sdef.get("color_hex", "#f2a94b")))
 	var aim_mode := String(sdef.get("aim_mode", "cone"))
-	var st := GameState.get_skill_state(skill_id)
-	var rank: int = int(st.get("rank", 1))
-
-	# Damage scales organically with use-based Skill Rank!
-	var base_dmg := 26.0
-	if skill_id == "seismic_slam":
-		base_dmg = 44.0
-	elif skill_id == "fault_line":
-		base_dmg = 38.0
-	elif skill_id == "fissure_snare":
-		base_dmg = 34.0
-	elif skill_id == "iron_brace":
-		base_dmg = 18.0
-	var final_dmg := base_dmg * (1.0 + 0.18 * float(rank - 1))
+	var knock_force := float(sdef.get("knockback", 2.8))
 
 	_spawn_3d_vfx(aim_mode, dir, range_m, col)
 
 	var hits := 0
+	var total_dmg := 0.0
+	var any_crit := false
 	for enemy in _enemies:
 		if not is_instance_valid(enemy) or not enemy.has_method("is_alive") or not enemy.call("is_alive"):
 			continue
@@ -280,16 +297,25 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 		if hit:
 			hits += 1
 			var knock := delta_vec.normalized() if dist > 0.05 else dir
-			var knock_force := 5.5 if skill_id == "seismic_slam" else 2.8
-			enemy.call("take_damage", final_dmg, knock * knock_force, col)
+			var roll := GameState.roll_skill_hit(skill_id)
+			var amount: float = roll["amount"]
+			var crit: bool = roll["crit"]
+			total_dmg += amount
+			any_crit = any_crit or crit
+			hit_landed.emit(enemy.global_position + Vector3(0.0, 2.1, 0.0), amount, crit, heavy)
+			enemy.call("take_damage", amount, knock * knock_force, col)
 
 	if hits > 0:
-		screen_shake_requested.emit(0.28 if skill_id == "seismic_slam" else 0.14)
+		screen_shake_requested.emit(0.28 if heavy else (0.20 if any_crit else 0.14))
+		if heavy:
+			hitstop_requested.emit(HITSTOP_HEAVY)
+		elif any_crit:
+			hitstop_requested.emit(HITSTOP_CRIT)
 
 	GameState.record_skill_use(skill_id)
 	var updated := GameState.get_skill_state(skill_id)
 	var label := String(sdef.get("name", skill_id))
-	var hit_txt := " · %d HIT (%.0f dmg)" % [hits, final_dmg] if hits > 0 else ""
+	var hit_txt := " · %d HIT (%.0f dmg)" % [hits, total_dmg] if hits > 0 else ""
 	skill_cast_feedback.emit(
 		"%s R%d (%d/%d XP)%s" % [label, int(updated["rank"]), int(updated["xp"]), int(updated["xp_needed"]), hit_txt],
 		col
@@ -300,8 +326,10 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 func take_damage(amount: float) -> void:
 	if _is_dead or _invuln_timer > 0.0:
 		return
-	var mult := 0.45 if _brace_timer > 0.0 else 1.0
+	var mult := _guard_damage_mult if _brace_timer > 0.0 else 1.0
+	mult *= maxf(0.2, 1.0 + GameState.get_modifier("damage_taken_pct"))
 	var dmg := amount * mult
+	hurt.emit(global_position + Vector3(0.0, 2.0, 0.0), dmg)
 	GameState.health = maxf(0.0, GameState.health - dmg)
 	GameState.stats_changed.emit()
 	_invuln_timer = 0.45
@@ -311,7 +339,7 @@ func take_damage(amount: float) -> void:
 		_is_dead = true
 		_play_anim("Death", true)
 		skill_cast_feedback.emit("Fell in Stratum I — reforming at Chalkhead Anchor...", Color(0.95, 0.35, 0.35))
-		get_tree().create_timer(2.4).timeout.connect(_respawn)
+		get_tree().create_timer(2.4, false).timeout.connect(_respawn)
 	else:
 		if _action_lock_timer <= 0.0:
 			_play_anim("Hit", true)

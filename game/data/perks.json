@@ -1,0 +1,267 @@
+{
+  "schema_version": 1,
+  "perks": [
+    {
+      "id": "load_bearing",
+      "name": "Load-Bearing",
+      "owner_class": "any",
+      "min_level": 2,
+      "max_rank": 3,
+      "requires_perks": [],
+      "description": "+8% maximum health per rank.",
+      "modifiers": [
+        {
+          "key": "max_health_pct",
+          "value": 0.08
+        }
+      ]
+    },
+    {
+      "id": "deep_reservoir",
+      "name": "Deep Reservoir",
+      "owner_class": "any",
+      "min_level": 2,
+      "max_rank": 3,
+      "requires_perks": [],
+      "description": "+10% maximum energy and +8% energy regeneration per rank.",
+      "modifiers": [
+        {
+          "key": "max_energy_pct",
+          "value": 0.1
+        },
+        {
+          "key": "energy_regen_pct",
+          "value": 0.08
+        }
+      ]
+    },
+    {
+      "id": "fault_finder",
+      "name": "Fault Finder",
+      "owner_class": "any",
+      "min_level": 2,
+      "max_rank": 3,
+      "requires_perks": [],
+      "description": "+3% critical chance per rank.",
+      "modifiers": [
+        {
+          "key": "crit_chance",
+          "value": 0.03
+        }
+      ]
+    },
+    {
+      "id": "practiced_hand",
+      "name": "Practiced Hand",
+      "owner_class": "any",
+      "min_level": 2,
+      "max_rank": 2,
+      "requires_perks": [],
+      "description": "Skills earn 15% more XP from use per rank.",
+      "modifiers": [
+        {
+          "key": "skill_xp_pct",
+          "value": 0.15
+        }
+      ]
+    },
+    {
+      "id": "sure_footing",
+      "name": "Sure Footing",
+      "owner_class": "any",
+      "min_level": 3,
+      "max_rank": 2,
+      "requires_perks": [],
+      "description": "+5% movement speed per rank.",
+      "modifiers": [
+        {
+          "key": "move_speed_pct",
+          "value": 0.05
+        }
+      ]
+    },
+    {
+      "id": "cleavage_plane",
+      "name": "Cleavage Plane",
+      "owner_class": "any",
+      "min_level": 4,
+      "max_rank": 2,
+      "requires_perks": [
+        "fault_finder"
+      ],
+      "description": "Critical hits deal +20% damage per rank.",
+      "modifiers": [
+        {
+          "key": "crit_damage",
+          "value": 0.2
+        }
+      ]
+    },
+    {
+      "id": "breach_breaker",
+      "name": "Breach-Breaker",
+      "owner_class": "delver",
+      "min_level": 2,
+      "max_rank": 3,
+      "requires_perks": [],
+      "description": "Quake skills deal 12% more damage per rank.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.12,
+          "skill_tag": "quake"
+        }
+      ]
+    },
+    {
+      "id": "weight_of_iron",
+      "name": "Weight of Iron",
+      "owner_class": "delver",
+      "min_level": 2,
+      "max_rank": 3,
+      "requires_perks": [],
+      "description": "Melee skills deal 10% more damage per rank.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.1,
+          "skill_tag": "melee"
+        }
+      ]
+    },
+    {
+      "id": "buttressed",
+      "name": "Buttressed",
+      "owner_class": "delver",
+      "min_level": 3,
+      "max_rank": 2,
+      "requires_perks": [],
+      "description": "Take 6% less damage per rank. Guards last 0.5s longer per rank.",
+      "modifiers": [
+        {
+          "key": "damage_taken_pct",
+          "value": -0.06
+        },
+        {
+          "key": "guard_seconds",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "id": "grave_wages",
+      "name": "Grave Wages",
+      "owner_class": "delver",
+      "min_level": 4,
+      "max_rank": 2,
+      "requires_perks": [],
+      "description": "Recover 6 health on each kill per rank.",
+      "modifiers": [
+        {
+          "key": "health_on_kill",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "id": "sympathetic_tone",
+      "name": "Sympathetic Tone",
+      "owner_class": "resonant",
+      "min_level": 2,
+      "max_rank": 3,
+      "requires_perks": [],
+      "description": "Harmonic skills deal 12% more damage per rank.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.12,
+          "skill_tag": "harmonic"
+        }
+      ]
+    },
+    {
+      "id": "standing_wave",
+      "name": "Standing Wave",
+      "owner_class": "resonant",
+      "min_level": 3,
+      "max_rank": 2,
+      "requires_perks": [],
+      "description": "Skill cooldowns are 5% shorter per rank.",
+      "modifiers": [
+        {
+          "key": "cooldown_pct",
+          "value": -0.05
+        }
+      ]
+    },
+    {
+      "id": "borrowed_breath",
+      "name": "Borrowed Breath",
+      "owner_class": "resonant",
+      "min_level": 4,
+      "max_rank": 2,
+      "requires_perks": [],
+      "description": "Recover 5 energy on each kill per rank.",
+      "modifiers": [
+        {
+          "key": "energy_on_kill",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "true_bearing",
+      "name": "True Bearing",
+      "owner_class": "surveyor",
+      "min_level": 2,
+      "max_rank": 3,
+      "requires_perks": [],
+      "description": "Precision skills deal 12% more damage per rank.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.12,
+          "skill_tag": "precision"
+        }
+      ]
+    },
+    {
+      "id": "light_pack",
+      "name": "Light Pack",
+      "owner_class": "surveyor",
+      "min_level": 3,
+      "max_rank": 2,
+      "requires_perks": [],
+      "description": "+4% movement speed and 4% shorter cooldowns per rank.",
+      "modifiers": [
+        {
+          "key": "move_speed_pct",
+          "value": 0.04
+        },
+        {
+          "key": "cooldown_pct",
+          "value": -0.04
+        }
+      ]
+    },
+    {
+      "id": "weak_seams",
+      "name": "Weak Seams",
+      "owner_class": "surveyor",
+      "min_level": 4,
+      "max_rank": 2,
+      "requires_perks": [],
+      "description": "+2% critical chance and +15% critical damage per rank.",
+      "modifiers": [
+        {
+          "key": "crit_chance",
+          "value": 0.02
+        },
+        {
+          "key": "crit_damage",
+          "value": 0.15
+        }
+      ]
+    }
+  ]
+}

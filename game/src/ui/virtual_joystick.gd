@@ -70,6 +70,12 @@ func _update_knob(local_pt: Vector2) -> void:
 	queue_redraw()
 
 
+## Drops any held touch, e.g. when a modal pauses the game and the lift is never seen.
+func cancel_touch() -> void:
+	if _active:
+		_release()
+
+
 func _release() -> void:
 	_touch_index = -1
 	_active = false

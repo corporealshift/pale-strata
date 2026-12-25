@@ -12,6 +12,7 @@ build/
 *.jks
 
 # Art pipeline caches & intermediate renders
+docs/models_raw/
 tools/blender_baker/cache/
 tools/blender_baker/tmp/
 *.blend1

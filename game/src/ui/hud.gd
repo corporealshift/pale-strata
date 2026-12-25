@@ -18,14 +18,32 @@ var _toast_label: Label
 var _hp_flask_btn: Button
 var _en_flask_btn: Button
 var _toast_timer: float = 0.0
+var _toast_priority: int = 0
+var _xp_bar: ProgressBar
+var _menu_btn: Button
+var _level_btn: Button
+var _modal: CharacterModal
+var _pressed_btn: Button
+var _pressed_btn_touch: int = -1
+var _clock: float = 0.0
+# skill_id -> _clock time its cooldown ends, so swapping skills cannot reset cooldowns
+var _cooldown_ends: Dictionary = {}
+
+## Progression messages outrank combat feedback, which would otherwise replace them at once.
+enum ToastPriority { COMBAT, PICKUP, LEVEL }
 
 
 func setup(p_player: Node) -> void:
 	player = p_player
-	player.connect("skill_cast_feedback", _show_toast)
+	player.connect("skill_cast_feedback", show_toast)
 	_build_ui()
 	_sync_stats()
 	_sync_flasks()
+	_sync_progression()
+	GameState.progression_changed.connect(_sync_progression)
+	GameState.leveled_up.connect(_on_leveled_up)
+	GameState.skill_unlocked.connect(_on_skill_unlocked)
+	GameState.loadout_changed.connect(_sync_loadout)
 	GameState.stats_changed.connect(_sync_stats)
 	GameState.flasks_changed.connect(_sync_flasks)
 	GameState.skill_xp_gained.connect(_on_skill_xp_gained)
@@ -61,7 +79,6 @@ func _build_ui() -> void:
 	_root.add_child(top_left)
 
 	_info_label = Label.new()
-	_info_label.text = "DELVER Lv.1  ·  %s" % GameState.current_stratum_name
 	_info_label.add_theme_font_size_override("font_size", 14)
 	_info_label.add_theme_color_override("font_color", Color(0.92, 0.87, 0.76))
 	top_left.add_child(_info_label)
@@ -71,6 +88,10 @@ func _build_ui() -> void:
 
 	_en_bar = _make_bar(Color(0.28, 0.68, 0.78), Color(0.08, 0.12, 0.16, 0.85))
 	top_left.add_child(_en_bar)
+
+	_xp_bar = _make_bar(Color(0.86, 0.68, 0.30), Color(0.13, 0.11, 0.07, 0.85))
+	_xp_bar.custom_minimum_size.y = 7.0
+	top_left.add_child(_xp_bar)
 
 	# Top-right diagnostics (FPS + touch/desktop hint) for M0 smoke test
 	_fps_label = Label.new()
@@ -84,6 +105,30 @@ func _build_ui() -> void:
 	_fps_label.add_theme_font_size_override("font_size", 13)
 	_fps_label.add_theme_color_override("font_color", Color(0.68, 0.74, 0.78))
 	_root.add_child(_fps_label)
+
+	# Top-right menu buttons. Touches are read in _input(), not through Button.pressed,
+	# because Godot only emulates the mouse for the first finger and the left thumb
+	# usually owns that one.
+	var menu_box := HBoxContainer.new()
+	menu_box.anchor_left = 1.0
+	menu_box.anchor_right = 1.0
+	menu_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	menu_box.offset_left = -24.0
+	menu_box.offset_right = -24.0
+	menu_box.offset_top = 64.0
+	menu_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu_box.add_theme_constant_override("separation", 10)
+	_root.add_child(menu_box)
+
+	_level_btn = _make_flask_button("LEVEL UP", Color(1.0, 0.82, 0.36))
+	_level_btn.custom_minimum_size = Vector2(150.0, 52.0)
+	_level_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu_box.add_child(_level_btn)
+
+	_menu_btn = _make_flask_button("LOADOUT", Color(0.62, 0.66, 0.72))
+	_menu_btn.custom_minimum_size = Vector2(110.0, 52.0)
+	_menu_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu_box.add_child(_menu_btn)
 
 	# Top-center transient Skill XP / cast feedback toast
 	_toast_label = Label.new()
@@ -138,16 +183,20 @@ func _build_ui() -> void:
 	_hp_flask_btn = _make_flask_button("HP 3", Color(0.72, 0.24, 0.24))
 	_hp_flask_btn.pressed.connect(func() -> void:
 		if GameState.use_health_flask():
-			_show_toast("Drank Health Flask", Color(0.92, 0.44, 0.40))
+			show_toast("Drank Health Flask", Color(0.92, 0.44, 0.40))
 	)
 	flask_box.add_child(_hp_flask_btn)
 
 	_en_flask_btn = _make_flask_button("EN 2", Color(0.26, 0.62, 0.74))
 	_en_flask_btn.pressed.connect(func() -> void:
 		if GameState.use_energy_flask():
-			_show_toast("Drank Energy Flask", Color(0.44, 0.84, 0.94))
+			show_toast("Drank Energy Flask", Color(0.44, 0.84, 0.94))
 	)
 	flask_box.add_child(_en_flask_btn)
+
+	_modal = CharacterModal.new()
+	_modal.name = "CharacterModal"
+	add_child(_modal)
 
 
 func _create_skill_button(skill_id: String, is_primary: bool) -> SkillButton:
@@ -209,14 +258,69 @@ func _make_flask_button(text_label: String, tint: Color) -> Button:
 	return b
 
 
+func open_modal(tab: CharacterModal.Tab) -> void:
+	if _modal.visible:
+		return
+	# The pause below hides finger lifts from these controls, so let go of them now.
+	_joystick.cancel_touch()
+	_primary_btn.cancel_touch()
+	for btn in _skill_buttons:
+		btn.cancel_touch()
+	_modal.open(tab)
+
+
+## True when a HUD control owns this point, so world taps should ignore it.
+func blocks_touch(canvas_pos: Vector2) -> bool:
+	if _primary_btn.contains_canvas_point(canvas_pos):
+		return true
+	for btn in _skill_buttons:
+		if btn.contains_canvas_point(canvas_pos):
+			return true
+	for control: Control in [_hp_flask_btn, _en_flask_btn]:
+		if control.get_global_rect().has_point(canvas_pos):
+			return true
+	return _menu_button_at(canvas_pos) != null
+
+
+func _menu_button_at(canvas_pos: Vector2) -> Button:
+	for btn: Button in [_level_btn, _menu_btn]:
+		if btn.is_visible_in_tree() and btn.get_global_rect().grow(6.0).has_point(canvas_pos):
+			return btn
+	return null
+
+
+func _input(event: InputEvent) -> void:
+	var touch := event as InputEventScreenTouch
+	if touch == null:
+		return
+	if touch.pressed:
+		if _pressed_btn == null:
+			_pressed_btn = _menu_button_at(touch.position)
+			_pressed_btn_touch = touch.index
+	elif _pressed_btn != null and touch.index == _pressed_btn_touch:
+		var released_on := _menu_button_at(touch.position)
+		var pressed_btn := _pressed_btn
+		_pressed_btn = null
+		_pressed_btn_touch = -1
+		if released_on == pressed_btn:
+			var tab := CharacterModal.Tab.CHARACTER if pressed_btn == _level_btn else CharacterModal.Tab.LOADOUT
+			open_modal.call_deferred(tab)
+
+
 func _process(delta: float) -> void:
-	_fps_label.text = "%d FPS · %s\nM1 3D Isometric" % [
+	_clock += delta
+	if _level_btn.visible:
+		_level_btn.self_modulate = Color.WHITE * (1.0 + 0.25 * sin(_clock * 4.5))
+		_level_btn.self_modulate.a = 1.0
+	_fps_label.text = "%d FPS · %s\nM2A 3D Isometric" % [
 		Engine.get_frames_per_second(),
 		RenderingServer.get_current_rendering_method().to_upper(),
 	]
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
 		_toast_label.modulate.a = clampf(_toast_timer * 1.4, 0.0, 1.0)
+		if _toast_timer <= 0.0:
+			_toast_priority = ToastPriority.COMBAT
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -244,6 +348,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			GameState.use_health_flask()
 		KEY_E:
 			GameState.use_energy_flask()
+		KEY_C:
+			open_modal(CharacterModal.Tab.CHARACTER)
+		KEY_L:
+			open_modal(CharacterModal.Tab.LOADOUT)
 
 
 func _trigger_button_keyboard(btn: SkillButton) -> void:
@@ -268,6 +376,46 @@ func _sync_flasks() -> void:
 		_en_flask_btn.text = "EN %d" % GameState.energy_flask_charges
 
 
+func _sync_progression() -> void:
+	_info_label.text = "%s Lv.%d  ·  %s" % [
+		GameState.active_class_id.to_upper(), GameState.character_level, GameState.current_stratum_name
+	]
+	_xp_bar.max_value = GameState.character_xp_needed
+	_xp_bar.value = GameState.character_xp
+	var points := GameState.get_spendable_points()
+	_level_btn.visible = points > 0
+	_level_btn.text = "LEVEL UP  +%d" % points
+
+
+func _sync_loadout() -> void:
+	for btn in _skill_buttons:
+		if not btn.skill_id.is_empty():
+			_cooldown_ends[btn.skill_id] = _clock + btn.get_cooldown_left()
+	for i in range(_skill_buttons.size()):
+		var skill_id := GameState.active_skill_slots[i]
+		if _skill_buttons[i].skill_id == skill_id:
+			continue
+		_skill_buttons[i].configure(skill_id, false)
+		_skill_buttons[i].resume_cooldown(float(_cooldown_ends.get(skill_id, 0.0)) - _clock)
+
+
+func _on_leveled_up(level: int) -> void:
+	show_toast("LEVEL %d  ·  Spend your points" % level, Color(1.0, 0.84, 0.40), ToastPriority.LEVEL)
+
+
+func _on_skill_unlocked(skill_id: String, equipped_slot: int) -> void:
+	var sdef := DataLoader.get_skill_def(skill_id)
+	var message := "Learned %s" % String(sdef.get("name", skill_id))
+	var missing := GameState.get_missing_requirements(skill_id)
+	if equipped_slot >= 0:
+		message += "  ·  Equipped in slot %d" % (equipped_slot + 1)
+	elif not missing.is_empty():
+		message += "  ·  Needs %s to equip" % missing
+	else:
+		message += "  ·  Equip it from Loadout"
+	show_toast(message, Color(String(sdef.get("color_hex", "#6fe6f2"))), ToastPriority.PICKUP)
+
+
 func _on_skill_xp_gained(skill_id: String, rank: int, _xp: int, _needed: int, ranked_up: bool) -> void:
 	if is_instance_valid(_primary_btn) and _primary_btn.skill_id == skill_id:
 		_primary_btn.refresh_xp()
@@ -276,10 +424,13 @@ func _on_skill_xp_gained(skill_id: String, rank: int, _xp: int, _needed: int, ra
 			btn.refresh_xp()
 	if ranked_up:
 		var sdef := DataLoader.get_skill_def(skill_id)
-		_show_toast("SKILL RANK UP! %s -> Rank %d" % [String(sdef.get("name", skill_id)), rank], Color(1.0, 0.88, 0.45))
+		show_toast("SKILL RANK UP! %s -> Rank %d" % [String(sdef.get("name", skill_id)), rank], Color(1.0, 0.88, 0.45), ToastPriority.PICKUP)
 
 
-func _show_toast(message: String, accent: Color) -> void:
+func show_toast(message: String, accent: Color, priority: int = ToastPriority.COMBAT) -> void:
+	if _toast_timer > 0.0 and priority < _toast_priority:
+		return
+	_toast_priority = priority
 	_toast_label.text = message
 	_toast_label.add_theme_color_override("font_color", accent)
 	_toast_label.modulate.a = 1.0

@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "skills": [
     {
       "id": "rending_cleave",
@@ -13,7 +13,20 @@
       "color_hex": "#f2a94b",
       "xp_per_use": 12,
       "base_xp_to_rank": 100,
-      "description": "Wide monolith-pick arc that chips stone armor."
+      "description": "Wide monolith-pick arc that chips stone armor.",
+      "base_damage": 26,
+      "scaling": {
+        "might": 1.0
+      },
+      "knockback": 2.8,
+      "tags": [
+        "physical",
+        "melee"
+      ],
+      "requirements": {
+        "might": 9
+      },
+      "tablet_weight": 2
     },
     {
       "id": "seismic_slam",
@@ -27,7 +40,21 @@
       "color_hex": "#e87838",
       "xp_per_use": 28,
       "base_xp_to_rank": 100,
-      "description": "Drag-aimed shockwave cone that fractures and staggers foes."
+      "description": "Drag-aimed shockwave cone that fractures and staggers foes.",
+      "base_damage": 44,
+      "scaling": {
+        "might": 1.0
+      },
+      "knockback": 5.5,
+      "heavy": true,
+      "tags": [
+        "physical",
+        "quake"
+      ],
+      "requirements": {
+        "might": 10
+      },
+      "tablet_weight": 2
     },
     {
       "id": "iron_brace",
@@ -41,7 +68,25 @@
       "color_hex": "#c8d0d8",
       "xp_per_use": 30,
       "base_xp_to_rank": 100,
-      "description": "Brief guarded stance releasing a protective stone-ring pulse."
+      "description": "Brief guarded stance releasing a protective stone-ring pulse.",
+      "base_damage": 18,
+      "scaling": {
+        "might": 0.5,
+        "grit": 0.5
+      },
+      "knockback": 2.8,
+      "guard": {
+        "seconds": 4.0,
+        "damage_taken_mult": 0.45
+      },
+      "tags": [
+        "physical",
+        "guard"
+      ],
+      "requirements": {
+        "grit": 10
+      },
+      "tablet_weight": 2
     },
     {
       "id": "quartz_lance",
@@ -55,7 +100,19 @@
       "color_hex": "#6fe6f2",
       "xp_per_use": 12,
       "base_xp_to_rank": 100,
-      "description": "Piercing mineral bolt humming with subterranean pitch."
+      "description": "Piercing mineral bolt humming with subterranean pitch.",
+      "base_damage": 26,
+      "scaling": {
+        "resonance": 1.0
+      },
+      "knockback": 2.8,
+      "tags": [
+        "harmonic"
+      ],
+      "requirements": {
+        "resonance": 6
+      },
+      "tablet_weight": 3
     },
     {
       "id": "fault_line",
@@ -69,7 +126,22 @@
       "color_hex": "#4db8e8",
       "xp_per_use": 28,
       "base_xp_to_rank": 100,
-      "description": "Drag-aimed ground fissure that erupts along a line after a beat."
+      "description": "Drag-aimed ground fissure that erupts along a line after a beat.",
+      "base_damage": 38,
+      "scaling": {
+        "resonance": 0.7,
+        "might": 0.3
+      },
+      "knockback": 2.8,
+      "heavy": true,
+      "tags": [
+        "harmonic",
+        "quake"
+      ],
+      "requirements": {
+        "resonance": 7
+      },
+      "tablet_weight": 3
     },
     {
       "id": "harmonic_ward",
@@ -83,7 +155,24 @@
       "color_hex": "#9af5ff",
       "xp_per_use": 30,
       "base_xp_to_rank": 100,
-      "description": "Orbiting quartz prism that refracts a blow into an outward pulse."
+      "description": "Orbiting quartz prism that refracts a blow into an outward pulse.",
+      "base_damage": 22,
+      "scaling": {
+        "resonance": 1.0
+      },
+      "knockback": 2.8,
+      "guard": {
+        "seconds": 3.0,
+        "damage_taken_mult": 0.35
+      },
+      "tags": [
+        "harmonic",
+        "guard"
+      ],
+      "requirements": {
+        "resonance": 8
+      },
+      "tablet_weight": 2
     },
     {
       "id": "barbed_bolt",
@@ -97,7 +186,20 @@
       "color_hex": "#b7d97b",
       "xp_per_use": 10,
       "base_xp_to_rank": 100,
-      "description": "Fast harpoon-crossbow bolt tuned for kiting in corridors."
+      "description": "Fast harpoon-crossbow bolt tuned for kiting in corridors.",
+      "base_damage": 22,
+      "scaling": {
+        "dexterity": 1.0
+      },
+      "knockback": 2.0,
+      "tags": [
+        "physical",
+        "precision"
+      ],
+      "requirements": {
+        "dexterity": 8
+      },
+      "tablet_weight": 3
     },
     {
       "id": "fissure_snare",
@@ -111,7 +213,21 @@
       "color_hex": "#7ac98d",
       "xp_per_use": 25,
       "base_xp_to_rank": 100,
-      "description": "Deployable mine that pins and blasts enemies in doorways."
+      "description": "Deployable mine that pins and blasts enemies in doorways.",
+      "base_damage": 34,
+      "scaling": {
+        "dexterity": 0.7,
+        "resonance": 0.3
+      },
+      "knockback": 2.8,
+      "tags": [
+        "precision",
+        "trap"
+      ],
+      "requirements": {
+        "dexterity": 7
+      },
+      "tablet_weight": 3
     },
     {
       "id": "chalk_step",
@@ -125,7 +241,82 @@
       "color_hex": "#e2decb",
       "xp_per_use": 24,
       "base_xp_to_rank": 100,
-      "description": "Quick evasive dash leaving a blinding cloud of pale chalk."
+      "description": "Quick evasive dash leaving a blinding cloud of pale chalk.",
+      "base_damage": 16,
+      "scaling": {
+        "dexterity": 1.0
+      },
+      "knockback": 2.8,
+      "dash": {
+        "distance": 3.6,
+        "seconds": 0.18
+      },
+      "tags": [
+        "precision"
+      ],
+      "requirements": {
+        "dexterity": 9
+      },
+      "tablet_weight": 2
+    },
+    {
+      "id": "hollow_bell",
+      "name": "Hollow Bell",
+      "short_label": "BELL",
+      "owner_class": "strata",
+      "aim_mode": "self",
+      "cooldown": 7.0,
+      "energy_cost": 18,
+      "range": 130.0,
+      "color_hex": "#b79af0",
+      "xp_per_use": 32,
+      "base_xp_to_rank": 100,
+      "description": "Strikes a note the first builders buried. Everything nearby is thrown back.",
+      "base_damage": 42,
+      "scaling": {
+        "resonance": 0.7,
+        "grit": 0.3
+      },
+      "knockback": 7.0,
+      "heavy": true,
+      "tags": [
+        "harmonic",
+        "quake"
+      ],
+      "requirements": {
+        "resonance": 9
+      },
+      "tablet_weight": 1
+    },
+    {
+      "id": "marrow_spike",
+      "name": "Marrow Spike",
+      "short_label": "SPIKE",
+      "owner_class": "strata",
+      "aim_mode": "line",
+      "cooldown": 4.4,
+      "energy_cost": 16,
+      "range": 150.0,
+      "color_hex": "#e8d8b0",
+      "xp_per_use": 30,
+      "base_xp_to_rank": 100,
+      "description": "Calls up a spar of petrified bone from an older layer of the dead.",
+      "base_damage": 56,
+      "scaling": {
+        "might": 0.6,
+        "resonance": 0.4
+      },
+      "knockback": 4.0,
+      "heavy": true,
+      "tags": [
+        "physical",
+        "quake"
+      ],
+      "requirements": {
+        "might": 13,
+        "resonance": 6
+      },
+      "tablet_weight": 1
     }
   ]
 }

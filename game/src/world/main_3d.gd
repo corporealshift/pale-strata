@@ -10,6 +10,19 @@ var _camera_pivot: Node3D
 var _crystal_lights: Array[OmniLight3D] = []
 var _time: float = 0.0
 var _shake_amount: float = 0.0
+var _hud: MobileHUD
+var _fx: CombatFX
+var _dry_kills: int = 0
+var _ground_tablets: Array[SkillTablet3D] = []
+
+const TABLET_DROP_CHANCE: float = 0.35
+## After this many kills in a row without a tablet, the next kill always drops one.
+const TABLET_PITY_KILLS: int = 3
+## Test pickups placed near the start: one a new Delver can use, one that needs a stat.
+const STARTER_TABLETS: Dictionary = {
+	"fissure_snare": Vector3(-10.2, 0.0, 1.6),
+	"fault_line": Vector3(-6.2, 0.0, -2.6),
+}
 
 var _flagstone_mat: StandardMaterial3D
 var _pillar_mat: StandardMaterial3D
@@ -54,6 +67,13 @@ func _ready() -> void:
 		_shake_amount = maxf(_shake_amount, strength)
 	)
 
+	_fx = CombatFX.new()
+	_fx.name = "CombatFX"
+	add_child(_fx)
+	_player.hit_landed.connect(_fx.show_damage)
+	_player.hurt.connect(_fx.show_hurt)
+	_player.hitstop_requested.connect(_fx.hitstop)
+
 	# Spawn 3 animated Calcified Husks: one guarding the East bridgehead + two in the East crypt!
 	var enemies: Array[Node3D] = []
 	var husk_spawns: Array[Vector3] = [
@@ -67,14 +87,90 @@ func _ready() -> void:
 		husk.position = husk_spawns[i]
 		husk.target_player = _player
 		add_child(husk)
+		husk.killed.connect(_on_enemy_killed)
 		enemies.append(husk)
 	_player.set_enemies(enemies)
 
 	# Attach existing multi-touch Android HUD
-	var hud := MobileHUD.new()
-	hud.name = "MobileHUD"
-	add_child(hud)
-	hud.setup(_player)
+	_hud = MobileHUD.new()
+	_hud.name = "MobileHUD"
+	add_child(_hud)
+	_hud.setup(_player)
+
+	for skill_id: String in STARTER_TABLETS:
+		_spawn_tablet(skill_id, STARTER_TABLETS[skill_id])
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	# Desktop shortcut for tap-to-pickup
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.keycode == KEY_F:
+		for tablet in _ground_tablets:
+			if tablet.is_in_reach():
+				tablet.collect()
+				return
+
+
+func _on_enemy_killed(enemy: CalcifiedHusk3D) -> void:
+	var skill_id := _pick_tablet_skill()
+	if skill_id.is_empty():
+		return
+	if _dry_kills < TABLET_PITY_KILLS and randf() >= TABLET_DROP_CHANCE:
+		_dry_kills += 1
+		return
+	_dry_kills = 0
+	_spawn_tablet(skill_id, Vector3(enemy.global_position.x, 0.0, enemy.global_position.z))
+
+
+## Weighted pick among skills that are neither learned nor already lying on the ground.
+func _pick_tablet_skill() -> String:
+	var on_ground: Array[String] = []
+	for tablet in _ground_tablets:
+		on_ground.append(tablet.skill_id)
+	var ids: Array[String] = []
+	var weights: PackedFloat32Array = []
+	for skill_id: String in DataLoader.skills_by_id:
+		var weight := float(DataLoader.get_skill_def(skill_id).get("tablet_weight", 0.0))
+		if weight > 0.0 and not GameState.is_skill_unlocked(skill_id) and not on_ground.has(skill_id):
+			ids.append(skill_id)
+			weights.append(weight)
+	if ids.is_empty():
+		return ""
+	return ids[RandomNumberGenerator.new().rand_weighted(weights)]
+
+
+func _spawn_tablet(skill_id: String, pos: Vector3) -> void:
+	var tablet := SkillTablet3D.new()
+	tablet.skill_id = skill_id
+	tablet.player = _player
+	tablet.is_touch_blocked = _hud.blocks_touch
+	tablet.position = _find_clear_tablet_spot(pos)
+	tablet.collected.connect(_on_tablet_collected)
+	tablet.out_of_reach.connect(func(_t: SkillTablet3D) -> void:
+		_hud.show_toast("Move closer to read the tablet", Color(0.84, 0.82, 0.76))
+	)
+	add_child(tablet)
+	_ground_tablets.append(tablet)
+
+
+## Nudges a drop along the hall when another tablet already lies there, so both labels
+## stay readable and tappable. X only: that is the safe direction on the bridge too.
+func _find_clear_tablet_spot(pos: Vector3) -> Vector3:
+	for offset: float in [0.0, 1.8, -1.8, 3.6, -3.6]:
+		var spot := Vector3(clampf(pos.x + offset, -13.0, 13.0), pos.y, pos.z)
+		var is_clear := true
+		for tablet in _ground_tablets:
+			if tablet.position.distance_to(spot) < 1.6:
+				is_clear = false
+				break
+		if is_clear:
+			return spot
+	return pos
+
+
+func _on_tablet_collected(tablet: SkillTablet3D) -> void:
+	_ground_tablets.erase(tablet)
+	GameState.unlock_skill(tablet.skill_id)
 
 
 func _process(delta: float) -> void:

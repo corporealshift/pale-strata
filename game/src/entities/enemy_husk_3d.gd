@@ -13,6 +13,7 @@ const AGGRO_RANGE: float = 10.5
 const ATTACK_RANGE: float = 2.05
 const MAX_HP: float = 105.0
 const GRAVITY: float = 22.0
+const XP_REWARD: int = 35
 
 var target_player: Player3D
 var home_position: Vector3 = Vector3.ZERO
@@ -223,6 +224,7 @@ func _die() -> void:
 	collision_layer = 0
 	_play_anim("Death", true)
 	killed.emit(self)
+	GameState.register_kill(XP_REWARD)
 
 	# Recharge 1 flask pip on kill (clean M1 sustain loop)
 	if GameState.health_flask_charges < GameState.health_flask_max:
@@ -230,7 +232,7 @@ func _die() -> void:
 		GameState.flasks_changed.emit()
 
 	# Respawn fresh Husk after 6.5s so Kyle can keep testing combat
-	get_tree().create_timer(6.5).timeout.connect(_respawn)
+	get_tree().create_timer(6.5, false).timeout.connect(_respawn)
 
 
 func _respawn() -> void:

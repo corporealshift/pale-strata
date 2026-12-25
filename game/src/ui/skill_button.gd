@@ -26,6 +26,8 @@ var _xp_ratio: float = 0.0
 
 
 func configure(p_skill_id: String, p_primary: bool = false) -> void:
+	cancel_touch()
+	_cooldown_left = 0.0
 	skill_id = p_skill_id
 	is_primary = p_primary
 	button_radius = 48.0 if is_primary else 36.0
@@ -34,13 +36,14 @@ func configure(p_skill_id: String, p_primary: bool = false) -> void:
 	var sdef := DataLoader.get_skill_def(skill_id)
 	_label = String(sdef.get("short_label", skill_id.to_upper().substr(0, 5)))
 	_accent = Color(String(sdef.get("color_hex", "#f2a94b")))
-	_cooldown_total = maxf(0.15, float(sdef.get("cooldown", 0.5)))
 	refresh_xp()
 	queue_redraw()
 
 
 func refresh_xp() -> void:
 	if skill_id.is_empty():
+		_rank = 0
+		_xp_ratio = 0.0
 		return
 	var st := GameState.get_skill_state(skill_id)
 	_rank = int(st.get("rank", 1))
@@ -50,8 +53,38 @@ func refresh_xp() -> void:
 
 
 func trigger_cooldown() -> void:
+	_cooldown_total = GameState.get_skill_cooldown(skill_id)
 	_cooldown_left = _cooldown_total
 	queue_redraw()
+
+
+func get_cooldown_left() -> float:
+	return _cooldown_left
+
+
+## Restores a running cooldown after the loadout moved a skill to this button.
+func resume_cooldown(seconds_left: float) -> void:
+	if skill_id.is_empty() or seconds_left <= 0.0:
+		return
+	_cooldown_total = maxf(seconds_left, GameState.get_skill_cooldown(skill_id))
+	_cooldown_left = seconds_left
+	queue_redraw()
+
+
+## Drops any held touch, e.g. when a modal pauses the game and the lift is never seen.
+func cancel_touch() -> void:
+	if _touch_index == -1:
+		return
+	_touch_index = -1
+	_drag_offset = Vector2.ZERO
+	_was_dragged = false
+	aim_canceled.emit(skill_id)
+	queue_redraw()
+
+
+func contains_canvas_point(canvas_pos: Vector2) -> bool:
+	var local_pt: Vector2 = get_global_transform_with_canvas().affine_inverse() * canvas_pos
+	return local_pt.distance_to(size * 0.5) <= button_radius + 8.0
 
 
 func is_ready() -> bool:
@@ -109,6 +142,11 @@ func _input(event: InputEvent) -> void:
 func _draw() -> void:
 	var center := size * 0.5
 	var pressed := _touch_index != -1
+
+	if skill_id.is_empty():
+		draw_circle(center, button_radius, Color(0.08, 0.09, 0.12, 0.45))
+		draw_arc(center, button_radius, 0.0, TAU, 36, Color(0.45, 0.46, 0.50, 0.55), 1.6, true)
+		return
 
 	# Outer dark stone bevel
 	var bg_col := Color(0.11, 0.13, 0.17, 0.90) if not pressed else Color(0.20, 0.22, 0.26, 0.95)
