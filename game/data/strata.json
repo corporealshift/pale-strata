@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "regions": [
+    {
+      "id": "pale_shelf",
+      "name": "The Pale Shelf",
+      "camp_name": "Chalkhead Camp",
+      "description": "Wind-scoured limestone flats scarred by ancient subsidence shafts and half-buried megaliths.",
+      "strata": [
+        {
+          "id": "chalk_foundations",
+          "depth_range": [1, 4],
+          "name": "Stratum I — Chalk Foundations",
+          "ambient_hex": "#161b26",
+          "lore_tags": ["limestone", "collapsed_cisterns", "first_builders"]
+        },
+        {
+          "id": "copper_root",
+          "depth_range": [5, 8],
+          "name": "Stratum II — Copper Root",
+          "ambient_hex": "#111c1e",
+          "lore_tags": ["oxidized_aqueducts", "phosphor_fungus", "sluice_machinery"]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,156 @@
+extends Control
+class_name SkillButton
+## Multi-touch circular skill button supporting quick tap (smart nearest target)
+## AND press-and-drag aiming, with cooldown overlay and live Skill XP ring.
+
+signal aim_started(skill_id: String)
+signal aim_updated(skill_id: String, dir: Vector2, strength: float)
+signal aim_canceled(skill_id: String)
+signal cast_requested(skill_id: String, aim_dir: Vector2, was_dragged: bool)
+
+@export var skill_id: String = ""
+@export var is_primary: bool = false
+@export var button_radius: float = 40.0
+@export var drag_radius: float = 52.0
+
+var _touch_index: int = -1
+var _press_origin: Vector2 = Vector2.ZERO
+var _drag_offset: Vector2 = Vector2.ZERO
+var _was_dragged: bool = false
+var _cooldown_left: float = 0.0
+var _cooldown_total: float = 0.5
+var _accent: Color = Color(0.95, 0.66, 0.29)
+var _label: String = "SKILL"
+var _rank: int = 1
+var _xp_ratio: float = 0.0
+
+
+func configure(p_skill_id: String, p_primary: bool = false) -> void:
+	skill_id = p_skill_id
+	is_primary = p_primary
+	button_radius = 48.0 if is_primary else 36.0
+	custom_minimum_size = Vector2(button_radius * 2.0 + 10.0, button_radius * 2.0 + 10.0)
+	size = custom_minimum_size
+	var sdef := DataLoader.get_skill_def(skill_id)
+	_label = String(sdef.get("short_label", skill_id.to_upper().substr(0, 5)))
+	_accent = Color(String(sdef.get("color_hex", "#f2a94b")))
+	_cooldown_total = maxf(0.15, float(sdef.get("cooldown", 0.5)))
+	refresh_xp()
+	queue_redraw()
+
+
+func refresh_xp() -> void:
+	if skill_id.is_empty():
+		return
+	var st := GameState.get_skill_state(skill_id)
+	_rank = int(st.get("rank", 1))
+	var needed: float = maxf(1.0, float(st.get("xp_needed", 100)))
+	_xp_ratio = clampf(float(st.get("xp", 0)) / needed, 0.0, 1.0)
+	queue_redraw()
+
+
+func trigger_cooldown() -> void:
+	_cooldown_left = _cooldown_total
+	queue_redraw()
+
+
+func is_ready() -> bool:
+	return _cooldown_left <= 0.01
+
+
+func _process(delta: float) -> void:
+	if _cooldown_left > 0.0:
+		_cooldown_left = maxf(0.0, _cooldown_left - delta)
+		queue_redraw()
+
+
+func _input(event: InputEvent) -> void:
+	if skill_id.is_empty():
+		return
+	if event is InputEventScreenTouch:
+		var ev := event as InputEventScreenTouch
+		var local_pt: Vector2 = get_global_transform_with_canvas().affine_inverse() * ev.position
+		var center := size * 0.5
+		if ev.pressed:
+			if _touch_index == -1 and local_pt.distance_to(center) <= button_radius + 8.0:
+				if not is_ready():
+					return
+				_touch_index = ev.index
+				_press_origin = local_pt
+				_drag_offset = Vector2.ZERO
+				_was_dragged = false
+				aim_started.emit(skill_id)
+				queue_redraw()
+		elif ev.index == _touch_index:
+			var final_dir := _drag_offset.normalized() if _drag_offset.length() > 14.0 else Vector2.ZERO
+			var dragged := _was_dragged
+			_touch_index = -1
+			_drag_offset = Vector2.ZERO
+			_was_dragged = false
+			if is_ready():
+				cast_requested.emit(skill_id, final_dir, dragged)
+			else:
+				aim_canceled.emit(skill_id)
+			queue_redraw()
+	elif event is InputEventScreenDrag:
+		var ev := event as InputEventScreenDrag
+		if ev.index == _touch_index:
+			var local_pt: Vector2 = get_global_transform_with_canvas().affine_inverse() * ev.position
+			var delta_vec: Vector2 = local_pt - _press_origin
+			if delta_vec.length() > drag_radius:
+				delta_vec = delta_vec.normalized() * drag_radius
+			_drag_offset = delta_vec
+			if delta_vec.length() > 14.0:
+				_was_dragged = true
+				aim_updated.emit(skill_id, delta_vec.normalized(), delta_vec.length() / drag_radius)
+			queue_redraw()
+
+
+func _draw() -> void:
+	var center := size * 0.5
+	var pressed := _touch_index != -1
+
+	# Outer dark stone bevel
+	var bg_col := Color(0.11, 0.13, 0.17, 0.90) if not pressed else Color(0.20, 0.22, 0.26, 0.95)
+	draw_circle(center, button_radius, bg_col)
+
+	# Skill accent border
+	var border_col := _accent if is_ready() else Color(0.38, 0.40, 0.44, 0.75)
+	draw_arc(center, button_radius, 0.0, TAU, 36, border_col, 2.8 if is_primary else 2.2, true)
+
+	# Outer thin Skill-XP progress ring (shows organic use-based mastery!)
+	if _xp_ratio > 0.01:
+		draw_arc(
+			center,
+			button_radius + 4.0,
+			-PI * 0.5,
+			-PI * 0.5 + TAU * _xp_ratio,
+			28,
+			Color(_accent.r, _accent.g, _accent.b, 0.92),
+			2.2,
+			true
+		)
+
+	# Cooldown darkening mask
+	if _cooldown_left > 0.01:
+		var ratio := clampf(_cooldown_left / _cooldown_total, 0.0, 1.0)
+		draw_circle(center, button_radius - 2.0, Color(0.03, 0.04, 0.06, 0.62 * ratio + 0.18))
+		draw_arc(center, button_radius - 5.0, -PI * 0.5, -PI * 0.5 + TAU * ratio, 24, Color(0.9, 0.9, 0.95, 0.75), 3.0, true)
+
+	# Drag-aim direction nub
+	if pressed and _drag_offset.length() > 8.0:
+		var nub := center + _drag_offset.normalized() * (button_radius - 6.0)
+		draw_line(center, nub, Color(_accent.r, _accent.g, _accent.b, 0.75), 2.0)
+		draw_circle(nub, 6.0, _accent)
+
+	# Label + Rank text using default engine font
+	var font := ThemeDB.fallback_font
+	var font_size := 13 if is_primary else 11
+	var text_col := Color(0.95, 0.93, 0.88) if is_ready() else Color(0.65, 0.67, 0.70)
+	var label_text := _label if is_ready() else ("%.1f" % _cooldown_left)
+	var text_size := font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
+	draw_string(font, center + Vector2(-text_size.x * 0.5, 4.0), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, text_col)
+
+	var rank_text := "R%d" % _rank
+	var rsize := font.get_string_size(rank_text, HORIZONTAL_ALIGNMENT_CENTER, -1, 10)
+	draw_string(font, center + Vector2(-rsize.x * 0.5, button_radius - 9.0), rank_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, _accent)

@@ -1,0 +1,29 @@
+# Godot 4+ specific ignores
+game/.godot/
+game/.import/
+game/export_presets.cfg.bak
+
+# Android & build outputs
+build/
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+
+# Art pipeline caches & intermediate renders
+tools/blender_baker/cache/
+tools/blender_baker/tmp/
+*.blend1
+*.blend2
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*~

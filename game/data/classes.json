@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "classes": [
+    {
+      "id": "delver",
+      "name": "Delver",
+      "epithet": "Breach-Breaker",
+      "description": "Relic-plated excavation heavy built to survive collapses and crack petrified horrors in tight strata corridors.",
+      "accent_hex": "#f2a94b",
+      "base_stats": {
+        "might": 12,
+        "dexterity": 7,
+        "resonance": 5,
+        "grit": 11
+      },
+      "primary_skill": "rending_cleave",
+      "starting_skills": [
+        "seismic_slam",
+        "iron_brace"
+      ],
+      "lore_tags": ["excavation_guild", "heavy_relic", "lantern_bearer"]
+    },
+    {
+      "id": "resonant",
+      "name": "Resonant",
+      "epithet": "Lithic Channeler",
+      "description": "Mystic-scholar attuned to the deep humming frequencies of buried monoliths, singing quartz, and subterranean pressure.",
+      "accent_hex": "#6fe6f2",
+      "base_stats": {
+        "might": 6,
+        "dexterity": 8,
+        "resonance": 13,
+        "grit": 8
+      },
+      "primary_skill": "quartz_lance",
+      "starting_skills": [
+        "fault_line",
+        "harmonic_ward"
+      ],
+      "lore_tags": ["acoustic_order", "monolith_reader", "crystal_attuned"]
+    },
+    {
+      "id": "surveyor",
+      "name": "Surveyor",
+      "epithet": "Ruin-Runner",
+      "description": "Agile frontier scout who maps uncharted shafts and rigs unstable strata charges and snares in tight doorways.",
+      "accent_hex": "#7ac98d",
+      "base_stats": {
+        "might": 7,
+        "dexterity": 13,
+        "resonance": 7,
+        "grit": 8
+      },
+      "primary_skill": "barbed_bolt",
+      "starting_skills": [
+        "fissure_snare",
+        "chalk_step"
+      ],
+      "lore_tags": ["frontier_scout", "trapper", "tonic_brewer"]
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+# CLAUDE.md — Pale Strata Project Guide
+
+Welcome to **Pale Strata**, a personal Android isometric ARPG built with **Godot 4.7 + GDScript**.
+Read `DESIGN.md` for full game design pillars and `PLAN.md` for the current milestone status and roadmap.
+
+---
+
+## Core Design Invariants (Do Not Drift)
+
+1. **Gameplay DNA:** *Diablo 2* build craft, open-ish wilderness exploration, and snappy combat feel + *Diablo 1* claustrophobic, multi-layer dungeon tension.
+2. **Setting & Tone:** Strange and ancient geological/civilizational **strata**—avoid generic angels-vs-demons dark fantasy clichés.
+3. **Mobile-First Landscape Controls:** Two-thumb landscape layout (`1280x720`, `canvas_items` + `expand` stretch). Left thumb = floating virtual joystick; right thumb = primary attack + **4 active skill slots** (tap for smart nearest-target, press-and-drag for aimed skillshots) + refillable Health/Energy flasks + scarce single-use Strata Tonics.
+4. **Progression Rules:**
+   - **3 v1 Classes:** `Delver` (heavy melee), `Resonant` (acoustic/crystalline caster), `Surveyor` (ranged skirmisher/trapper). (`Ossuary` & `Grafted` are deferred to v2+.)
+   - **4 Core Stats:** `Might`, `Dexterity`, `Resonance`, `Grit`.
+   - **Use-Based Skill XP:** Individual skills/spells level up through combat use.
+   - **Character Level-Up:** Grants manual Stat Points + 1 Class/Level Perk.
+   - **Found Tablets + Finite Bar:** Players find ancient tablets to learn new/cross-class skills, constrained by the 4 active skill slots.
+   - **Loot & Crafting:** D2 rarity tiers (Normal, Magic, Rare, Unique/Relic) in a clean mobile **slot-bag** (no Tetris grid). **Enchantment-focused** crafting; socketing is rare/limited.
+5. **World Structure:** Handcrafted open-ish interconnected surface zones (v1 = Region 1: *The Pale Shelf*) hiding **deep, modular-procedural multi-stratum dungeons** (8–12+ floors) + smaller 2–4 floor side ruins. Hybrid persistence (discovered maps/anchors persist; opt-in farming resets). Clean mobile death penalty (gold/unbanked shard loss, optional Hardcore mode).
+6. **Offline-First + Future `rho` Boundary:** Keep all game content, lore, tablets, rumors, items, enchantments, and strata metadata in clean JSON under `game/data/` so Kyle's local LLM (`rho` on `strata`) can plug in later without refactoring gameplay code.
+
+---
+
+## Tech Stack & Host Environment
+
+- **Godot:** `4.7.2.stable` (`/usr/bin/godot`), export templates installed at `~/.local/share/godot/export_templates/4.7.2.stable/`.
+- **Android SDK:** `ANDROID_HOME=/home/kyle/Android/Sdk`, OpenJDK 21 at `/usr/lib/jvm/java-21-openjdk`, debug keystore at `~/.local/share/godot/keystores/debug.keystore`.
+- **Rendering:** Mobile (Vulkan) renderer, nearest-neighbor filtering (`default_texture_filter=0`), `import_etc2_astc=true` (required for Android export). Every world sprite should use a `CanvasTexture` pairing diffuse + tangent-space normal map (`*_n.png`) so `PointLight2D` dynamic torchlight & shadows work cleanly.
+- **Art Pipeline:** All art is agent-generated (Python procedural/pixel scripts in `tools/art_gen/`, AI image generation for icons/portraits/concepts, and headless Blender Python sprite/normal-map baking in `tools/blender_baker/` for 8-direction animations).
+
+---
+
+## Godot 4.7 Gotchas Already Encountered
+
+- **`VirtualJoystick` is a native class in Godot 4.7:** Do NOT declare `class_name VirtualJoystick`—our custom touch stick is named `ThumbJoystick` (`game/src/ui/virtual_joystick.gd`).
+- **Strict `:=` type inference:** `Control.make_input_local(ev)` returns base `InputEvent`, so `.position` fails `:=` inference. Convert screen touch coordinates explicitly via:
+  ```gdscript
+  var local_pt: Vector2 = get_global_transform_with_canvas().affine_inverse() * ev.position
+  ```
+- **Android Texture Compression:** Keep `textures/vram_compression/import_etc2_astc=true` in `game/project.godot` or Android export will refuse to build.
+
+---
+
+## Common Commands
+
+- **Headless import & runtime boot verification (run after GDScript/scene edits):**
+  ```bash
+  godot --headless --path game --import --quit
+  godot --headless --path game --quit-after 10
+  ```
+- **Run locally on Linux desktop:**
+  ```bash
+  godot --path game
+  ```
+- **Regenerate M0 starter pixel art + normal maps:**
+  ```bash
+  python3 tools/art_gen/generate_m0_assets.py
+  ```
+- **Export APK, install via ADB, and launch on phone:**
+  ```bash
+  ./scripts/deploy_android.sh
+  ```
