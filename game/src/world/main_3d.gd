@@ -120,17 +120,18 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 	_inspect_mode = true
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var shots: Array[Dictionary] = [
-		{"name": "01_delver_idle_closeup.png", "pivot": _player.position, "cam": Vector3(3.6, 2.2, 2.2), "look": Vector3(0.0, 0.95, 0.0), "hud": false, "anim": "Idle", "seek": 0.65},
-		{"name": "02_delver_attack_closeup.png", "pivot": _player.position, "cam": Vector3(3.6, 2.2, 2.2), "look": Vector3(0.0, 0.95, 0.0), "hud": false, "anim": "AttackCleave", "seek": 0.58},
-		{"name": "03_delver_run_closeup.png", "pivot": _player.position, "cam": Vector3(3.6, 2.2, 2.2), "look": Vector3(0.0, 0.95, 0.0), "hud": false, "anim": "Run", "seek": 0.32},
-		{"name": "04_husk_attack_closeup.png", "pivot": Vector3(6.0, 0.08, 0.0), "cam": Vector3(-3.4, 2.2, 3.4), "look": Vector3(0.0, 0.95, 0.0), "hud": false, "husk_anim": "Attack", "seek": 0.42},
-		{"name": "05_overview_bridge.png", "pivot": Vector3(-1.5, 0.0, 0.0), "cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 0.9, 0.0), "hud": true, "anim": "Idle", "seek": 0.4},
+		{"name": "01_slam_windup.png", "pivot": _player.position, "cam": Vector3(2.2, 2.2, 3.8), "look": Vector3(0.0, 1.15, 0.0), "hud": false, "anim": "CastSlam", "seek": 0.208},
+		{"name": "02_slam_midswing.png", "pivot": _player.position, "cam": Vector3(2.2, 2.2, 3.8), "look": Vector3(0.0, 1.05, 0.0), "hud": false, "anim": "CastSlam", "seek": 0.292},
+		{"name": "03_slam_impact.png", "pivot": _player.position, "cam": Vector3(2.2, 2.2, 3.8), "look": Vector3(0.0, 0.85, 0.0), "hud": false, "anim": "CastSlam", "seek": 0.375},
+		{"name": "04_overview_bridge.png", "pivot": Vector3(-1.0, 0.0, 0.0), "cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 0.9, 0.0), "hud": true, "anim": "Idle", "seek": 0.4, "move_player": Vector3(0.0, 0.0, 0.0)},
 	]
 	for idx in range(shots.size()):
 		if only_shot >= 0 and idx != only_shot:
 			continue
 		var s := shots[idx]
 		_hud.visible = bool(s["hud"])
+		if s.has("move_player"):
+			_player.position = s["move_player"]
 		var anim_name := String(s.get("anim", ""))
 		if not anim_name.is_empty():
 			_player.set_physics_process(false)
@@ -386,15 +387,15 @@ func _build_arena() -> void:
 	_place_kit_prop("MegalithArch", Vector3(4.1, 0.0, 0.0), 90.0, false)
 	for arch_x in [-4.1, 4.1]:
 		for arch_z in [-2.15, 2.15]:
-			_add_invisible_blocker(Vector3(arch_x, 1.5, arch_z), Vector3(1.15, 3.0, 1.15))
+			_add_invisible_blocker(Vector3(arch_x, 1.5, arch_z), Vector3(1.30, 3.0, 1.30))
 
 	# Glowing phosphor-cyan quartz clusters along chasm ledges and crypt corners
 	for q_pos in [
 		Vector3(-12.2, 0.0, 0.0),
-		Vector3(-4.2, 0.0, -2.9),
-		Vector3(-4.2, 0.0, 2.9),
-		Vector3(4.2, 0.0, -2.9),
-		Vector3(4.2, 0.0, 2.9),
+		Vector3(-4.2, 0.0, -3.4),
+		Vector3(-4.2, 0.0, 3.4),
+		Vector3(4.2, 0.0, -3.4),
+		Vector3(4.2, 0.0, 3.4),
 		Vector3(12.2, 0.0, 0.0),
 	]:
 		_place_crystal_cluster(q_pos)

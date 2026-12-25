@@ -461,6 +461,207 @@ def apply_weapon_carry_to_run(arm: bpy.types.Object) -> None:
     print(f"Applied heavy-weapon carry blend to Run right arm ({modified} fcurves)")
 
 
+def build_overhead_slam_action(arm: bpy.types.Object) -> None:
+    """
+    Replaces CastSlam (formerly wizard Spell_Simple_Shoot) with a true heavyweight
+    overhead Monolith Pick-Hammer ground smash layered cleanly on top of Sword_Idle's
+    natural mocap combat stance using world-space quaternion deltas + automatic
+    foot-to-floor grounding!
+    """
+    idle_act = bpy.data.actions.get("Idle")
+    if idle_act is None:
+        return
+
+    # Find CastSlam NLA track
+    slam_track = None
+    for tr in arm.animation_data.nla_tracks:
+        if tr.name == "CastSlam":
+            slam_track = tr
+            break
+    if slam_track is None:
+        return
+
+    # Mute all NLA tracks and sample Sword_Idle at frame 10 as our organic base pose
+    for tr in arm.animation_data.nla_tracks:
+        tr.mute = True
+    arm.animation_data.action = idle_act
+    if hasattr(idle_act, "slots") and len(idle_act.slots) > 0:
+        arm.animation_data.action_slot = idle_act.slots[0]
+    bpy.context.scene.frame_set(10)
+    bpy.context.view_layer.update()
+
+    base_quats = {pb.name: pb.rotation_quaternion.copy() for pb in arm.pose.bones}
+    base_locs = {pb.name: pb.location.copy() for pb in arm.pose.bones}
+    base_foot_z = min(
+        (arm.matrix_world @ arm.pose.bones["DEF-toe.L"].tail).z,
+        (arm.matrix_world @ arm.pose.bones["DEF-toe.R"].tail).z,
+    )
+
+    # Create fresh CastSlam action (24 frames @ 24fps = 1.00s -> played at 1.25x = 0.80s)
+    old_act = bpy.data.actions.get("CastSlam")
+    if old_act is not None:
+        old_act.name = "CastSlam_Old"
+    slam_act = bpy.data.actions.new(name="CastSlam")
+    arm.animation_data.action = slam_act
+
+    def apply_world_delta(bname: str, axis_world: Vector, deg: float) -> None:
+        pb = arm.pose.bones.get(bname)
+        if pb is None or abs(deg) < 1e-3:
+            return
+        bpy.context.view_layer.update()
+        r_bone_world = (arm.matrix_world @ pb.matrix).to_quaternion()
+        q_world = Quaternion(axis_world.normalized(), math.radians(deg))
+        q_local_delta = r_bone_world.inverted() @ q_world @ r_bone_world
+        pb.rotation_mode = "QUATERNION"
+        pb.rotation_quaternion = (pb.rotation_quaternion @ q_local_delta).normalized()
+
+    def aim_bone_axis_world(bname: str, local_col_idx: int, desired_world_dir: Vector) -> None:
+        """Rotates a bone via shortest-arc quaternion so its local axis (0=X,1=Y/bone,2=Z/weapon) points along desired_world_dir."""
+        pb = arm.pose.bones.get(bname)
+        if pb is None:
+            return
+        bpy.context.view_layer.update()
+        m_world = arm.matrix_world @ pb.matrix
+        cur_dir = m_world.to_3x3().col[local_col_idx].normalized()
+        tgt_dir = desired_world_dir.normalized()
+        q_world = cur_dir.rotation_difference(tgt_dir)
+        r_bone_world = m_world.to_quaternion()
+        q_local_delta = r_bone_world.inverted() @ q_world @ r_bone_world
+        pb.rotation_mode = "QUATERNION"
+        pb.rotation_quaternion = (pb.rotation_quaternion @ q_local_delta).normalized()
+
+    def shift_hips_world(delta_world: Vector) -> None:
+        pb = arm.pose.bones["DEF-hips"]
+        b = arm.data.bones["DEF-hips"]
+        rest_rot = (arm.matrix_world @ b.matrix_local).to_3x3()
+        pb.location = pb.location + (rest_rot.inverted() @ delta_world)
+
+    # World axes in Rig space: -Y = forward, +X = Delver's Left, +Z = Up
+    WX = Vector((1.0, 0.0, 0.0))
+    WZ = Vector((0.0, 0.0, 1.0))
+
+    # Each pose: (frame, angle_deltas, aim_directives[(bname, col_idx, dir_vec)], ground_feet)
+    # Ordered parent -> child so world-space orientations compose cleanly!
+    poses = [
+        (1, [], [], False),
+        # Frame 6: High Overhead Wind-up (Pick-Hammer hoisted high above helmet!)
+        (6, [
+            ("DEF-thigh.L", WX, -12.0), ("DEF-thigh.R", WX, -12.0),
+            ("DEF-shin.L", WX, 20.0), ("DEF-shin.R", WX, 20.0),
+            ("DEF-foot.L", WX, -8.0), ("DEF-foot.R", WX, -8.0),
+            ("DEF-spine.001", WX, -8.0), ("DEF-spine.001", WZ, -8.0),
+            ("DEF-spine.002", WX, -10.0), ("DEF-spine.002", WZ, -10.0),
+            ("DEF-spine.003", WX, -10.0),
+            ("DEF-head", WX, 14.0),
+        ], [
+            ("DEF-upper_arm.R", 1, Vector((-0.30, 0.16, 0.94))),
+            ("DEF-forearm.R", 1, Vector((-0.16, 0.30, 0.94))),
+            ("DEF-hand.R", 2, Vector((-0.08, 0.50, 0.86))),
+            ("DEF-upper_arm.L", 1, Vector((0.36, -0.68, -0.64))),
+            ("DEF-forearm.L", 1, Vector((-0.24, -0.88, 0.40))),
+        ], True),
+        # Frame 8: Sweeping Forward Apex (forces giant overhead-to-forward arc!)
+        (8, [
+            ("DEF-thigh.L", WX, -22.0), ("DEF-thigh.R", WX, -20.0),
+            ("DEF-shin.L", WX, 38.0), ("DEF-shin.R", WX, 34.0),
+            ("DEF-foot.L", WX, -16.0), ("DEF-foot.R", WX, -14.0),
+            ("DEF-spine.001", WX, 4.0), ("DEF-spine.001", WZ, 4.0),
+            ("DEF-spine.002", WX, 6.0), ("DEF-spine.002", WZ, 6.0),
+            ("DEF-spine.003", WX, 6.0),
+        ], [
+            ("DEF-upper_arm.R", 1, Vector((-0.24, -0.82, 0.52))),
+            ("DEF-forearm.R", 1, Vector((-0.14, -0.92, 0.36))),
+            ("DEF-hand.R", 2, Vector((-0.08, -0.94, 0.32))),
+            ("DEF-upper_arm.L", 1, Vector((0.55, 0.25, -0.79))),
+            ("DEF-forearm.L", 1, Vector((0.45, 0.45, -0.77))),
+        ], True),
+        # Frame 10: Explosive Ground Smash (Monolith Pick-Hammer head slams into flagstones!)
+        (10, [
+            ("DEF-thigh.L", WX, -36.0), ("DEF-thigh.R", WX, -34.0),
+            ("DEF-shin.L", WX, 62.0), ("DEF-shin.R", WX, 58.0),
+            ("DEF-foot.L", WX, -26.0), ("DEF-foot.R", WX, -24.0),
+            ("DEF-spine.001", WX, 15.0), ("DEF-spine.001", WZ, 12.0),
+            ("DEF-spine.002", WX, 18.0), ("DEF-spine.002", WZ, 14.0),
+            ("DEF-spine.003", WX, 14.0),
+            ("DEF-head", WX, -22.0),
+        ], [
+            ("DEF-upper_arm.R", 1, Vector((-0.18, -0.80, -0.57))),
+            ("DEF-forearm.R", 1, Vector((-0.08, -0.76, -0.64))),
+            ("DEF-hand.R", 2, Vector((-0.04, -0.78, -0.62))),
+            ("DEF-upper_arm.L", 1, Vector((0.56, 0.62, -0.55))),
+            ("DEF-forearm.L", 1, Vector((0.48, 0.76, -0.44))),
+        ], True),
+        # Frame 14: Heavy Impact Tremor Hold (hammer embedded in cracked stone!)
+        (14, [
+            ("DEF-thigh.L", WX, -38.0), ("DEF-thigh.R", WX, -36.0),
+            ("DEF-shin.L", WX, 66.0), ("DEF-shin.R", WX, 62.0),
+            ("DEF-foot.L", WX, -28.0), ("DEF-foot.R", WX, -26.0),
+            ("DEF-spine.001", WX, 17.0), ("DEF-spine.001", WZ, 12.0),
+            ("DEF-spine.002", WX, 20.0), ("DEF-spine.002", WZ, 14.0),
+            ("DEF-spine.003", WX, 15.0),
+            ("DEF-head", WX, -24.0),
+        ], [
+            ("DEF-upper_arm.R", 1, Vector((-0.18, -0.78, -0.60))),
+            ("DEF-forearm.R", 1, Vector((-0.08, -0.74, -0.67))),
+            ("DEF-hand.R", 2, Vector((-0.04, -0.76, -0.65))),
+            ("DEF-upper_arm.L", 1, Vector((0.58, 0.64, -0.50))),
+            ("DEF-forearm.L", 1, Vector((0.50, 0.78, -0.38))),
+        ], True),
+        # Frame 23: Recovery back to Sword_Idle stance
+        (23, [], [], False),
+    ]
+
+    for frame, deltas, aims, ground_feet in poses:
+        bpy.context.scene.frame_set(frame)
+        for pb in arm.pose.bones:
+            pb.rotation_mode = "QUATERNION"
+            pb.rotation_quaternion = base_quats[pb.name].copy()
+            pb.location = base_locs[pb.name].copy()
+        bpy.context.view_layer.update()
+
+        for bname, axis_w, deg in deltas:
+            apply_world_delta(bname, axis_w, deg)
+        for bname, col_idx, dir_vec in aims:
+            aim_bone_axis_world(bname, col_idx, dir_vec)
+
+        bpy.context.view_layer.update()
+        if ground_feet:
+            cur_foot_z = min(
+                (arm.matrix_world @ arm.pose.bones["DEF-toe.L"].tail).z,
+                (arm.matrix_world @ arm.pose.bones["DEF-toe.R"].tail).z,
+            )
+            shift_hips_world(Vector((0.0, 0.0, base_foot_z - cur_foot_z)))
+            bpy.context.view_layer.update()
+
+        if frame in (1, 6, 8, 10):
+            m_hand = arm.matrix_world @ arm.pose.bones["DEF-hand.R"].matrix
+            hammer_head = m_hand @ Vector((0.0, 0.048, 0.90))
+            fl = (arm.matrix_world @ arm.pose.bones["DEF-toe.L"].tail).z
+            fr = (arm.matrix_world @ arm.pose.bones["DEF-toe.R"].tail).z
+            print(f"CastSlam f={frame:2d}: hammer_head={tuple(round(c,2) for c in hammer_head)} toes_z=({fl:.3f}, {fr:.3f})")
+
+        for pb in arm.pose.bones:
+            pb.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+            if pb.name == "DEF-hips":
+                pb.keyframe_insert(data_path="location", frame=frame)
+
+    # Replace CastSlam NLA strip with our new overhead slam action!
+    for st in list(slam_track.strips):
+        slam_track.strips.remove(st)
+    new_strip = slam_track.strips.new("CastSlam", 1, slam_act)
+    new_strip.action_frame_start = 1
+    new_strip.action_frame_end = 23
+    if hasattr(slam_act, "slots") and len(slam_act.slots) > 0 and hasattr(new_strip, "action_slot"):
+        new_strip.action_slot = slam_act.slots[0]
+
+    arm.animation_data.action = None
+    if old_act is not None:
+        bpy.data.actions.remove(old_act)
+    reset_rig_pose_quat(arm)
+    for tr in arm.animation_data.nla_tracks:
+        tr.mute = False
+
+
 def main():
     args = parse_args()
     reset_scene()
@@ -491,6 +692,7 @@ def main():
     if args.preset == "delver":
         attach_delver_props(arm, args.weapon_glb, args.weapon_ref)
         apply_weapon_carry_to_run(arm)
+        build_overhead_slam_action(arm)
 
     export_glb(args.output)
 

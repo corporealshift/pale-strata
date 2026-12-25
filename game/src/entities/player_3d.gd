@@ -258,7 +258,7 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 	var dash: Dictionary = sdef.get("dash", {})
 	if heavy:
 		_play_anim("CastSlam", true)
-		_action_lock_timer = 0.44
+		_action_lock_timer = 0.56
 	elif not guard.is_empty():
 		_play_anim("Hit", true)
 		_action_lock_timer = 0.22
@@ -278,6 +278,28 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 	var aim_mode := String(sdef.get("aim_mode", "cone"))
 	var knock_force := float(sdef.get("knockback", 2.8))
 
+	if heavy:
+		# Sync shockwave VFX, damage, hitstop, and screen shake to exact overhead hammer impact (0.24s)
+		get_tree().create_timer(0.24, false).timeout.connect(func() -> void:
+			if not is_instance_valid(self) or _is_dead:
+				return
+			_execute_skill_impact(skill_id, sdef, aim_mode, dir, range_m, col, knock_force, true)
+		)
+	else:
+		_execute_skill_impact(skill_id, sdef, aim_mode, dir, range_m, col, knock_force, false)
+	return true
+
+
+func _execute_skill_impact(
+	skill_id: String,
+	sdef: Dictionary,
+	aim_mode: String,
+	dir: Vector3,
+	range_m: float,
+	col: Color,
+	knock_force: float,
+	heavy: bool,
+) -> void:
 	_spawn_3d_vfx(aim_mode, dir, range_m, col)
 
 	var hits := 0
@@ -306,9 +328,9 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 			hit_landed.emit(enemy.global_position + Vector3(0.0, 2.1, 0.0), amount, crit, heavy)
 			enemy.call("take_damage", amount, knock * knock_force, col)
 
-	if hits > 0:
-		screen_shake_requested.emit(0.28 if heavy else (0.20 if any_crit else 0.14))
-		if heavy:
+	if hits > 0 or heavy:
+		screen_shake_requested.emit(0.32 if heavy else (0.20 if any_crit else 0.14))
+		if heavy and hits > 0:
 			hitstop_requested.emit(HITSTOP_HEAVY)
 		elif any_crit:
 			hitstop_requested.emit(HITSTOP_CRIT)
@@ -321,7 +343,6 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 		"%s R%d (%d/%d XP)%s" % [label, int(updated["rank"]), int(updated["xp"]), int(updated["xp_needed"]), hit_txt],
 		col
 	)
-	return true
 
 
 func take_damage(amount: float) -> void:
@@ -520,7 +541,7 @@ func _play_anim(anim_name: String, force: bool = false) -> void:
 		"AttackCleave":
 			speed = 2.4
 		"CastSlam":
-			speed = 1.25
+			speed = 1.45
 		"Run":
 			speed = 1.25
 		"Hit":

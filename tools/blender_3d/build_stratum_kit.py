@@ -41,7 +41,8 @@ def join_objects(name: str, objs: list) -> bpy.types.Object:
     bpy.ops.object.join()
     res = bpy.context.active_object
     res.name = name
-    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    # Bake world coordinates directly into mesh vertices so the object origin sits cleanly at (0, 0, 0)!
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     return res
 
 
@@ -211,10 +212,10 @@ def build_kit() -> None:
     arch = join_objects("MegalithArch", arch_parts)
     arch.location = Vector((8.0, 0.0, 0.0))
 
-    # 3. CliffBridge — sculpted arched stone chasm bridge spanning X: 7.2m long x 4.4m wide, flush with landings
+    # 3. CliffBridge — sculpted arched stone chasm bridge spanning X: 7.2m long x 4.4m wide, flush with landings at Z = 0.0
     bridge_parts = []
-    deck = sculpt_stone_block("BridgeDeck", (7.2, 4.4, 0.80), subdiv=4, roughness_amp=0.04, flatten_top=True, mat=mat_flagstone, seed=61)
-    deck.location = Vector((0.0, 0.0, -0.415))
+    deck = sculpt_stone_block("BridgeDeck", (7.2, 4.4, 0.80), subdiv=4, roughness_amp=0.025, flatten_top=True, mat=mat_flagstone, seed=61)
+    deck.location = Vector((0.0, 0.0, -0.405))
     bridge_parts.append(deck)
 
     # Under-bridge stone piers & arch ribs plunging into the chasm (never poke above Z=-0.2)
