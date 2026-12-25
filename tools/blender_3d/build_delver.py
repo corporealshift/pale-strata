@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
 """
-Builds and animates The Delver (Pale Strata hero class 1) in Blender 5.3:
-- Layered weathered iron & ochre-bronze relic plate armor, kettle-visor helm,
-  broad layered pauldrons, tattered mantle, heavy carved monolith pick-hammer,
-  and warm glowing amber hip furnace-lantern.
-- Rigged humanoid skeleton with 6 glTF-exported animations:
+Upgraded Sculpted Volumetric 3D Delver (v2) in Blender 5.3:
+- Anatomical lofted V-ridge cuirass, flared kettle-visor helm with face-guard
+  & bronze rim, layered overlapping curved shoulder pauldrons, sculpted folded
+  tattered ochre cloak, tapered greaves & armored sabatons, wrought-iron caged
+  amber hip lantern, and detailed carved stone + forged pick Monolith Hammer.
+- Full rigged humanoid skeleton with 6 glTF animations:
   Idle, Run, AttackCleave, CastSlam, Hit, Death.
 
 Run:
     blender --background --python tools/blender_3d/build_delver.py
 """
 
+import math
 import os
 import sys
 import bpy
-import bmesh
 from mathutils import Vector
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -27,9 +28,9 @@ from common import (
     make_beveled_box,
     make_sphere,
     make_tapered_limb,
-    apply_box_uv,
-    shade_smooth,
-    add_bevel_and_subsurf,
+    make_lofted_profile,
+    make_curved_tube,
+    make_draped_cloak,
     bind_mesh_to_bone,
     add_pose_action,
     export_glb,
@@ -53,36 +54,32 @@ def build_armature() -> bpy.types.Object:
             b.parent = eb[parent]
         return b
 
-    # Character faces -Y in Blender (+Z up -> exports cleanly to +Z/-Z forward in Godot)
     add_bone("root", (0.0, 0.0, 0.0), (0.0, 0.0, 0.25))
-    add_bone("pelvis", (0.0, 0.0, 0.92), (0.0, 0.0, 1.06), "root")
-    add_bone("torso", (0.0, 0.0, 1.06), (0.0, 0.0, 1.54), "pelvis")
-    add_bone("head", (0.0, 0.0, 1.56), (0.0, 0.0, 1.88), "torso")
+    add_bone("pelvis", (0.0, 0.0, 0.94), (0.0, 0.0, 1.08), "root")
+    add_bone("torso", (0.0, 0.0, 1.08), (0.0, 0.0, 1.58), "pelvis")
+    add_bone("head", (0.0, 0.0, 1.60), (0.0, 0.0, 1.94), "torso")
 
-    add_bone("cloak", (0.0, 0.17, 1.46), (0.0, 0.34, 0.52), "torso")
-    add_bone("lantern", (-0.28, 0.06, 0.94), (-0.34, 0.06, 0.62), "pelvis")
+    add_bone("cloak", (0.0, 0.16, 1.50), (0.0, 0.34, 0.56), "torso")
+    add_bone("lantern", (-0.30, 0.04, 0.96), (-0.34, 0.04, 0.64), "pelvis")
 
-    # Arms
-    add_bone("upper_arm_l", (-0.32, 0.0, 1.46), (-0.42, -0.04, 1.14), "torso")
-    add_bone("forearm_l", (-0.42, -0.04, 1.14), (-0.36, -0.22, 0.88), "upper_arm_l")
+    add_bone("upper_arm_l", (-0.33, 0.0, 1.48), (-0.43, -0.05, 1.15), "torso")
+    add_bone("forearm_l", (-0.43, -0.05, 1.15), (-0.36, -0.25, 0.90), "upper_arm_l")
 
-    add_bone("upper_arm_r", (0.32, 0.0, 1.46), (0.42, -0.04, 1.14), "torso")
-    add_bone("forearm_r", (0.42, -0.04, 1.14), (0.34, -0.28, 0.92), "upper_arm_r")
-    add_bone("weapon", (0.34, -0.28, 0.92), (0.34, -0.70, 1.38), "forearm_r")
+    add_bone("upper_arm_r", (0.33, 0.0, 1.48), (0.43, -0.05, 1.15), "torso")
+    add_bone("forearm_r", (0.43, -0.05, 1.15), (0.34, -0.30, 0.94), "upper_arm_r")
+    add_bone("weapon", (0.34, -0.30, 0.94), (0.34, -0.74, 1.42), "forearm_r")
 
-    # Legs
-    add_bone("thigh_l", (-0.15, 0.0, 0.90), (-0.17, -0.02, 0.48), "pelvis")
-    add_bone("shin_l", (-0.17, -0.02, 0.48), (-0.17, 0.0, 0.06), "thigh_l")
+    add_bone("thigh_l", (-0.15, 0.0, 0.92), (-0.17, -0.02, 0.49), "pelvis")
+    add_bone("shin_l", (-0.17, -0.02, 0.49), (-0.17, 0.0, 0.06), "thigh_l")
 
-    add_bone("thigh_r", (0.15, 0.0, 0.90), (0.17, -0.02, 0.48), "pelvis")
-    add_bone("shin_r", (0.17, -0.02, 0.48), (0.17, 0.0, 0.06), "thigh_r")
+    add_bone("thigh_r", (0.15, 0.0, 0.92), (0.17, -0.02, 0.49), "pelvis")
+    add_bone("shin_r", (0.17, -0.02, 0.49), (0.17, 0.0, 0.06), "thigh_r")
 
     bpy.ops.object.mode_set(mode="OBJECT")
     return arm_obj
 
 
-def add_part(obj, loc, rot_deg=(0, 0, 0), arm_obj=None, bone_name=None):
-    import math
+def add_part(obj, loc=(0, 0, 0), rot_deg=(0, 0, 0), arm_obj=None, bone_name=None):
     obj.location = Vector(loc)
     obj.rotation_euler = (math.radians(rot_deg[0]), math.radians(rot_deg[1]), math.radians(rot_deg[2]))
     bpy.context.view_layer.objects.active = obj
@@ -99,217 +96,292 @@ def build_delver() -> None:
     tex_dir = os.path.join(ROOT_DIR, "game", "assets", "textures")
 
     mat_plate = load_pbr_material(
-        "DelverPlate",
-        tex_dir,
-        stem="delver_plate",
-        base_color=(0.82, 0.78, 0.72, 1.0),
-        metallic=0.72,
-        roughness=0.42,
-        uv_scale=2.2,
+        "DelverPlate", tex_dir, stem="delver_plate",
+        base_color=(0.76, 0.72, 0.67, 1.0), metallic=0.76, roughness=0.38, uv_scale=2.2,
     )
     mat_trim = load_pbr_material(
-        "DelverBronzeTrim",
-        tex_dir,
-        stem="delver_plate",
-        base_color=(0.76, 0.56, 0.34, 1.0),
-        metallic=0.80,
-        roughness=0.35,
-        uv_scale=2.5,
+        "DelverBronzeTrim", tex_dir, stem="delver_plate",
+        base_color=(0.82, 0.60, 0.34, 1.0), metallic=0.84, roughness=0.32, uv_scale=2.5,
+    )
+    mat_leather = load_pbr_material(
+        "DelverLeather", tex_dir, stem="stone_pillar",
+        base_color=(0.30, 0.20, 0.13, 1.0), metallic=0.05, roughness=0.76, uv_scale=2.4,
     )
     mat_cloth = load_pbr_material(
-        "DelverMantle",
-        tex_dir,
-        stem="stone_pillar",
-        base_color=(0.38, 0.30, 0.22, 1.0),
-        metallic=0.05,
-        roughness=0.88,
-        uv_scale=2.0,
+        "DelverMantle", tex_dir, stem="stone_pillar",
+        base_color=(0.44, 0.34, 0.21, 1.0), metallic=0.02, roughness=0.90, uv_scale=1.8,
     )
     mat_dark = load_pbr_material(
-        "DelverUnderArmor",
-        tex_dir,
-        base_color=(0.09, 0.09, 0.11, 1.0),
-        metallic=0.25,
-        roughness=0.75,
-    )
-    mat_wood = load_pbr_material(
-        "HammerHaft",
-        tex_dir,
-        stem="stone_pillar",
-        base_color=(0.28, 0.20, 0.13, 1.0),
-        metallic=0.05,
-        roughness=0.82,
-        uv_scale=3.0,
+        "DelverChainmail", tex_dir, stem="delver_plate",
+        base_color=(0.14, 0.14, 0.16, 1.0), metallic=0.45, roughness=0.68, uv_scale=4.0,
     )
     mat_stone_head = load_pbr_material(
-        "MonolithHammerHead",
-        tex_dir,
-        stem="stone_pillar",
-        base_color=(0.66, 0.64, 0.60, 1.0),
-        metallic=0.45,
-        roughness=0.52,
-        uv_scale=2.2,
+        "MonolithHammerHead", tex_dir, stem="stone_pillar",
+        base_color=(0.72, 0.69, 0.63, 1.0), metallic=0.12, roughness=0.72, uv_scale=2.2,
     )
     mat_lantern_glow = load_pbr_material(
-        "LanternAmberCore",
-        tex_dir,
-        base_color=(1.0, 0.78, 0.36, 1.0),
-        metallic=0.0,
-        roughness=0.2,
-        emission_color=(1.0, 0.66, 0.22, 1.0),
-        emission_strength=6.5,
+        "LanternAmberCore", tex_dir,
+        base_color=(1.0, 0.80, 0.38, 1.0), metallic=0.0, roughness=0.15,
+        emission_color=(1.0, 0.64, 0.18, 1.0), emission_strength=7.5,
     )
 
     arm = build_armature()
 
-    # --- TORSO & CUIRASS ---
-    cuirass = make_beveled_box("Cuirass", (0.48, 0.32, 0.46), bevel=0.055, mat=mat_plate, uv_scale=1.8)
-    add_part(cuirass, (0.0, 0.0, 1.30), (0, 0, 0), arm, "torso")
+    # --- ANATOMICAL LOFTED CUIRASS WITH V-RIDGE & WAIST TAPER ---
+    cuirass = make_lofted_profile("Cuirass", [
+        (1.04, 0.19, 0.14, 0.00, 0.01),
+        (1.16, 0.22, 0.16, -0.01, 0.03),
+        (1.32, 0.27, 0.19, -0.02, 0.05),
+        (1.46, 0.28, 0.18, -0.01, 0.04),
+        (1.56, 0.21, 0.15, 0.00, 0.01),
+    ], segments=18, mat=mat_plate, uv_scale=2.2)
+    add_part(cuirass, arm_obj=arm, bone_name="torso")
 
-    chest_ridge = make_beveled_box("ChestRidge", (0.34, 0.35, 0.26), bevel=0.04, mat=mat_trim, uv_scale=2.2)
-    add_part(chest_ridge, (0.0, -0.02, 1.36), (-6, 0, 0), arm, "torso")
+    # Bronze chest chevron trim & riveted gorget collar
+    gorget = make_lofted_profile("Gorget", [
+        (1.50, 0.23, 0.19, -0.01, 0.02),
+        (1.56, 0.19, 0.16, -0.01, 0.01),
+        (1.62, 0.15, 0.14, 0.00, 0.00),
+    ], segments=18, mat=mat_trim, uv_scale=2.5)
+    add_part(gorget, arm_obj=arm, bone_name="torso")
 
-    gorget = make_tapered_limb("Gorget", 0.12, 0.20, 0.17, segments=14, mat=mat_trim)
-    add_part(gorget, (0.0, 0.0, 1.49), (0, 0, 0), arm, "torso")
+    # Shoulder leather straps crossing chest
+    for sgn in (-1.0, 1.0):
+        strap = make_beveled_box(f"ChestStrap_{sgn}", (0.055, 0.37, 0.34), bevel=0.01, mat=mat_leather)
+        add_part(strap, (sgn * 0.15, -0.01, 1.38), (0, -sgn * 14, 0), arm, "torso")
 
-    # Pelvis belt & armored tassets/faulds
-    belt = make_beveled_box("Belt", (0.44, 0.30, 0.14), bevel=0.03, mat=mat_trim)
-    add_part(belt, (0.0, 0.0, 0.98), (0, 0, 0), arm, "pelvis")
+    # --- BELT, LAYERED TASSETS & TATTERED TABARD ---
+    belt = make_lofted_profile("Belt", [
+        (0.93, 0.22, 0.165, 0.0, 0.01),
+        (1.05, 0.225, 0.17, 0.0, 0.01),
+    ], segments=18, mat=mat_leather, uv_scale=2.8)
+    add_part(belt, arm_obj=arm, bone_name="pelvis")
 
-    tasset_l = make_beveled_box("TassetL", (0.20, 0.28, 0.24), bevel=0.025, mat=mat_plate)
-    add_part(tasset_l, (-0.18, -0.02, 0.84), (0, 12, 0), arm, "pelvis")
+    buckle = make_beveled_box("BeltBuckle", (0.10, 0.06, 0.10), bevel=0.015, mat=mat_trim)
+    add_part(buckle, (0.0, -0.17, 0.99), (0, 0, 0), arm, "pelvis")
 
-    tasset_r = make_beveled_box("TassetR", (0.20, 0.28, 0.24), bevel=0.025, mat=mat_plate)
-    add_part(tasset_r, (0.18, -0.02, 0.84), (0, -12, 0), arm, "pelvis")
+    # Segmented layered tasset plates on each hip
+    for sgn, side in ((-1.0, "L"), (1.0, "R")):
+        for tier in range(3):
+            tz = 0.89 - tier * 0.095
+            plate = make_beveled_box(f"Tasset_{side}_{tier}", (0.17 - tier * 0.01, 0.22, 0.085), bevel=0.014, mat=mat_plate if tier != 1 else mat_trim)
+            add_part(plate, (sgn * (0.17 + tier * 0.015), -0.03, tz), (6, sgn * 16, 0), arm, "pelvis")
 
-    tabard = make_beveled_box("FrontTabard", (0.18, 0.05, 0.42), bevel=0.015, mat=mat_cloth)
-    add_part(tabard, (0.0, -0.16, 0.72), (8, 0, 0), arm, "pelvis")
+    tabard = make_draped_cloak("FrontTabard", 0.16, 0.22, 0.42, thickness=0.02, mat=mat_cloth)
+    add_part(tabard, (0.0, -0.22, 0.96), (12, 0, 180), arm, "pelvis")
 
-    # --- KETTLE-VISOR HELM ---
-    helm_dome = make_sphere("HelmDome", 0.17, (0.96, 1.05, 1.05), mat=mat_plate)
-    add_part(helm_dome, (0.0, 0.0, 1.74), (0, 0, 0), arm, "head")
+    # --- SCULPTED KETTLE-VISOR HELM ---
+    helm_crown = make_lofted_profile("HelmCrown", [
+        (1.68, 0.155, 0.175, 0.0, 0.01),
+        (1.78, 0.165, 0.185, 0.0, 0.015),
+        (1.88, 0.125, 0.140, 0.0, 0.015),
+        (1.94, 0.045, 0.055, 0.0, 0.005),
+    ], segments=20, mat=mat_plate, uv_scale=2.5)
+    add_part(helm_crown, arm_obj=arm, bone_name="head")
 
-    helm_brim = make_tapered_limb("HelmBrim", 0.06, 0.21, 0.17, segments=16, mat=mat_trim)
-    add_part(helm_brim, (0.0, -0.01, 1.66), (4, 0, 0), arm, "head")
+    # Iconic broad sloped kettle-hat brim
+    helm_brim = make_lofted_profile("HelmBrim", [
+        (1.69, 0.25, 0.27, -0.01, 0.01),
+        (1.72, 0.24, 0.26, -0.01, 0.01),
+        (1.75, 0.16, 0.18, 0.00, 0.00),
+    ], segments=22, mat=mat_trim, uv_scale=2.5)
+    add_part(helm_brim, arm_obj=arm, bone_name="head")
 
-    helm_crest = make_beveled_box("HelmCrest", (0.045, 0.28, 0.07), bevel=0.012, mat=mat_trim)
-    add_part(helm_crest, (0.0, 0.01, 1.88), (0, 0, 0), arm, "head")
+    # Angled medieval visor face-guard with recessed dark visor slit
+    face_guard = make_lofted_profile("FaceGuard", [
+        (1.57, 0.11, 0.12, -0.04, 0.045),
+        (1.65, 0.13, 0.13, -0.03, 0.048),
+        (1.70, 0.135, 0.135, -0.02, 0.03),
+    ], segments=16, mat=mat_plate, uv_scale=2.5)
+    add_part(face_guard, arm_obj=arm, bone_name="head")
 
-    visor = make_beveled_box("HelmVisor", (0.22, 0.16, 0.14), bevel=0.025, mat=mat_plate)
-    add_part(visor, (0.0, -0.10, 1.65), (0, 0, 0), arm, "head")
+    visor_slit = make_beveled_box("VisorSlit", (0.17, 0.10, 0.032), bevel=0.004, mat=mat_dark)
+    add_part(visor_slit, (0.0, -0.145, 1.70), (0, 0, 0), arm, "head")
 
-    visor_slit = make_beveled_box("VisorSlit", (0.16, 0.05, 0.032), bevel=0.005, mat=mat_dark)
-    add_part(visor_slit, (0.0, -0.175, 1.68), (0, 0, 0), arm, "head")
+    crest = make_beveled_box("HelmCrest", (0.036, 0.28, 0.055), bevel=0.01, mat=mat_trim)
+    add_part(crest, (0.0, 0.0, 1.92), (0, 0, 0), arm, "head")
 
-    # --- TATTERED OCHRE MANTLE / CLOAK ---
-    cloak_upper = make_beveled_box("CloakUpper", (0.50, 0.10, 0.44), bevel=0.02, mat=mat_cloth)
-    add_part(cloak_upper, (0.0, 0.21, 1.24), (-14, 0, 0), arm, "cloak")
+    # --- FOLDED TATTERED OCHRE CLOAK ---
+    cloak = make_draped_cloak("MantleCloak", 0.56, 0.80, 1.06, thickness=0.028, mat=mat_cloth)
+    add_part(cloak, (0.0, 0.12, 1.54), (4, 0, 0), arm, "cloak")
 
-    cloak_lower = make_beveled_box("CloakLower", (0.58, 0.08, 0.56), bevel=0.02, mat=mat_cloth)
-    add_part(cloak_lower, (0.0, 0.29, 0.78), (-12, 0, 0), arm, "cloak")
+    # --- WROUGHT-IRON CAGED GLOWING HIP LANTERN ---
+    lx, ly, lz = -0.32, 0.05, 0.72
+    l_core = make_lofted_profile("LanternCore", [
+        (lz - 0.07, 0.048, 0.048),
+        (lz + 0.01, 0.068, 0.068),
+        (lz + 0.09, 0.058, 0.058),
+    ], segments=10, mat=mat_lantern_glow)
+    add_part(l_core, (lx, ly, 0.0), arm_obj=arm, bone_name="lantern")
 
-    # --- GLOWING HIP FURNACE LANTERN ---
-    lantern_frame_top = make_tapered_limb("LanternCap", 0.08, 0.10, 0.04, segments=8, mat=mat_trim)
-    add_part(lantern_frame_top, (-0.31, 0.05, 0.85), (0, 0, 0), arm, "lantern")
+    l_cap = make_lofted_profile("LanternCap", [
+        (lz + 0.09, 0.095, 0.095),
+        (lz + 0.16, 0.035, 0.035),
+        (lz + 0.20, 0.020, 0.020),
+    ], segments=8, mat=mat_trim)
+    add_part(l_cap, (lx, ly, 0.0), arm_obj=arm, bone_name="lantern")
 
-    lantern_core = make_tapered_limb("LanternCore", 0.16, 0.072, 0.082, segments=8, mat=mat_lantern_glow)
-    add_part(lantern_core, (-0.31, 0.05, 0.69), (0, 0, 0), arm, "lantern")
+    l_base = make_lofted_profile("LanternBase", [
+        (lz - 0.12, 0.055, 0.055),
+        (lz - 0.07, 0.088, 0.088),
+    ], segments=8, mat=mat_trim)
+    add_part(l_base, (lx, ly, 0.0), arm_obj=arm, bone_name="lantern")
 
-    lantern_base = make_tapered_limb("LanternBase", 0.05, 0.07, 0.09, segments=8, mat=mat_trim)
-    add_part(lantern_base, (-0.31, 0.05, 0.64), (0, 0, 0), arm, "lantern")
+    # 4 vertical wrought-iron lantern cage struts
+    for ci in range(4):
+        ca = ci * math.pi * 0.5 + math.pi * 0.25
+        sx = lx + math.cos(ca) * 0.078
+        sy = ly + math.sin(ca) * 0.078
+        strut = make_tapered_limb(f"LanternStrut_{ci}", 0.18, 0.011, 0.011, segments=6, mat=mat_dark)
+        add_part(strut, (sx, sy, lz - 0.08), arm_obj=arm, bone_name="lantern")
 
-    # --- BROAD LAYERED PAULDRONS & ARMS ---
+    # --- LAYERED CURVED PAULDRONS, VAMBRACES & GAUNTLETS ---
     for side, sgn in (("l", -1.0), ("r", 1.0)):
-        pauldron_top = make_sphere(f"PauldronTop_{side}", 0.17, (1.15, 1.05, 0.82), mat=mat_plate)
-        add_part(pauldron_top, (sgn * 0.34, 0.0, 1.48), (0, sgn * 18, 0), arm, f"upper_arm_{side}")
+        # 3 overlapping scalloped pauldron lames!
+        for lame in range(3):
+            p_dome = make_sphere(
+                f"Pauldron_{side}_{lame}",
+                0.155 - lame * 0.012,
+                (1.18, 1.05, 0.62),
+                mat=mat_plate if lame != 1 else mat_trim,
+            )
+            add_part(
+                p_dome,
+                (sgn * (0.34 + lame * 0.045), 0.0, 1.50 - lame * 0.075),
+                (0, sgn * (18 + lame * 14), 0),
+                arm,
+                f"upper_arm_{side}",
+            )
 
-        pauldron_rim = make_sphere(f"PauldronRim_{side}", 0.15, (1.1, 1.0, 0.55), mat=mat_trim)
-        add_part(pauldron_rim, (sgn * 0.38, 0.0, 1.38), (0, sgn * 24, 0), arm, f"upper_arm_{side}")
+        uarm = make_lofted_profile(f"UpperArm_{side}", [
+            (0.0, 0.082, 0.085),
+            (0.16, 0.095, 0.095),
+            (0.32, 0.105, 0.102),
+        ], segments=12, mat=mat_dark)
+        add_part(uarm, (sgn * 0.39, -0.02, 1.15), (6, -sgn * 14, 0), arm, f"upper_arm_{side}")
 
-        uarm = make_tapered_limb(f"UpperArm_{side}", 0.30, 0.085, 0.10, segments=10, mat=mat_dark)
-        add_part(uarm, (sgn * 0.37, -0.02, 1.15), (6, -sgn * 14, 0), arm, f"upper_arm_{side}")
+        elbow = make_sphere(f"Couter_{side}", 0.095, (1.0, 1.1, 0.9), mat=mat_trim)
+        add_part(elbow, (sgn * 0.42, -0.04, 1.15), arm_obj=arm, bone_name=f"forearm_{side}")
 
-        gauntlet = make_tapered_limb(f"Gauntlet_{side}", 0.30, 0.075, 0.095, segments=10, mat=mat_plate)
-        add_part(gauntlet, (sgn * 0.38, -0.15, 0.90), (-36, sgn * 12, 0), arm, f"forearm_{side}")
+        vambrace = make_lofted_profile(f"Vambrace_{side}", [
+            (0.0, 0.072, 0.075, 0.0, 0.015),
+            (0.16, 0.085, 0.088, 0.0, 0.018),
+            (0.30, 0.098, 0.096, 0.0, 0.012),
+        ], segments=12, mat=mat_plate)
+        add_part(vambrace, (sgn * 0.37, -0.22, 0.92), (-42, sgn * 10, 0), arm, f"forearm_{side}")
 
-        fist = make_sphere(f"Fist_{side}", 0.075, (1.0, 1.1, 0.95), mat=mat_trim)
-        add_part(fist, (sgn * 0.35, -0.26, 0.89), (0, 0, 0), arm, f"forearm_{side}")
+        gauntlet = make_beveled_box(f"Gauntlet_{side}", (0.12, 0.14, 0.11), bevel=0.025, mat=mat_trim)
+        add_part(gauntlet, (sgn * 0.35, -0.28, 0.91), (0, 0, 0), arm, f"forearm_{side}")
 
-    # --- HEAVY CARVED MONOLITH PICK-HAMMER ---
-    haft = make_tapered_limb("HammerHaft", 1.45, 0.032, 0.038, segments=10, mat=mat_wood)
-    add_part(haft, (0.34, -0.08, 0.62), (44, 0, 0), arm, "weapon")
+    # --- DETAILED CARVED MONOLITH PICK-HAMMER (MATCHES STUDIO CONCEPT!) ---
+    haft = make_lofted_profile("HammerHaft", [
+        (0.0, 0.042, 0.042),
+        (0.14, 0.032, 0.032),
+        (0.75, 0.035, 0.035),
+        (1.35, 0.040, 0.040),
+        (1.52, 0.048, 0.048),
+    ], segments=10, mat=mat_leather, uv_scale=3.0)
+    add_part(haft, (0.34, -0.05, 0.56), (45, 0, 0), arm, "weapon")
 
-    collar = make_beveled_box("HammerCollar", (0.14, 0.16, 0.18), bevel=0.02, mat=mat_trim)
-    add_part(collar, (0.34, -0.82, 1.38), (44, 0, 0), arm, "weapon")
+    pommel = make_sphere("HammerPommel", 0.062, (1.0, 1.0, 1.2), mat=mat_trim)
+    add_part(pommel, (0.34, -0.02, 0.54), arm_obj=arm, bone_name="weapon")
 
-    # Blunt carved monolith hammer face (forward)
-    hammer_face = make_beveled_box("HammerFace", (0.20, 0.24, 0.24), bevel=0.03, mat=mat_stone_head, uv_scale=2.2)
-    add_part(hammer_face, (0.34, -0.96, 1.28), (44, 0, 0), arm, "weapon")
+    # Carved monolith stone hammer block + flared striking face
+    h_block = make_beveled_box("HammerCore", (0.21, 0.26, 0.25), bevel=0.028, mat=mat_stone_head, uv_scale=2.2)
+    add_part(h_block, (0.34, -0.94, 1.44), (45, 0, 0), arm, "weapon")
 
-    # Curved excavation pick spike (rear)
-    pick_spike = make_tapered_limb("PickSpike", 0.38, 0.075, 0.014, segments=6, mat=mat_plate)
-    add_part(pick_spike, (0.34, -0.76, 1.44), (-32, 0, 0), arm, "weapon")
+    h_face = make_beveled_box("HammerStrikeFace", (0.25, 0.14, 0.29), bevel=0.032, mat=mat_stone_head, uv_scale=2.2)
+    add_part(h_face, (0.34, -1.08, 1.32), (45, 0, 0), arm, "weapon")
 
-    # --- ARMORED LEGS & GREAVES ---
+    # Crossed forged iron binding straps + top spike finial
+    for ang in (-35, 35):
+        strap = make_beveled_box(f"HammerStrap_{ang}", (0.23, 0.045, 0.28), bevel=0.008, mat=mat_plate)
+        add_part(strap, (0.34, -0.94, 1.44), (45 + ang, 0, 0), arm, "weapon")
+
+    finial = make_tapered_limb("HammerFinial", 0.18, 0.038, 0.006, segments=6, mat=mat_plate)
+    add_part(finial, (0.34, -1.03, 1.53), (45, 0, 0), arm, "weapon")
+
+    # Swept curved forged excavation pick blade!
+    pick = make_curved_tube(
+        "CurvedPickBlade",
+        [
+            (0.34, -0.84, 1.52),
+            (0.34, -0.70, 1.60),
+            (0.34, -0.54, 1.60),
+            (0.34, -0.40, 1.50),
+        ],
+        [0.068, 0.052, 0.032, 0.008],
+        segments=6,
+        mat=mat_plate,
+    )
+    add_part(pick, arm_obj=arm, bone_name="weapon")
+
+    # --- ANATOMICAL CUISSES, POLEYN KNEES, GREAVES & SABATONS ---
     for side, sgn in (("l", -1.0), ("r", 1.0)):
-        thigh = make_tapered_limb(f"Thigh_{side}", 0.42, 0.10, 0.125, segments=12, mat=mat_dark)
-        add_part(thigh, (sgn * 0.16, -0.01, 0.48), (0, 0, 0), arm, f"thigh_{side}")
+        cuisse = make_lofted_profile(f"Cuisse_{side}", [
+            (0.49, 0.095, 0.105, 0.0, 0.015),
+            (0.70, 0.115, 0.125, 0.0, 0.020),
+            (0.90, 0.125, 0.130, 0.0, 0.012),
+        ], segments=14, mat=mat_dark)
+        add_part(cuisse, (sgn * 0.165, -0.01, 0.0), arm_obj=arm, bone_name=f"thigh_{side}")
 
-        knee = make_sphere(f"KneeCap_{side}", 0.105, (0.95, 1.1, 0.9), mat=mat_trim)
-        add_part(knee, (sgn * 0.16, -0.05, 0.48), (0, 0, 0), arm, f"shin_{side}")
+        knee = make_sphere(f"Poleyn_{side}", 0.11, (0.95, 1.15, 0.92), mat=mat_trim)
+        add_part(knee, (sgn * 0.165, -0.055, 0.50), arm_obj=arm, bone_name=f"shin_{side}")
 
-        greave = make_tapered_limb(f"Greave_{side}", 0.42, 0.095, 0.11, segments=12, mat=mat_plate)
-        add_part(greave, (sgn * 0.16, 0.0, 0.07), (0, 0, 0), arm, f"shin_{side}")
+        greave = make_lofted_profile(f"Greave_{side}", [
+            (0.08, 0.082, 0.092, 0.0, 0.02),
+            (0.28, 0.105, 0.115, 0.0, 0.026),
+            (0.48, 0.102, 0.110, 0.0, 0.022),
+        ], segments=14, mat=mat_plate)
+        add_part(greave, (sgn * 0.165, 0.0, 0.0), arm_obj=arm, bone_name=f"shin_{side}")
 
-        boot = make_beveled_box(f"Boot_{side}", (0.16, 0.28, 0.12), bevel=0.025, mat=mat_plate)
-        add_part(boot, (sgn * 0.16, -0.05, 0.06), (0, 0, 0), arm, f"shin_{side}")
+        sabaton = make_lofted_profile(f"Sabaton_{side}", [
+            (0.00, 0.085, 0.155, -0.04, 0.02),
+            (0.06, 0.082, 0.145, -0.03, 0.02),
+            (0.11, 0.072, 0.095, 0.00, 0.01),
+        ], segments=12, mat=mat_plate)
+        add_part(sabaton, (sgn * 0.165, 0.0, 0.0), arm_obj=arm, bone_name=f"shin_{side}")
 
     # --- SKELETAL ANIMATION CLIPS (24 FPS) ---
-    # 1. Idle (heavy breathing + subtle lantern sway)
     add_pose_action(arm, "Idle", 40, {
-        1:  {"torso": {"rot": (3, 0, 0)}, "upper_arm_r": {"rot": (-8, 0, 4)}, "upper_arm_l": {"rot": (4, 0, -4)}, "lantern": {"rot": (0, 4, 0)}, "cloak": {"rot": (2, 0, 0)}},
-        20: {"torso": {"rot": (7, 0, 0)}, "upper_arm_r": {"rot": (-4, 0, 6)}, "upper_arm_l": {"rot": (7, 0, -6)}, "lantern": {"rot": (0, -5, 0)}, "cloak": {"rot": (5, 0, 0)}},
-        40: {"torso": {"rot": (3, 0, 0)}, "upper_arm_r": {"rot": (-8, 0, 4)}, "upper_arm_l": {"rot": (4, 0, -4)}, "lantern": {"rot": (0, 4, 0)}, "cloak": {"rot": (2, 0, 0)}},
+        1:  {"torso": {"rot": (4, 0, 0)}, "upper_arm_r": {"rot": (-8, 0, 4)}, "upper_arm_l": {"rot": (4, 0, -4)}, "lantern": {"rot": (0, 5, 0)}, "cloak": {"rot": (3, 0, 0)}},
+        20: {"torso": {"rot": (8, 0, 0)}, "upper_arm_r": {"rot": (-4, 0, 6)}, "upper_arm_l": {"rot": (8, 0, -6)}, "lantern": {"rot": (0, -6, 0)}, "cloak": {"rot": (7, 0, 0)}},
+        40: {"torso": {"rot": (4, 0, 0)}, "upper_arm_r": {"rot": (-8, 0, 4)}, "upper_arm_l": {"rot": (4, 0, -4)}, "lantern": {"rot": (0, 5, 0)}, "cloak": {"rot": (3, 0, 0)}},
     })
 
-    # 2. Run (weighty armored stride)
     add_pose_action(arm, "Run", 20, {
-        1:  {"pelvis": {"loc": (0, 0, -0.04)}, "torso": {"rot": (16, 0, -8)}, "thigh_l": {"rot": (-36, 0, 0)}, "shin_l": {"rot": (18, 0, 0)}, "thigh_r": {"rot": (32, 0, 0)}, "shin_r": {"rot": (24, 0, 0)}, "upper_arm_l": {"rot": (26, 0, -6)}, "upper_arm_r": {"rot": (-22, 0, 8)}, "lantern": {"rot": (12, -10, 0)}, "cloak": {"rot": (22, 0, 0)}},
-        6:  {"pelvis": {"loc": (0, 0, 0.04)},  "torso": {"rot": (14, 0, 0)},  "thigh_l": {"rot": (-4, 0, 0)},  "shin_l": {"rot": (8, 0, 0)},  "thigh_r": {"rot": (4, 0, 0)},  "shin_r": {"rot": (38, 0, 0)}, "upper_arm_l": {"rot": (0, 0, -6)},  "upper_arm_r": {"rot": (-8, 0, 6)},  "lantern": {"rot": (8, 0, 0)},   "cloak": {"rot": (16, 0, 0)}},
-        11: {"pelvis": {"loc": (0, 0, -0.04)}, "torso": {"rot": (16, 0, 8)},  "thigh_l": {"rot": (32, 0, 0)},  "shin_l": {"rot": (24, 0, 0)}, "thigh_r": {"rot": (-36, 0, 0)}, "shin_r": {"rot": (18, 0, 0)}, "upper_arm_l": {"rot": (-26, 0, -6)}, "upper_arm_r": {"rot": (14, 0, 8)}, "lantern": {"rot": (12, 10, 0)},  "cloak": {"rot": (24, 0, 0)}},
-        16: {"pelvis": {"loc": (0, 0, 0.04)},  "torso": {"rot": (14, 0, 0)},  "thigh_l": {"rot": (4, 0, 0)},   "shin_l": {"rot": (38, 0, 0)}, "thigh_r": {"rot": (-4, 0, 0)},  "shin_r": {"rot": (8, 0, 0)},  "upper_arm_l": {"rot": (0, 0, -6)},  "upper_arm_r": {"rot": (-8, 0, 6)},  "lantern": {"rot": (8, 0, 0)},   "cloak": {"rot": (16, 0, 0)}},
-        20: {"pelvis": {"loc": (0, 0, -0.04)}, "torso": {"rot": (16, 0, -8)}, "thigh_l": {"rot": (-36, 0, 0)}, "shin_l": {"rot": (18, 0, 0)}, "thigh_r": {"rot": (32, 0, 0)}, "shin_r": {"rot": (24, 0, 0)}, "upper_arm_l": {"rot": (26, 0, -6)}, "upper_arm_r": {"rot": (-22, 0, 8)}, "lantern": {"rot": (12, -10, 0)}, "cloak": {"rot": (22, 0, 0)}},
+        1:  {"pelvis": {"loc": (0, 0, -0.04)}, "torso": {"rot": (16, 0, -8)}, "thigh_l": {"rot": (-36, 0, 0)}, "shin_l": {"rot": (18, 0, 0)}, "thigh_r": {"rot": (32, 0, 0)}, "shin_r": {"rot": (24, 0, 0)}, "upper_arm_l": {"rot": (26, 0, -6)}, "upper_arm_r": {"rot": (-22, 0, 8)}, "lantern": {"rot": (12, -12, 0)}, "cloak": {"rot": (24, 0, 0)}},
+        6:  {"pelvis": {"loc": (0, 0, 0.04)},  "torso": {"rot": (14, 0, 0)},  "thigh_l": {"rot": (-4, 0, 0)},  "shin_l": {"rot": (8, 0, 0)},  "thigh_r": {"rot": (4, 0, 0)},  "shin_r": {"rot": (38, 0, 0)}, "upper_arm_l": {"rot": (0, 0, -6)},  "upper_arm_r": {"rot": (-8, 0, 6)},  "lantern": {"rot": (8, 0, 0)},   "cloak": {"rot": (18, 0, 0)}},
+        11: {"pelvis": {"loc": (0, 0, -0.04)}, "torso": {"rot": (16, 0, 8)},  "thigh_l": {"rot": (32, 0, 0)},  "shin_l": {"rot": (24, 0, 0)}, "thigh_r": {"rot": (-36, 0, 0)}, "shin_r": {"rot": (18, 0, 0)}, "upper_arm_l": {"rot": (-26, 0, -6)}, "upper_arm_r": {"rot": (14, 0, 8)}, "lantern": {"rot": (12, 12, 0)},  "cloak": {"rot": (26, 0, 0)}},
+        16: {"pelvis": {"loc": (0, 0, 0.04)},  "torso": {"rot": (14, 0, 0)},  "thigh_l": {"rot": (4, 0, 0)},   "shin_l": {"rot": (38, 0, 0)}, "thigh_r": {"rot": (-4, 0, 0)},  "shin_r": {"rot": (8, 0, 0)},  "upper_arm_l": {"rot": (0, 0, -6)},  "upper_arm_r": {"rot": (-8, 0, 6)},  "lantern": {"rot": (8, 0, 0)},   "cloak": {"rot": (18, 0, 0)}},
+        20: {"pelvis": {"loc": (0, 0, -0.04)}, "torso": {"rot": (16, 0, -8)}, "thigh_l": {"rot": (-36, 0, 0)}, "shin_l": {"rot": (18, 0, 0)}, "thigh_r": {"rot": (32, 0, 0)}, "shin_r": {"rot": (24, 0, 0)}, "upper_arm_l": {"rot": (26, 0, -6)}, "upper_arm_r": {"rot": (-22, 0, 8)}, "lantern": {"rot": (12, -12, 0)}, "cloak": {"rot": (24, 0, 0)}},
     })
 
-    # 3. AttackCleave (crisp wind-up -> powerful wide horizontal swing -> recovery)
     add_pose_action(arm, "AttackCleave", 16, {
-        1:  {"torso": {"rot": (6, 0, 0)},   "upper_arm_r": {"rot": (-10, 0, 8)},  "weapon": {"rot": (0, 0, 0)}},
-        5:  {"torso": {"rot": (-6, 0, -34)}, "upper_arm_r": {"rot": (-78, -22, 24)}, "forearm_r": {"rot": (-28, 0, 0)}, "weapon": {"rot": (-24, 0, -25)}, "upper_arm_l": {"rot": (-24, 0, 18)}, "lantern": {"rot": (0, -22, 0)}},
-        9:  {"torso": {"rot": (24, 0, 44)},  "upper_arm_r": {"rot": (36, 26, -42)},  "forearm_r": {"rot": (16, 0, 0)},  "weapon": {"rot": (52, 0, 32)},   "upper_arm_l": {"rot": (30, 0, -22)}, "lantern": {"rot": (10, 28, 0)}},
+        1:  {"torso": {"rot": (6, 0, 0)},    "upper_arm_r": {"rot": (-10, 0, 8)},  "weapon": {"rot": (0, 0, 0)}},
+        5:  {"torso": {"rot": (-6, 0, -36)}, "upper_arm_r": {"rot": (-82, -24, 26)}, "forearm_r": {"rot": (-28, 0, 0)}, "weapon": {"rot": (-24, 0, -25)}, "upper_arm_l": {"rot": (-24, 0, 18)}, "lantern": {"rot": (0, -24, 0)}, "cloak": {"rot": (8, 0, -18)}},
+        9:  {"torso": {"rot": (24, 0, 46)},  "upper_arm_r": {"rot": (38, 28, -44)},  "forearm_r": {"rot": (16, 0, 0)},  "weapon": {"rot": (54, 0, 34)},   "upper_arm_l": {"rot": (30, 0, -22)}, "lantern": {"rot": (12, 30, 0)}, "cloak": {"rot": (28, 0, 24)}},
         13: {"torso": {"rot": (16, 0, 26)},  "upper_arm_r": {"rot": (18, 12, -22)},  "forearm_r": {"rot": (8, 0, 0)},   "weapon": {"rot": (26, 0, 16)}},
-        16: {"torso": {"rot": (6, 0, 0)},   "upper_arm_r": {"rot": (-10, 0, 8)},  "forearm_r": {"rot": (0, 0, 0)},   "weapon": {"rot": (0, 0, 0)},     "upper_arm_l": {"rot": (4, 0, -4)},   "lantern": {"rot": (0, 4, 0)}},
+        16: {"torso": {"rot": (6, 0, 0)},    "upper_arm_r": {"rot": (-10, 0, 8)},  "forearm_r": {"rot": (0, 0, 0)},   "weapon": {"rot": (0, 0, 0)},     "upper_arm_l": {"rot": (4, 0, -4)},   "lantern": {"rot": (0, 5, 0)},   "cloak": {"rot": (3, 0, 0)}},
     })
 
-    # 4. CastSlam (two-handed overhead monolith lift -> seismic slam!)
     add_pose_action(arm, "CastSlam", 22, {
         1:  {"pelvis": {"loc": (0, 0, 0)},     "torso": {"rot": (4, 0, 0)},   "upper_arm_r": {"rot": (-10, 0, 6)},  "upper_arm_l": {"rot": (4, 0, -4)},   "weapon": {"rot": (0, 0, 0)}},
-        8:  {"pelvis": {"loc": (0, 0, 0.12)},  "torso": {"rot": (-18, 0, 0)}, "upper_arm_r": {"rot": (-138, 0, -14)}, "upper_arm_l": {"rot": (-128, 0, 16)}, "weapon": {"rot": (-35, 0, 0)}, "cloak": {"rot": (-14, 0, 0)}},
-        13: {"pelvis": {"loc": (0, 0, -0.18)}, "torso": {"rot": (42, 0, 0)},  "upper_arm_r": {"rot": (34, 0, -8)},  "upper_arm_l": {"rot": (26, 0, 8)},   "weapon": {"rot": (68, 0, 0)},  "thigh_l": {"rot": (-28, 0, 0)}, "thigh_r": {"rot": (-28, 0, 0)}, "cloak": {"rot": (34, 0, 0)}},
+        8:  {"pelvis": {"loc": (0, 0, 0.14)},  "torso": {"rot": (-18, 0, 0)}, "upper_arm_r": {"rot": (-140, 0, -14)}, "upper_arm_l": {"rot": (-130, 0, 16)}, "weapon": {"rot": (-36, 0, 0)}, "cloak": {"rot": (-16, 0, 0)}},
+        13: {"pelvis": {"loc": (0, 0, -0.18)}, "torso": {"rot": (42, 0, 0)},  "upper_arm_r": {"rot": (34, 0, -8)},  "upper_arm_l": {"rot": (26, 0, 8)},   "weapon": {"rot": (70, 0, 0)},  "thigh_l": {"rot": (-28, 0, 0)}, "thigh_r": {"rot": (-28, 0, 0)}, "cloak": {"rot": (36, 0, 0)}},
         18: {"pelvis": {"loc": (0, 0, -0.08)}, "torso": {"rot": (22, 0, 0)},  "upper_arm_r": {"rot": (12, 0, -4)},  "upper_arm_l": {"rot": (10, 0, 4)},   "weapon": {"rot": (28, 0, 0)}},
-        22: {"pelvis": {"loc": (0, 0, 0)},     "torso": {"rot": (4, 0, 0)},   "upper_arm_r": {"rot": (-10, 0, 6)},  "upper_arm_l": {"rot": (4, 0, -4)},   "weapon": {"rot": (0, 0, 0)},   "thigh_l": {"rot": (0, 0, 0)},   "thigh_r": {"rot": (0, 0, 0)},   "cloak": {"rot": (2, 0, 0)}},
+        22: {"pelvis": {"loc": (0, 0, 0)},     "torso": {"rot": (4, 0, 0)},   "upper_arm_r": {"rot": (-10, 0, 6)},  "upper_arm_l": {"rot": (4, 0, -4)},   "weapon": {"rot": (0, 0, 0)},   "thigh_l": {"rot": (0, 0, 0)},   "thigh_r": {"rot": (0, 0, 0)},   "cloak": {"rot": (3, 0, 0)}},
     })
 
-    # 5. Hit (stagger back)
     add_pose_action(arm, "Hit", 10, {
-        1:  {"torso": {"rot": (4, 0, 0)},   "head": {"rot": (0, 0, 0)}},
+        1:  {"torso": {"rot": (4, 0, 0)},    "head": {"rot": (0, 0, 0)}},
         4:  {"torso": {"rot": (-22, 0, 12)}, "head": {"rot": (-18, 0, -10)}, "upper_arm_l": {"rot": (-28, 0, -18)}, "upper_arm_r": {"rot": (-24, 0, 18)}},
-        10: {"torso": {"rot": (4, 0, 0)},   "head": {"rot": (0, 0, 0)},    "upper_arm_l": {"rot": (4, 0, -4)},     "upper_arm_r": {"rot": (-8, 0, 4)}},
+        10: {"torso": {"rot": (4, 0, 0)},    "head": {"rot": (0, 0, 0)},     "upper_arm_l": {"rot": (4, 0, -4)},     "upper_arm_r": {"rot": (-8, 0, 4)}},
     })
 
-    # 6. Death (heavy armored collapse)
     add_pose_action(arm, "Death", 24, {
-        1:  {"pelvis": {"loc": (0, 0, 0)},     "torso": {"rot": (4, 0, 0)}},
-        10: {"pelvis": {"loc": (0, 0, -0.35)}, "torso": {"rot": (26, 0, 14)}, "thigh_l": {"rot": (-56, 0, 0)}, "shin_l": {"rot": (78, 0, 0)}, "thigh_r": {"rot": (-42, 0, 0)}, "shin_r": {"rot": (64, 0, 0)}},
+        1:  {"pelvis": {"loc": (0, 0, 0)},        "torso": {"rot": (4, 0, 0)}},
+        10: {"pelvis": {"loc": (0, 0, -0.35)},    "torso": {"rot": (26, 0, 14)}, "thigh_l": {"rot": (-56, 0, 0)}, "shin_l": {"rot": (78, 0, 0)}, "thigh_r": {"rot": (-42, 0, 0)}, "shin_r": {"rot": (64, 0, 0)}},
         24: {"pelvis": {"loc": (0, 0.25, -0.78)}, "torso": {"rot": (82, 16, 22)}, "head": {"rot": (24, 0, 0)}, "upper_arm_r": {"rot": (48, 0, 38)}, "upper_arm_l": {"rot": (40, 0, -42)}},
     })
 

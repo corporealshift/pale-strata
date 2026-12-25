@@ -24,13 +24,14 @@ var _attack_dealt: bool = false
 var _knockback_vel: Vector3 = Vector3.ZERO
 var _current_anim: String = ""
 
-var _puppet: HDPuppet3D
-var _facing_pivot: Node3D
+var _model_root: Node3D
+var _anim_player: AnimationPlayer
 var _glow_light: OmniLight3D
 var _telegraph_mesh: MeshInstance3D
 var _hp_bar_bg: MeshInstance3D
 var _hp_bar_fill: MeshInstance3D
-var _iso_right: Vector3 = Vector3(0.7071, 0.0, 0.7071)
+var _mesh_nodes: Array[MeshInstance3D] = []
+var _flash_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -46,22 +47,28 @@ func _ready() -> void:
 	col.position = Vector3(0.0, 0.95, 0.0)
 	add_child(col)
 
-	_puppet = HDPuppet3D.new()
-	_puppet.name = "HuskPuppet"
-	_puppet.build_husk(2.25)
-	add_child(_puppet)
-	_puppet.play("Idle", true)
+	_model_root = Node3D.new()
+	add_child(_model_root)
 
-	_facing_pivot = Node3D.new()
-	add_child(_facing_pivot)
+	var scene: PackedScene = load("res://assets/models/calcified_husk.glb")
+	if scene != null:
+		var inst := scene.instantiate()
+		_model_root.add_child(inst)
+		_anim_player = _find_animation_player(inst)
+		_collect_meshes(inst)
+		if _anim_player != null:
+			for loop_name in ["Idle", "Walk"]:
+				if _anim_player.has_animation(loop_name):
+					_anim_player.get_animation(loop_name).loop_mode = Animation.LOOP_LINEAR
+			_play_anim("Idle")
 
 	# Eerie phosphor-cyan mineral glow from the Husk's cracked ribcage
 	_glow_light = OmniLight3D.new()
 	_glow_light.light_color = Color(0.32, 0.90, 1.0)
 	_glow_light.light_energy = 2.2
 	_glow_light.omni_range = 5.4
-	_glow_light.position = Vector3(0.0, 1.35, 0.35)
-	add_child(_glow_light)
+	_glow_light.position = Vector3(0.0, 1.38, 0.25)
+	_model_root.add_child(_glow_light)
 
 	# Ground attack telegraph disc (visible during WINDUP so player can dodge or brace!)
 	_telegraph_mesh = MeshInstance3D.new()
@@ -80,7 +87,7 @@ func _ready() -> void:
 	_telegraph_mesh.material_override = t_mat
 	_telegraph_mesh.position = Vector3(0.0, 0.07, 1.05)
 	_telegraph_mesh.visible = false
-	_facing_pivot.add_child(_telegraph_mesh)
+	_model_root.add_child(_telegraph_mesh)
 
 	# Clean billboarded 3D HP bar above head
 	var bar_root := Node3D.new()
@@ -119,6 +126,11 @@ func is_alive() -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	if _flash_timer > 0.0:
+		_flash_timer = maxf(0.0, _flash_timer - delta)
+		if _flash_timer <= 0.0:
+			_clear_hit_flash()
+
 	if _state == State.DEAD:
 		return
 
@@ -190,7 +202,7 @@ func take_damage(amount: float, knockback: Vector3, _accent: Color) -> void:
 		return
 	_hp = maxf(0.0, _hp - amount)
 	_knockback_vel = Vector3(knockback.x, 0.0, knockback.z)
-	_puppet.trigger_hit_flash(Color(1.0, 0.78, 0.38))
+	_apply_hit_flash()
 	_update_hp_bar()
 
 	if _hp <= 0.0:
@@ -244,14 +256,46 @@ func _update_hp_bar() -> void:
 
 func _face_dir(dir: Vector3, weight: float) -> void:
 	var yaw := atan2(dir.x, dir.z)
-	_facing_pivot.rotation.y = lerp_angle(_facing_pivot.rotation.y, yaw, weight)
-	_puppet.set_screen_facing_x(dir.dot(_iso_right))
+	_model_root.rotation.y = lerp_angle(_model_root.rotation.y, yaw, weight)
+
+
+func _apply_hit_flash() -> void:
+	_flash_timer = 0.14
+	var flash_mat := StandardMaterial3D.new()
+	flash_mat.albedo_color = Color(1.0, 0.92, 0.78)
+	flash_mat.emission_enabled = true
+	flash_mat.emission = Color(1.0, 0.72, 0.38)
+	flash_mat.emission_energy_multiplier = 2.2
+	for m in _mesh_nodes:
+		m.material_overlay = flash_mat
+
+
+func _clear_hit_flash() -> void:
+	for m in _mesh_nodes:
+		m.material_overlay = null
+
+
+func _collect_meshes(root: Node) -> void:
+	if root is MeshInstance3D:
+		_mesh_nodes.append(root as MeshInstance3D)
+	for child in root.get_children():
+		_collect_meshes(child)
+
+
+func _find_animation_player(root: Node) -> AnimationPlayer:
+	if root is AnimationPlayer:
+		return root as AnimationPlayer
+	for child in root.get_children():
+		var found := _find_animation_player(child)
+		if found != null:
+			return found
+	return null
 
 
 func _play_anim(anim_name: String, force: bool = false) -> void:
-	if _puppet == null:
+	if _anim_player == null or not _anim_player.has_animation(anim_name):
 		return
-	if not force and _current_anim == anim_name:
+	if not force and _current_anim == anim_name and _anim_player.is_playing():
 		return
 	_current_anim = anim_name
-	_puppet.play(anim_name, force)
+	_anim_player.play(anim_name, 0.10)

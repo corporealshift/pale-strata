@@ -15,7 +15,8 @@ var external_move_vector: Vector2 = Vector2.ZERO
 var facing_dir: Vector3 = Vector3(0.707, 0.0, -0.707).normalized()
 var spawn_position: Vector3 = Vector3(-5.0, 0.2, 4.5)
 
-var _puppet: HDPuppet3D
+var _model_root: Node3D
+var _anim_player: AnimationPlayer
 var _lantern: OmniLight3D
 var _aim_mesh: MeshInstance3D
 var _aim_imm: ImmediateMesh
@@ -54,11 +55,18 @@ func _ready() -> void:
 	col.position = Vector3(0.0, 0.88, 0.0)
 	add_child(col)
 
-	_puppet = HDPuppet3D.new()
-	_puppet.name = "DelverPuppet"
-	_puppet.build_delver(2.15)
-	add_child(_puppet)
-	_puppet.play("Idle", true)
+	_model_root = Node3D.new()
+	_model_root.name = "ModelRoot"
+	add_child(_model_root)
+
+	var scene: PackedScene = load("res://assets/models/delver.glb")
+	if scene != null:
+		var inst := scene.instantiate()
+		_model_root.add_child(inst)
+		_anim_player = _find_animation_player(inst)
+		if _anim_player != null:
+			_configure_looping_anims()
+			_play_anim("Idle")
 
 	# Warm flickering amber hip lantern casting real-time 3D shadows across stone!
 	_lantern = OmniLight3D.new()
@@ -69,8 +77,8 @@ func _ready() -> void:
 	_lantern.shadow_enabled = true
 	_lantern.shadow_bias = 0.05
 	_lantern.shadow_normal_bias = 1.2
-	_lantern.position = Vector3(-0.35, 1.35, 0.35)
-	add_child(_lantern)
+	_lantern.position = Vector3(-0.42, 1.28, 0.15)
+	_model_root.add_child(_lantern)
 
 	# 3D ground aim preview mesh
 	_aim_imm = ImmediateMesh.new()
@@ -172,9 +180,9 @@ func _physics_process(delta: float) -> void:
 		global_position = spawn_position
 		velocity = Vector3.ZERO
 
-	# Update HD puppet screen-space left/right facing cleanly
-	var screen_x := facing_dir.dot(_iso_right)
-	_puppet.set_screen_facing_x(screen_x)
+	# Smoothly rotate 3D model to face movement/target direction (full 360°!)
+	var target_yaw := atan2(facing_dir.x, facing_dir.z)
+	_model_root.rotation.y = lerp_angle(_model_root.rotation.y, target_yaw, minf(1.0, TURN_SPEED * delta))
 
 
 func start_aim(skill_id: String) -> void:
@@ -222,7 +230,7 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 		dir = _resolve_smart_direction(range_m)
 
 	facing_dir = dir
-	_puppet.set_screen_facing_x(dir.dot(_iso_right))
+	_model_root.rotation.y = atan2(dir.x, dir.z)
 
 	# Trigger matching Blender skeletal animation
 	if skill_id == "seismic_slam" or skill_id == "fault_line":
@@ -305,7 +313,6 @@ func take_damage(amount: float) -> void:
 		skill_cast_feedback.emit("Fell in Stratum I — reforming at Chalkhead Anchor...", Color(0.95, 0.35, 0.35))
 		get_tree().create_timer(2.4).timeout.connect(_respawn)
 	else:
-		_puppet.trigger_hit_flash(Color(1.0, 0.32, 0.28))
 		if _action_lock_timer <= 0.0:
 			_play_anim("Hit", true)
 			_action_lock_timer = 0.22
@@ -457,10 +464,26 @@ func _rebuild_aim_mesh() -> void:
 	_aim_imm.surface_end()
 
 
+func _find_animation_player(root: Node) -> AnimationPlayer:
+	if root is AnimationPlayer:
+		return root as AnimationPlayer
+	for child in root.get_children():
+		var found := _find_animation_player(child)
+		if found != null:
+			return found
+	return null
+
+
+func _configure_looping_anims() -> void:
+	for anim_name in ["Idle", "Run"]:
+		if _anim_player.has_animation(anim_name):
+			_anim_player.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
+
+
 func _play_anim(anim_name: String, force: bool = false) -> void:
-	if _puppet == null:
+	if _anim_player == null or not _anim_player.has_animation(anim_name):
 		return
-	if not force and _current_anim == anim_name:
+	if not force and _current_anim == anim_name and _anim_player.is_playing():
 		return
 	_current_anim = anim_name
-	_puppet.play(anim_name, force)
+	_anim_player.play(anim_name, 0.12)

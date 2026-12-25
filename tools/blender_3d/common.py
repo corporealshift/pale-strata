@@ -1,10 +1,11 @@
-"""Shared Blender 5.3 helpers for Pale Strata 3D models, PBR materials, and glTF export."""
+"""Shared Blender 5.3 helpers for Pale Strata 3D sculpted characters, PBR materials, and glTF export."""
 
 import math
 import os
+import random
 import bpy
 import bmesh
-from mathutils import Vector, Euler, Matrix
+from mathutils import Vector, Matrix
 
 
 def reset_scene() -> None:
@@ -53,12 +54,11 @@ def load_pbr_material(
             img.pack()
             img_node.image = img
             nt.links.new(mapping.outputs["Vector"], img_node.inputs["Vector"])
-            # Subtle tint multiply if base_color != white
             if base_color != (1.0, 1.0, 1.0, 1.0):
                 mix = nt.nodes.new("ShaderNodeMix")
                 mix.data_type = "RGBA"
                 mix.blend_type = "MULTIPLY"
-                mix.inputs["Factor"].default_value = 0.35
+                mix.inputs["Factor"].default_value = 0.42
                 mix.inputs[7].default_value = base_color
                 nt.links.new(img_node.outputs["Color"], mix.inputs[6])
                 nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
@@ -81,7 +81,7 @@ def load_pbr_material(
             n_img.pack()
             n_node.image = n_img
             n_map = nt.nodes.new("ShaderNodeNormalMap")
-            n_map.inputs["Strength"].default_value = 0.85
+            n_map.inputs["Strength"].default_value = 0.90
             nt.links.new(mapping.outputs["Vector"], n_node.inputs["Vector"])
             nt.links.new(n_node.outputs["Color"], n_map.inputs["Color"])
             nt.links.new(n_map.outputs["Normal"], bsdf.inputs["Normal"])
@@ -90,7 +90,6 @@ def load_pbr_material(
 
 
 def apply_box_uv(obj: bpy.types.Object, scale: float = 1.0) -> None:
-    """Fast cubic tri-planar UV unwrap so every bevel/face receives crisp seamless PBR textures."""
     mesh = obj.data
     bm = bmesh.new()
     bm.from_mesh(mesh)
@@ -133,6 +132,205 @@ def add_bevel_and_subsurf(obj: bpy.types.Object, bevel_width: float = 0.02, segm
     obj.select_set(False)
 
 
+def make_lofted_profile(
+    name: str,
+    rings: list,
+    segments: int = 16,
+    mat: bpy.types.Material = None,
+    uv_scale: float = 1.8,
+    cap_bottom: bool = True,
+    cap_top: bool = True,
+    noise_amp: float = 0.0,
+    seed: int = 7,
+) -> bpy.types.Object:
+    """
+    Build an organic/anatomical 3D lofted surface from cross-section rings.
+    Each ring is (z, rx, ry, y_offset) or (z, rx, ry, y_offset, front_ridge).
+    """
+    mesh = bpy.data.meshes.new(name)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+
+    bm = bmesh.new()
+    rng = random.Random(seed)
+    vert_rings = []
+    for r_idx, ring in enumerate(rings):
+        z = ring[0]
+        rx = ring[1]
+        ry = ring[2]
+        y_off = ring[3] if len(ring) > 3 else 0.0
+        ridge = ring[4] if len(ring) > 4 else 0.0
+        v_ring = []
+        for s in range(segments):
+            ang = math.tau * float(s) / float(segments)
+            ca = math.cos(ang)
+            sa = math.sin(ang)
+            # Subtle V-keel ridge along -Y front face (for armor breastplate/greaves!)
+            front_boost = ridge * max(0.0, -sa) ** 3
+            n = rng.uniform(-noise_amp, noise_amp) if noise_amp > 0.0 else 0.0
+            vx = ca * (rx + n)
+            vy = y_off + sa * (ry + n) - front_boost
+            v_ring.append(bm.verts.new((vx, vy, z)))
+        vert_rings.append(v_ring)
+
+    bm.verts.ensure_lookup_table()
+    for i in range(len(vert_rings) - 1):
+        r0 = vert_rings[i]
+        r1 = vert_rings[i + 1]
+        for s in range(segments):
+            s2 = (s + 1) % segments
+            bm.faces.new((r0[s], r0[s2], r1[s2], r1[s]))
+
+    if cap_bottom and len(vert_rings) > 0:
+        bm.faces.new(list(reversed(vert_rings[0])))
+    if cap_top and len(vert_rings) > 0:
+        bm.faces.new(vert_rings[-1])
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(mesh)
+    bm.free()
+    apply_box_uv(obj, uv_scale)
+    shade_smooth(obj)
+    if mat:
+        obj.data.materials.append(mat)
+    return obj
+
+
+def make_curved_tube(
+    name: str,
+    points: list,
+    radii: list,
+    segments: int = 8,
+    mat: bpy.types.Material = None,
+    uv_scale: float = 2.0,
+) -> bpy.types.Object:
+    """Sweeps a smooth tapered 3D tube along a polyline (great for ribs, claws, pick blades!)."""
+    mesh = bpy.data.meshes.new(name)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+
+    bm = bmesh.new()
+    pts = [Vector(p) for p in points]
+    rings = []
+    for i, pt in enumerate(pts):
+        if i == 0:
+            tan = (pts[1] - pts[0]).normalized()
+        elif i == len(pts) - 1:
+            tan = (pts[-1] - pts[-2]).normalized()
+        else:
+            tan = (pts[i + 1] - pts[i - 1]).normalized()
+        up = Vector((0, 0, 1)) if abs(tan.z) < 0.92 else Vector((1, 0, 0))
+        side = tan.cross(up).normalized()
+        binorm = side.cross(tan).normalized()
+        rad = radii[i]
+        v_ring = []
+        for s in range(segments):
+            a = math.tau * float(s) / float(segments)
+            pos = pt + (side * math.cos(a) + binorm * math.sin(a)) * rad
+            v_ring.append(bm.verts.new(pos))
+        rings.append(v_ring)
+
+    for i in range(len(rings) - 1):
+        for s in range(segments):
+            s2 = (s + 1) % segments
+            bm.faces.new((rings[i][s], rings[i][s2], rings[i + 1][s2], rings[i + 1][s]))
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(mesh)
+    bm.free()
+    apply_box_uv(obj, uv_scale)
+    shade_smooth(obj)
+    if mat:
+        obj.data.materials.append(mat)
+    return obj
+
+
+def make_draped_cloak(
+    name: str,
+    width_top: float,
+    width_bot: float,
+    length: float,
+    thickness: float = 0.025,
+    mat: bpy.types.Material = None,
+) -> bpy.types.Object:
+    """Creates a thick sculpted tattered cloak with vertical cloth folds and jagged hem."""
+    mesh = bpy.data.meshes.new(name)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+
+    bm = bmesh.new()
+    nx, nz = 14, 10
+    grid = []
+    rng = random.Random(303)
+    hem_jagged = [rng.uniform(-0.11, 0.06) for _ in range(nx + 1)]
+    for iz in range(nz + 1):
+        t = float(iz) / float(nz)  # 0 at shoulders, 1 at hem
+        w = width_top * (1.0 - t) + width_bot * t
+        row = []
+        for ix in range(nx + 1):
+            u = float(ix) / float(nx) - 0.5  # -0.5..+0.5
+            x = u * w
+            # Natural draped curve backward + sinusoidal cloth pleats growing toward hem
+            fold = math.sin(u * math.tau * 3.5) * (0.012 + 0.045 * t)
+            curve_back = (u * u) * 0.14 * (1.0 - 0.4 * t)
+            y = 0.05 + t * 0.16 + fold - curve_back
+            z = -t * length + (hem_jagged[ix] * (t ** 3))
+            row.append(bm.verts.new((x, y, z)))
+        grid.append(row)
+
+    for iz in range(nz):
+        for ix in range(nx):
+            bm.faces.new((grid[iz][ix], grid[iz][ix + 1], grid[iz + 1][ix + 1], grid[iz + 1][ix]))
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(mesh)
+    bm.free()
+
+    sol = obj.modifiers.new(name="Solidify", type="SOLIDIFY")
+    sol.thickness = thickness
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.modifier_apply(modifier=sol.name)
+    obj.select_set(False)
+
+    apply_box_uv(obj, 1.8)
+    shade_smooth(obj)
+    if mat:
+        obj.data.materials.append(mat)
+    return obj
+
+
+def make_rock_shard(
+    name: str,
+    size_xyz,
+    subdiv: int = 2,
+    amp: float = 0.04,
+    mat: bpy.types.Material = None,
+    seed: int = 19,
+) -> bpy.types.Object:
+    """Organic jagged limestone/bone rock plate for the Calcified Husk carapace."""
+    mesh = bpy.data.meshes.new(name)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=0.5)
+    sx, sy, sz = size_xyz
+    rng = random.Random(seed)
+    ph = rng.uniform(0, math.tau)
+    for v in bm.verts:
+        p = Vector((v.co.x * sx, v.co.y * sy, v.co.z * sz))
+        n = math.sin(p.x * 16.0 + ph) * math.cos(p.z * 14.0 - ph) + rng.uniform(-0.4, 0.4)
+        v.co = p + v.co.normalized() * (n * amp)
+    bm.to_mesh(mesh)
+    bm.free()
+    apply_box_uv(obj, 2.2)
+    shade_smooth(obj)
+    if mat:
+        obj.data.materials.append(mat)
+    return obj
+
+
 def make_tapered_limb(
     name: str,
     length: float,
@@ -155,7 +353,6 @@ def make_tapered_limb(
         radius2=r_top,
         depth=length,
     )
-    # Shift so base is at z=0 and top at z=length
     bmesh.ops.translate(bm, verts=bm.verts, vec=Vector((0.0, 0.0, length * 0.5)))
     bm.to_mesh(mesh)
     bm.free()
@@ -217,7 +414,6 @@ def make_sphere(
 
 
 def bind_mesh_to_bone(mesh_obj: bpy.types.Object, arm_obj: bpy.types.Object, bone_name: str) -> None:
-    """Rigidly skins an armor/limb piece to a single armature bone for clean glTF skeletal export."""
     vg = mesh_obj.vertex_groups.new(name=bone_name)
     all_verts = [v.index for v in mesh_obj.data.vertices]
     vg.add(all_verts, 1.0, "REPLACE")
@@ -232,10 +428,6 @@ def add_pose_action(
     frame_end: int,
     keyframes: dict,
 ) -> bpy.types.Action:
-    """
-    Create a named skeletal animation Action and push it to NLA for glTF multi-action export.
-    keyframes: { frame_int: { bone_name: {"rot": (rx_deg, ry_deg, rz_deg), "loc": (x,y,z)} } }
-    """
     if arm_obj.animation_data is None:
         arm_obj.animation_data_create()
 
@@ -244,7 +436,6 @@ def add_pose_action(
     bpy.context.scene.frame_start = 1
     bpy.context.scene.frame_end = frame_end
 
-    # Reset all pose bones before authoring this clip
     for pb in arm_obj.pose.bones:
         pb.rotation_mode = "XYZ"
         pb.rotation_euler = (0.0, 0.0, 0.0)
@@ -266,7 +457,6 @@ def add_pose_action(
                 pb.location = Vector(vals["loc"])
                 pb.keyframe_insert(data_path="location", frame=frame)
 
-    # Push action to NLA track so glTF exports all clips cleanly
     track = arm_obj.animation_data.nla_tracks.new()
     track.name = action_name
     strip = track.strips.new(action_name, 1, action)
@@ -286,6 +476,8 @@ def export_glb(filepath: str) -> None:
         export_texcoords=True,
         export_normals=True,
         export_materials="EXPORT",
+        export_image_format="JPEG",
+        export_image_quality=85,
         export_animations=True,
         export_animation_mode="NLA_TRACKS",
         export_nla_strips=True,
