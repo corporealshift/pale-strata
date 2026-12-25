@@ -120,10 +120,10 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 	_inspect_mode = true
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var shots: Array[Dictionary] = [
-		{"name": "01_slam_windup.png", "pivot": _player.position, "cam": Vector3(2.2, 2.2, 3.8), "look": Vector3(0.0, 1.15, 0.0), "hud": false, "anim": "CastSlam", "seek": 0.208},
-		{"name": "02_slam_midswing.png", "pivot": _player.position, "cam": Vector3(2.2, 2.2, 3.8), "look": Vector3(0.0, 1.05, 0.0), "hud": false, "anim": "CastSlam", "seek": 0.292},
-		{"name": "03_slam_impact.png", "pivot": _player.position, "cam": Vector3(2.2, 2.2, 3.8), "look": Vector3(0.0, 0.85, 0.0), "hud": false, "anim": "CastSlam", "seek": 0.375},
-		{"name": "04_overview_bridge.png", "pivot": Vector3(-1.0, 0.0, 0.0), "cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 0.9, 0.0), "hud": true, "anim": "Idle", "seek": 0.4, "move_player": Vector3(0.0, 0.0, 0.0)},
+		{"name": "01_husk_stiff_idle.png", "pivot": Vector3(6.0, 0.08, 0.0), "cam": Vector3(2.0, 2.0, 3.8), "look": Vector3(0.0, 1.0, 0.0), "hud": false, "husk_anim": "Idle", "seek": 0.4},
+		{"name": "02_husk_stiff_walk.png", "pivot": Vector3(6.0, 0.08, 0.0), "cam": Vector3(2.0, 2.0, 3.8), "look": Vector3(0.0, 1.0, 0.0), "hud": false, "husk_anim": "Walk", "seek": 0.42},
+		{"name": "03_husk_swipe_windup.png", "pivot": Vector3(6.0, 0.08, 0.0), "cam": Vector3(2.0, 2.0, 3.8), "look": Vector3(0.0, 1.0, 0.0), "hud": false, "husk_anim": "Attack", "seek": 0.292},
+		{"name": "04_husk_swipe_rake.png", "pivot": Vector3(6.0, 0.08, 0.0), "cam": Vector3(2.0, 2.0, 3.8), "look": Vector3(0.0, 1.0, 0.0), "hud": false, "husk_anim": "Attack", "seek": 0.417},
 	]
 	for idx in range(shots.size()):
 		if only_shot >= 0 and idx != only_shot:

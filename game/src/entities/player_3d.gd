@@ -326,7 +326,7 @@ func _execute_skill_impact(
 			total_dmg += amount
 			any_crit = any_crit or crit
 			hit_landed.emit(enemy.global_position + Vector3(0.0, 2.1, 0.0), amount, crit, heavy)
-			enemy.call("take_damage", amount, knock * knock_force, col)
+			enemy.call("take_damage", amount, knock * knock_force, col, heavy)
 
 	if hits > 0 or heavy:
 		screen_shake_requested.emit(0.32 if heavy else (0.20 if any_crit else 0.14))

@@ -160,13 +160,22 @@ func _physics_process(delta: float) -> void:
 				elif dist > AGGRO_RANGE * 1.65:
 					_state = State.IDLE
 				else:
-					move_vec = dir * MOVE_SPEED
+					# Sync ground velocity to the Husk's joint-seize stutter beats so feet never ice-skate!
+					var stride_mult := 1.0
+					if _anim_player != null and _current_anim == "Walk":
+						var clip_len := maxf(0.1, _anim_player.current_animation_length)
+						var phase := fmod(_anim_player.current_animation_position, clip_len) / clip_len
+						if (phase >= 0.18 and phase <= 0.32) or (phase >= 0.63 and phase <= 0.77):
+							stride_mult = 0.25  # Calcified joint seizes briefly!
+						elif (phase > 0.32 and phase <= 0.45) or (phase > 0.77 and phase <= 0.90):
+							stride_mult = 1.42  # Joint snaps free with an abrupt lurch!
+					move_vec = dir * MOVE_SPEED * stride_mult
 					_face_dir(dir, minf(1.0, delta * 9.0))
 					_play_anim("Walk")
 			State.WINDUP:
 				_state_timer -= delta
-				# Strike lands cleanly at the apex of the Attack claw swing
-				if not _attack_dealt and _state_timer <= 0.24:
+				# Strike lands cleanly at the apex of the wide Claw Swipe (0.34s into windup)
+				if not _attack_dealt and _state_timer <= 0.34:
 					_attack_dealt = true
 					_telegraph_mesh.visible = false
 					if dist <= ATTACK_RANGE + 0.65:
@@ -198,21 +207,27 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 
 
-func take_damage(amount: float, knockback: Vector3, _accent: Color) -> void:
+func take_damage(amount: float, knockback: Vector3, _accent: Color, interrupt: bool = false) -> void:
 	if _state == State.DEAD:
 		return
 	_hp = maxf(0.0, _hp - amount)
-	_knockback_vel = Vector3(knockback.x, 0.0, knockback.z)
 	_apply_hit_flash()
 	_update_hp_bar()
 
 	if _hp <= 0.0:
+		_knockback_vel = Vector3(knockback.x, 0.0, knockback.z)
 		_die()
-	else:
+	elif interrupt:
+		# Heavy strikes (e.g. Seismic Slam, Fault Line) break Husk poise and stagger/interrupt!
+		_knockback_vel = Vector3(knockback.x, 0.0, knockback.z)
 		_telegraph_mesh.visible = false
 		_state = State.HITSTUN
-		_state_timer = 0.26
+		_state_timer = 0.32
 		_play_anim("Hit", true)
+	else:
+		# Normal attacks deal full damage & brief recoil without interrupting Husk attacks or stride!
+		var recoil_scale := 0.22 if _state == State.WINDUP else 0.50
+		_knockback_vel = Vector3(knockback.x * recoil_scale, 0.0, knockback.z * recoil_scale)
 
 
 func _die() -> void:
@@ -303,9 +318,9 @@ func _play_anim(anim_name: String, force: bool = false) -> void:
 	var speed := 1.0
 	match anim_name:
 		"Attack":
-			speed = 1.4
-		"Walk":
 			speed = 1.25
+		"Walk":
+			speed = 1.15
 		"Hit":
 			speed = 1.2
 	_anim_player.play(anim_name, 0.10, speed)

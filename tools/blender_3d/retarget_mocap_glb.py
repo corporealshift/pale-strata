@@ -72,8 +72,8 @@ DELVER_ANIM_MAP = {
 }
 
 HUSK_ANIM_MAP = {
-    "Crouch_Idle_Loop": "Idle",
-    "Crouch_Fwd_Loop": "Walk",
+    "Idle_Loop": "Idle",
+    "Walk_Loop": "Walk",
     "Punch_Cross": "Attack",
     "Hit_Head": "Hit",
     "Death01": "Death",
@@ -662,6 +662,332 @@ def build_overhead_slam_action(arm: bpy.types.Object) -> None:
         tr.mute = False
 
 
+def _apply_world_delta(arm: bpy.types.Object, bname: str, axis_world: Vector, deg: float) -> None:
+    pb = arm.pose.bones.get(bname)
+    if pb is None or abs(deg) < 1e-3:
+        return
+    bpy.context.view_layer.update()
+    r_bone_world = (arm.matrix_world @ pb.matrix).to_quaternion()
+    q_world = Quaternion(axis_world.normalized(), math.radians(deg))
+    q_local_delta = r_bone_world.inverted() @ q_world @ r_bone_world
+    pb.rotation_mode = "QUATERNION"
+    pb.rotation_quaternion = (pb.rotation_quaternion @ q_local_delta).normalized()
+
+
+def _aim_bone_axis_world(arm: bpy.types.Object, bname: str, local_col_idx: int, desired_world_dir: Vector) -> None:
+    pb = arm.pose.bones.get(bname)
+    if pb is None:
+        return
+    bpy.context.view_layer.update()
+    m_world = arm.matrix_world @ pb.matrix
+    cur_dir = m_world.to_3x3().col[local_col_idx].normalized()
+    tgt_dir = desired_world_dir.normalized()
+    q_world = cur_dir.rotation_difference(tgt_dir)
+    r_bone_world = m_world.to_quaternion()
+    q_local_delta = r_bone_world.inverted() @ q_world @ r_bone_world
+    pb.rotation_mode = "QUATERNION"
+    pb.rotation_quaternion = (pb.rotation_quaternion @ q_local_delta).normalized()
+
+
+def _shift_hips_world(arm: bpy.types.Object, delta_world: Vector) -> None:
+    pb = arm.pose.bones["DEF-hips"]
+    b = arm.data.bones["DEF-hips"]
+    rest_rot = (arm.matrix_world @ b.matrix_local).to_3x3()
+    pb.location = pb.location + (rest_rot.inverted() @ delta_world)
+
+
+def _replace_nla_track_action(arm: bpy.types.Object, track_name: str, new_act: bpy.types.Action, frame_end: int) -> None:
+    for tr in arm.animation_data.nla_tracks:
+        if tr.name == track_name:
+            for st in list(tr.strips):
+                tr.strips.remove(st)
+            new_strip = tr.strips.new(track_name, 1, new_act)
+            new_strip.action_frame_start = 1
+            new_strip.action_frame_end = frame_end
+            if hasattr(new_act, "slots") and len(new_act.slots) > 0 and hasattr(new_strip, "action_slot"):
+                new_strip.action_slot = new_act.slots[0]
+            return
+
+
+def _apply_husk_calcified_posture(arm: bpy.types.Object, twitch: float = 0.0) -> None:
+    """Layers rigid, crooked mineral-encrusted upper-body posture & stiff raised claws onto the Husk."""
+    WX = Vector((1.0, 0.0, 0.0))
+    WY = Vector((0.0, 1.0, 0.0))
+    WZ = Vector((0.0, 0.0, 1.0))
+
+    # Hunched stiff spine & awkwardly cocked calcified skull
+    _apply_world_delta(arm, "DEF-spine.001", WX, 9.0)
+    _apply_world_delta(arm, "DEF-spine.001", WY, 5.0)
+    _apply_world_delta(arm, "DEF-spine.002", WX, 13.0)
+    _apply_world_delta(arm, "DEF-spine.002", WY, -7.0)
+    _apply_world_delta(arm, "DEF-spine.003", WX, 11.0 + twitch * 4.0)
+    _apply_world_delta(arm, "DEF-spine.003", WZ, 8.0 + twitch * 6.0)
+    _apply_world_delta(arm, "DEF-neck", WX, -8.0)
+    _apply_world_delta(arm, "DEF-neck", WY, 14.0 + twitch * 7.0)
+    _apply_world_delta(arm, "DEF-head", WX, -12.0)
+    _apply_world_delta(arm, "DEF-head", WY, 10.0 + twitch * 9.0)
+
+    # Stiff gnarled predatory arms held semi-forward with splayed claws
+    _aim_bone_axis_world(arm, "DEF-upper_arm.R", 1, Vector((-0.36, -0.44, -0.82)))
+    _aim_bone_axis_world(arm, "DEF-forearm.R", 1, Vector((-0.18, -0.88, -0.44 + twitch * 0.12)))
+    _aim_bone_axis_world(arm, "DEF-upper_arm.L", 1, Vector((0.40, -0.34, -0.85)))
+    _aim_bone_axis_world(arm, "DEF-forearm.L", 1, Vector((0.22, -0.82, -0.52 - twitch * 0.10)))
+
+
+def build_calcified_husk_anims(arm: bpy.types.Object) -> None:
+    """
+    Rebuilds Calcified Husk's Idle, Walk, and Attack for uncanny mineral-corpse authenticity:
+      - Idle: upright-hunched rigid posture with occasional calcified joint twitches
+      - Walk: upright stiff shamble with a partially locked right knee AND two distinct
+              joint-seize stalls followed by sharp forward lurches!
+      - Attack: wide telegraphed horizontal-diagonal raking Claw Swipe (NOT a boxing punch!)
+    """
+    src_idle = bpy.data.actions.get("Idle")
+    src_walk = bpy.data.actions.get("Walk")
+    src_attack = bpy.data.actions.get("Attack")
+    if src_idle is None or src_walk is None:
+        return
+
+    for tr in arm.animation_data.nla_tracks:
+        tr.mute = True
+
+    def sample_action(act: bpy.types.Action, frame_f: float):
+        arm.animation_data.action = act
+        if hasattr(act, "slots") and len(act.slots) > 0:
+            arm.animation_data.action_slot = act.slots[0]
+        bpy.context.scene.frame_set(int(frame_f), subframe=frame_f - int(frame_f))
+        bpy.context.view_layer.update()
+        return (
+            {pb.name: pb.rotation_quaternion.copy() for pb in arm.pose.bones},
+            {pb.name: pb.location.copy() for pb in arm.pose.bones},
+        )
+
+    # Measure grounded foot height from upright Idle_Loop frame 1
+    idle_q0, idle_l0 = sample_action(src_idle, 1.0)
+    base_foot_z = min(
+        (arm.matrix_world @ arm.pose.bones["DEF-toe.L"].tail).z,
+        (arm.matrix_world @ arm.pose.bones["DEF-toe.R"].tail).z,
+    )
+    straight_shin_r = idle_q0["DEF-shin.R"].copy()
+
+    # 1. Build calcified twitching Idle (48 frames @ 24fps = 2.0s seamless loop)
+    src_idle.name = "Idle_Old"
+    new_idle = bpy.data.actions.new(name="Idle")
+    arm.animation_data.action = new_idle
+    husk_idle_q0 = None
+    husk_idle_l0 = None
+
+    for f in range(1, 49):
+        t = float(f - 1) / 47.0
+        src_f = 1.0 + t * 59.0
+        q_map, l_map = sample_action(src_idle, src_f)
+        arm.animation_data.action = new_idle
+        bpy.context.scene.frame_set(f)
+        for pb in arm.pose.bones:
+            pb.rotation_mode = "QUATERNION"
+            pb.rotation_quaternion = q_map[pb.name].copy()
+            pb.location = l_map[pb.name].copy()
+        bpy.context.view_layer.update()
+
+        # Two crisp uncannily brief joint-seize twitches during the idle loop
+        twitch = 0.0
+        if f in (17, 18):
+            twitch = 1.0 if f == 17 else 0.5
+        elif f in (36, 37):
+            twitch = -0.85 if f == 36 else -0.35
+        _apply_husk_calcified_posture(arm, twitch=twitch)
+        bpy.context.view_layer.update()
+
+        cur_fz = min(
+            (arm.matrix_world @ arm.pose.bones["DEF-toe.L"].tail).z,
+            (arm.matrix_world @ arm.pose.bones["DEF-toe.R"].tail).z,
+        )
+        _shift_hips_world(arm, Vector((0.0, 0.0, base_foot_z - cur_fz)))
+        bpy.context.view_layer.update()
+
+        if f == 1:
+            husk_idle_q0 = {pb.name: pb.rotation_quaternion.copy() for pb in arm.pose.bones}
+            husk_idle_l0 = {pb.name: pb.location.copy() for pb in arm.pose.bones}
+
+        for pb in arm.pose.bones:
+            pb.keyframe_insert(data_path="rotation_quaternion", frame=f)
+            if pb.name == "DEF-hips":
+                pb.keyframe_insert(data_path="location", frame=f)
+
+    _replace_nla_track_action(arm, "Idle", new_idle, 48)
+
+    # 2. Build Stiff, Joint-Seizing Stuttering Walk (38 frames @ 24fps = 1.58s loop)
+    # Piece-wise time warp: two distinct 5-frame joint-seize stalls + sharp lurch snaps!
+    src_walk.name = "Walk_Old"
+    new_walk = bpy.data.actions.new(name="Walk")
+    warp_knots = [
+        (1,  1.0),
+        (7,  7.5),
+        (12, 8.2),   # SEIZE #1: calcified right knee sticks for 5 frames!
+        (16, 16.5),  # SNAP-LURCH #1: jerks abruptly forward!
+        (24, 23.0),
+        (29, 23.7),  # SEIZE #2: hip & spine lock briefly for 5 frames!
+        (33, 30.2),  # SNAP-LURCH #2: catches up sharply!
+        (38, 33.0),  # Seamless wrap back to Walk_Loop start (frame 33 == frame 1)
+    ]
+
+    def eval_warp(f: int) -> float:
+        for i in range(len(warp_knots) - 1):
+            f0, s0 = warp_knots[i]
+            f1, s1 = warp_knots[i + 1]
+            if f0 <= f <= f1:
+                u = float(f - f0) / float(max(1, f1 - f0))
+                return s0 + (s1 - s0) * u
+        return 1.0
+
+    for f in range(1, 39):
+        src_f = eval_warp(f)
+        q_map, l_map = sample_action(src_walk, src_f)
+        arm.animation_data.action = new_walk
+        bpy.context.scene.frame_set(f)
+        for pb in arm.pose.bones:
+            pb.rotation_mode = "QUATERNION"
+            pb.rotation_quaternion = q_map[pb.name].copy()
+            pb.location = l_map[pb.name].copy()
+
+        # Partially fuse/stiffen the right knee (dragging calcified leg!)
+        pb_shin_r = arm.pose.bones.get("DEF-shin.R")
+        if pb_shin_r is not None:
+            pb_shin_r.rotation_quaternion = pb_shin_r.rotation_quaternion.slerp(straight_shin_r, 0.62)
+
+        bpy.context.view_layer.update()
+
+        # Visible joint-seize shudder during the two stall windows!
+        twitch = 0.0
+        if 8 <= f <= 12:
+            twitch = 0.9 if (f % 2 == 0) else -0.55
+        elif 25 <= f <= 29:
+            twitch = -0.85 if (f % 2 == 1) else 0.50
+
+        _apply_husk_calcified_posture(arm, twitch=twitch)
+        bpy.context.view_layer.update()
+
+        cur_fz = min(
+            (arm.matrix_world @ arm.pose.bones["DEF-toe.L"].tail).z,
+            (arm.matrix_world @ arm.pose.bones["DEF-toe.R"].tail).z,
+        )
+        _shift_hips_world(arm, Vector((0.0, 0.0, base_foot_z - cur_fz)))
+        bpy.context.view_layer.update()
+
+        for pb in arm.pose.bones:
+            pb.keyframe_insert(data_path="rotation_quaternion", frame=f)
+            if pb.name == "DEF-hips":
+                pb.keyframe_insert(data_path="location", frame=f)
+
+    _replace_nla_track_action(arm, "Walk", new_walk, 38)
+
+    # 3. Build Wide Raking Claw Swipe Attack (22 frames @ 24fps = 0.92s)
+    if src_attack is not None:
+        src_attack.name = "Attack_Old"
+    new_attack = bpy.data.actions.new(name="Attack")
+    arm.animation_data.action = new_attack
+
+    WX = Vector((1.0, 0.0, 0.0))
+    WZ = Vector((0.0, 0.0, 1.0))
+
+    swipe_poses = [
+        # Frame 1: Start seamlessly from Husk hunched Idle posture
+        (1, [], []),
+        # Frame 8: Wide Coiled Wind-up Telegraph (right claw reeled high & wide open!)
+        (8, [
+            ("DEF-thigh.L", WX, -14.0), ("DEF-thigh.R", WX, -10.0),
+            ("DEF-shin.L", WX, 24.0), ("DEF-shin.R", WX, 18.0),
+            ("DEF-foot.L", WX, -10.0), ("DEF-foot.R", WX, -8.0),
+            ("DEF-spine.001", WZ, -14.0), ("DEF-spine.001", WX, -6.0),
+            ("DEF-spine.002", WZ, -16.0), ("DEF-spine.002", WX, -6.0),
+            ("DEF-spine.003", WZ, -12.0),
+            ("DEF-head", WZ, 30.0),
+        ], [
+            ("DEF-upper_arm.R", 1, Vector((-0.82, 0.40, 0.41))),
+            ("DEF-forearm.R", 1, Vector((-0.58, -0.45, 0.68))),
+            ("DEF-hand.R", 1, Vector((-0.45, -0.65, 0.61))),
+            ("DEF-upper_arm.L", 1, Vector((0.35, -0.70, -0.62))),
+            ("DEF-forearm.L", 1, Vector((-0.10, -0.92, -0.38))),
+        ]),
+        # Frame 11: Explosive Mid-Swipe Rake (right claws slashing wide across the front!)
+        (11, [
+            ("DEF-thigh.L", WX, -26.0), ("DEF-thigh.R", WX, -18.0),
+            ("DEF-shin.L", WX, 42.0), ("DEF-shin.R", WX, 30.0),
+            ("DEF-foot.L", WX, -16.0), ("DEF-foot.R", WX, -12.0),
+            ("DEF-spine.001", WZ, 12.0), ("DEF-spine.001", WX, 10.0),
+            ("DEF-spine.002", WZ, 16.0), ("DEF-spine.002", WX, 12.0),
+            ("DEF-spine.003", WZ, 14.0), ("DEF-spine.003", WX, 8.0),
+            ("DEF-head", WZ, -26.0), ("DEF-head", WX, -14.0),
+        ], [
+            ("DEF-upper_arm.R", 1, Vector((-0.22, -0.95, -0.22))),
+            ("DEF-forearm.R", 1, Vector((0.46, -0.87, -0.18))),
+            ("DEF-hand.R", 1, Vector((0.68, -0.71, -0.18))),
+            ("DEF-upper_arm.L", 1, Vector((0.62, 0.56, -0.55))),
+            ("DEF-forearm.L", 1, Vector((0.55, 0.72, -0.42))),
+        ]),
+        # Frame 14: Deep Cross-Body Follow-Through Rake (claws swung all the way across left!)
+        (14, [
+            ("DEF-thigh.L", WX, -28.0), ("DEF-thigh.R", WX, -20.0),
+            ("DEF-shin.L", WX, 46.0), ("DEF-shin.R", WX, 32.0),
+            ("DEF-foot.L", WX, -18.0), ("DEF-foot.R", WX, -12.0),
+            ("DEF-spine.001", WZ, 18.0), ("DEF-spine.001", WX, 12.0),
+            ("DEF-spine.002", WZ, 22.0), ("DEF-spine.002", WX, 14.0),
+            ("DEF-spine.003", WZ, 18.0), ("DEF-spine.003", WX, 10.0),
+            ("DEF-head", WZ, -36.0), ("DEF-head", WX, -16.0),
+        ], [
+            ("DEF-upper_arm.R", 1, Vector((0.36, -0.86, -0.36))),
+            ("DEF-forearm.R", 1, Vector((0.76, -0.52, -0.39))),
+            ("DEF-hand.R", 1, Vector((0.84, -0.36, -0.40))),
+            ("DEF-upper_arm.L", 1, Vector((0.66, 0.62, -0.42))),
+            ("DEF-forearm.L", 1, Vector((0.58, 0.74, -0.34))),
+        ]),
+        # Frame 22: Stiff Calcified Recovery back to hunched Idle
+        (22, [], []),
+    ]
+
+    for frame, deltas, aims in swipe_poses:
+        bpy.context.scene.frame_set(frame)
+        for pb in arm.pose.bones:
+            pb.rotation_mode = "QUATERNION"
+            pb.rotation_quaternion = husk_idle_q0[pb.name].copy()
+            pb.location = husk_idle_l0[pb.name].copy()
+        bpy.context.view_layer.update()
+
+        for bname, axis_w, deg in deltas:
+            _apply_world_delta(arm, bname, axis_w, deg)
+        for bname, col_idx, dir_vec in aims:
+            _aim_bone_axis_world(arm, bname, col_idx, dir_vec)
+        bpy.context.view_layer.update()
+
+        cur_fz = min(
+            (arm.matrix_world @ arm.pose.bones["DEF-toe.L"].tail).z,
+            (arm.matrix_world @ arm.pose.bones["DEF-toe.R"].tail).z,
+        )
+        _shift_hips_world(arm, Vector((0.0, 0.0, base_foot_z - cur_fz)))
+        bpy.context.view_layer.update()
+
+        if frame in (8, 11, 14):
+            claw_r = arm.matrix_world @ arm.pose.bones["DEF-hand.R"].tail
+            print(f"HuskSwipe f={frame:2d}: claw_R={tuple(round(c,2) for c in claw_r)}")
+
+        for pb in arm.pose.bones:
+            pb.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+            if pb.name == "DEF-hips":
+                pb.keyframe_insert(data_path="location", frame=frame)
+
+    _replace_nla_track_action(arm, "Attack", new_attack, 22)
+
+    arm.animation_data.action = None
+    for old_name in ("Idle_Old", "Walk_Old", "Attack_Old"):
+        old_a = bpy.data.actions.get(old_name)
+        if old_a is not None:
+            bpy.data.actions.remove(old_a)
+    reset_rig_pose_quat(arm)
+    for tr in arm.animation_data.nla_tracks:
+        tr.mute = False
+    print("Built Calcified Husk stiff seizing Idle/Walk and wide Claw Swipe Attack!")
+
+
 def main():
     args = parse_args()
     reset_scene()
@@ -693,6 +1019,8 @@ def main():
         attach_delver_props(arm, args.weapon_glb, args.weapon_ref)
         apply_weapon_carry_to_run(arm)
         build_overhead_slam_action(arm)
+    else:
+        build_calcified_husk_anims(arm)
 
     export_glb(args.output)
 
