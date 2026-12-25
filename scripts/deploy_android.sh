@@ -9,8 +9,8 @@ echo "==> Exporting Pale Strata Android debug APK..."
 godot --headless --path "${ROOT_DIR}/game" --export-debug "Android" "${APK_PATH}"
 
 echo "==> Installing APK via adb..."
-adb install -r "${APK_PATH}"
+adb install --no-incremental -r "${APK_PATH}"
 
 echo "==> Launching Pale Strata on device..."
-adb shell monkey -p com.palestrata.game -c android.intent.category.LAUNCHER 1
+adb shell am start -n com.palestrata.game/com.godot.game.GodotAppLauncher
 echo "==> Done!"

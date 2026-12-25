@@ -1,0 +1,257 @@
+extends CharacterBody3D
+class_name CalcifiedHusk3D
+## First Stratum I enemy: Calcified Husk with Blender skeletal animations,
+## glowing phosphor-cyan ribcage light, tactical D1 attack wind-up telegraph,
+## knockback, hit flash, and death/respawn loop.
+
+signal killed(enemy: CalcifiedHusk3D)
+
+enum State { IDLE, CHASE, WINDUP, RECOVER, HITSTUN, DEAD }
+
+const MOVE_SPEED: float = 2.75
+const AGGRO_RANGE: float = 10.5
+const ATTACK_RANGE: float = 2.05
+const MAX_HP: float = 105.0
+const GRAVITY: float = 22.0
+
+var target_player: Player3D
+var home_position: Vector3 = Vector3.ZERO
+
+var _hp: float = MAX_HP
+var _state: State = State.IDLE
+var _state_timer: float = 0.0
+var _attack_dealt: bool = false
+var _knockback_vel: Vector3 = Vector3.ZERO
+var _current_anim: String = ""
+
+var _puppet: HDPuppet3D
+var _facing_pivot: Node3D
+var _glow_light: OmniLight3D
+var _telegraph_mesh: MeshInstance3D
+var _hp_bar_bg: MeshInstance3D
+var _hp_bar_fill: MeshInstance3D
+var _iso_right: Vector3 = Vector3(0.7071, 0.0, 0.7071)
+
+
+func _ready() -> void:
+	home_position = global_position
+	collision_layer = 4
+	collision_mask = 1
+
+	var col := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.46
+	cap.height = 1.9
+	col.shape = cap
+	col.position = Vector3(0.0, 0.95, 0.0)
+	add_child(col)
+
+	_puppet = HDPuppet3D.new()
+	_puppet.name = "HuskPuppet"
+	_puppet.build_husk(2.25)
+	add_child(_puppet)
+	_puppet.play("Idle", true)
+
+	_facing_pivot = Node3D.new()
+	add_child(_facing_pivot)
+
+	# Eerie phosphor-cyan mineral glow from the Husk's cracked ribcage
+	_glow_light = OmniLight3D.new()
+	_glow_light.light_color = Color(0.32, 0.90, 1.0)
+	_glow_light.light_energy = 2.2
+	_glow_light.omni_range = 5.4
+	_glow_light.position = Vector3(0.0, 1.35, 0.35)
+	add_child(_glow_light)
+
+	# Ground attack telegraph disc (visible during WINDUP so player can dodge or brace!)
+	_telegraph_mesh = MeshInstance3D.new()
+	var t_cyl := CylinderMesh.new()
+	t_cyl.top_radius = 1.7
+	t_cyl.bottom_radius = 1.7
+	t_cyl.height = 0.05
+	_telegraph_mesh.mesh = t_cyl
+	var t_mat := StandardMaterial3D.new()
+	t_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	t_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	t_mat.albedo_color = Color(0.95, 0.28, 0.34, 0.44)
+	t_mat.emission_enabled = true
+	t_mat.emission = Color(1.0, 0.32, 0.36)
+	t_mat.emission_energy_multiplier = 2.2
+	_telegraph_mesh.material_override = t_mat
+	_telegraph_mesh.position = Vector3(0.0, 0.07, 1.05)
+	_telegraph_mesh.visible = false
+	_facing_pivot.add_child(_telegraph_mesh)
+
+	# Clean billboarded 3D HP bar above head
+	var bar_root := Node3D.new()
+	bar_root.position = Vector3(0.0, 2.45, 0.0)
+	add_child(bar_root)
+
+	_hp_bar_bg = MeshInstance3D.new()
+	var bg_quad := QuadMesh.new()
+	bg_quad.size = Vector2(1.15, 0.14)
+	_hp_bar_bg.mesh = bg_quad
+	var bg_mat := StandardMaterial3D.new()
+	bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bg_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	bg_mat.albedo_color = Color(0.08, 0.09, 0.11, 0.85)
+	bg_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_hp_bar_bg.material_override = bg_mat
+	bar_root.add_child(_hp_bar_bg)
+
+	_hp_bar_fill = MeshInstance3D.new()
+	var fill_quad := QuadMesh.new()
+	fill_quad.size = Vector2(1.08, 0.09)
+	_hp_bar_fill.mesh = fill_quad
+	var fill_mat := StandardMaterial3D.new()
+	fill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fill_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	fill_mat.albedo_color = Color(0.32, 0.90, 0.96, 0.95)
+	fill_mat.no_depth_test = true
+	_hp_bar_fill.material_override = fill_mat
+	_hp_bar_fill.position = Vector3(0.0, 0.0, 0.01)
+	bar_root.add_child(_hp_bar_fill)
+	_update_hp_bar()
+
+
+func is_alive() -> bool:
+	return _state != State.DEAD
+
+
+func _physics_process(delta: float) -> void:
+	if _state == State.DEAD:
+		return
+
+	_knockback_vel = _knockback_vel.move_toward(Vector3.ZERO, 16.0 * delta)
+	var move_vec := Vector3.ZERO
+
+	if target_player != null and is_instance_valid(target_player):
+		var to_player := target_player.global_position - global_position
+		to_player.y = 0.0
+		var dist := to_player.length()
+		var dir := to_player / dist if dist > 0.05 else Vector3.FORWARD
+
+		match _state:
+			State.IDLE:
+				_play_anim("Idle")
+				if dist <= AGGRO_RANGE:
+					_state = State.CHASE
+			State.CHASE:
+				if dist <= ATTACK_RANGE:
+					_state = State.WINDUP
+					_state_timer = 0.68
+					_attack_dealt = false
+					_telegraph_mesh.visible = true
+					_face_dir(dir, 1.0)
+					_play_anim("Attack", true)
+				elif dist > AGGRO_RANGE * 1.65:
+					_state = State.IDLE
+				else:
+					move_vec = dir * MOVE_SPEED
+					_face_dir(dir, minf(1.0, delta * 9.0))
+					_play_anim("Walk")
+			State.WINDUP:
+				_state_timer -= delta
+				# Strike lands cleanly at the apex of the Attack claw swing
+				if not _attack_dealt and _state_timer <= 0.24:
+					_attack_dealt = true
+					_telegraph_mesh.visible = false
+					if dist <= ATTACK_RANGE + 0.65:
+						target_player.take_damage(18.0)
+				if _state_timer <= 0.0:
+					_telegraph_mesh.visible = false
+					_state = State.RECOVER
+					_state_timer = 0.55
+					_play_anim("Idle")
+			State.RECOVER:
+				_state_timer -= delta
+				if _state_timer <= 0.0:
+					_state = State.CHASE
+			State.HITSTUN:
+				_state_timer -= delta
+				if _state_timer <= 0.0:
+					_state = State.CHASE
+
+	velocity.x = move_vec.x + _knockback_vel.x
+	velocity.z = move_vec.z + _knockback_vel.z
+	if not is_on_floor():
+		velocity.y -= GRAVITY * delta
+	else:
+		velocity.y = 0.0
+	move_and_slide()
+
+	if global_position.y < -4.0:
+		global_position = home_position
+		velocity = Vector3.ZERO
+
+
+func take_damage(amount: float, knockback: Vector3, _accent: Color) -> void:
+	if _state == State.DEAD:
+		return
+	_hp = maxf(0.0, _hp - amount)
+	_knockback_vel = Vector3(knockback.x, 0.0, knockback.z)
+	_puppet.trigger_hit_flash(Color(1.0, 0.78, 0.38))
+	_update_hp_bar()
+
+	if _hp <= 0.0:
+		_die()
+	else:
+		_telegraph_mesh.visible = false
+		_state = State.HITSTUN
+		_state_timer = 0.26
+		_play_anim("Hit", true)
+
+
+func _die() -> void:
+	_state = State.DEAD
+	_telegraph_mesh.visible = false
+	_hp_bar_bg.visible = false
+	_hp_bar_fill.visible = false
+	_glow_light.light_energy = 0.25
+	collision_layer = 0
+	_play_anim("Death", true)
+	killed.emit(self)
+
+	# Recharge 1 flask pip on kill (clean M1 sustain loop)
+	if GameState.health_flask_charges < GameState.health_flask_max:
+		GameState.health_flask_charges += 1
+		GameState.flasks_changed.emit()
+
+	# Respawn fresh Husk after 6.5s so Kyle can keep testing combat
+	get_tree().create_timer(6.5).timeout.connect(_respawn)
+
+
+func _respawn() -> void:
+	global_position = home_position
+	_hp = MAX_HP
+	_state = State.IDLE
+	_knockback_vel = Vector3.ZERO
+	_glow_light.light_energy = 1.65
+	collision_layer = 4
+	_hp_bar_bg.visible = true
+	_hp_bar_fill.visible = true
+	_update_hp_bar()
+	_play_anim("Idle", true)
+
+
+func _update_hp_bar() -> void:
+	var ratio := clampf(_hp / MAX_HP, 0.0, 1.0)
+	_hp_bar_fill.scale.x = maxf(0.01, ratio)
+	var show_bar := _hp < MAX_HP and _hp > 0.0
+	_hp_bar_bg.visible = show_bar
+	_hp_bar_fill.visible = show_bar
+
+
+func _face_dir(dir: Vector3, weight: float) -> void:
+	var yaw := atan2(dir.x, dir.z)
+	_facing_pivot.rotation.y = lerp_angle(_facing_pivot.rotation.y, yaw, weight)
+	_puppet.set_screen_facing_x(dir.dot(_iso_right))
+
+
+func _play_anim(anim_name: String, force: bool = false) -> void:
+	if _puppet == null:
+		return
+	if not force and _current_anim == anim_name:
+		return
+	_current_anim = anim_name
+	_puppet.play(anim_name, force)

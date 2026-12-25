@@ -26,8 +26,8 @@ Read `DESIGN.md` for full game design pillars and `PLAN.md` for the current mile
 
 - **Godot:** `4.7.2.stable` (`/usr/bin/godot`), export templates installed at `~/.local/share/godot/export_templates/4.7.2.stable/`.
 - **Android SDK:** `ANDROID_HOME=/home/kyle/Android/Sdk`, OpenJDK 21 at `/usr/lib/jvm/java-21-openjdk`, debug keystore at `~/.local/share/godot/keystores/debug.keystore`.
-- **Rendering:** Mobile (Vulkan) renderer, nearest-neighbor filtering (`default_texture_filter=0`), `import_etc2_astc=true` (required for Android export). Every world sprite should use a `CanvasTexture` pairing diffuse + tangent-space normal map (`*_n.png`) so `PointLight2D` dynamic torchlight & shadows work cleanly.
-- **Art Pipeline:** All art is agent-generated (Python procedural/pixel scripts in `tools/art_gen/`, AI image generation for icons/portraits/concepts, and headless Blender Python sprite/normal-map baking in `tools/blender_baker/` for 8-direction animations).
+- **Rendering:** **True real-time 3D isometric** (`Node3D` + low-FOV isometric `Camera3D`, Forward Mobile Vulkan), `import_etc2_astc=true` (required for Android export). Visual target locked in `docs/concept/pale_strata_visual_target.jpg`.
+- **Art Pipeline:** All art is agent-generated: AI-generated seamless HD painterly PBR textures + Python normal/roughness map synthesis (`tools/art_gen/`), and headless **Blender 5.3.1** Python scripts (`tools/blender_3d/`) that model, rig, keyframe-animate, and export `.glb` assets straight into `game/assets/models/`.
 
 ---
 

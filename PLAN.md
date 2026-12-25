@@ -10,7 +10,7 @@
 
 - **Engine:** Godot `4.7.2` + GDScript (strictly typed where practical)
 - **Target:** Android (`arm64-v8a`, landscape two-thumb touch controls) + Linux desktop dev fallback (`WASD`, `Space`, `1`–`4`, `Q`/`E`, mouse-to-touch emulation)
-- **Rendering:** Isometric 2:1 pixel art (`64x32` floor diamond grid, nearest-neighbor filtering) with real-time 2D dynamic lighting (`CanvasModulate`, `PointLight2D`, `LightOccluder2D`, and `CanvasTexture` pairing diffuse + tangent-space normal maps).
+- **Rendering:** **True real-time 3D isometric** (`Node3D` + low-FOV isometric `Camera3D`, Godot 4 Forward Mobile Vulkan), full PBR materials (AI-generated albedo + synthesized normal/roughness + emission), real-time `OmniLight3D` lantern shadows, chasm fog, ACES Filmic tonemapping, and Glow/Bloom—anchored to `docs/concept/pale_strata_visual_target.jpg`.
 - **Offline-First Data Boundary (`game/data/`):** All game content—classes, skills, perks, items, enchantments, tablets, strata definitions, and lore—lives in clean JSON schemas so a future local LLM layer (`rho`, running on `strata`) can plug in via offline generation or optional LAN/API hooks without changing core simulation code.
 
 ### Repository Layout
@@ -42,11 +42,11 @@ pale-strata/
 
 ---
 
-## 2. Agent-Generated Art Pipeline
+## 2. Agent-Generated 3D Art Pipeline
 
-All art is generated programmatically / by AI agents using a hybrid approach:
-1. **Procedural Python & AI Image Generation:** Concept/palette sheets, inventory/item icons, skill & tablet glyphs, strata tonics, UI frames, NPC/boss portraits, and tile textures.
-2. **Scripted Headless Blender Baker (`tools/blender_baker/`, M1+):** Python scripts construct/rig/animate 3D models and modular isometric tiles with an orthographic 2:1 dimetric camera (`X=60°`, `Z=45°`) across **8 directions** and animation frames, rendering frame-consistent **Diffuse + Tangent-Space Normal Map + optional Emission Mask** sprite sheets for Godot's `CanvasTexture`.
+All art is generated programmatically / by AI agents using a hybrid 3D workflow:
+1. **AI Image Generation + PBR Synthesis (`tools/art_gen/`):** Visual target sheets (`docs/concept/pale_strata_visual_target.jpg`), seamless high-res painterly albedo textures converted into matching Normal + Roughness maps, plus UI/item/skill/tablet icons and portraits.
+2. **Headless Blender 5.3+ Asset & Animation Scripts (`tools/blender_3d/`):** Python scripts model, bevel, UV-map, rig, and keyframe-animate 3D characters (`delver.glb`, `calcified_husk.glb`, etc.) and modular Stratum architectural kits (`stratum1_kit.glb`), exporting glTF 2.0 `.glb` files straight into `game/assets/models/`.
 
 ---
 
@@ -65,7 +65,8 @@ All art is generated programmatically / by AI agents using a hybrid approach:
 - [ ] **Combat Foundation (`game/src/combat/`):** Health/damage component, knockback, hitstop frames, damage numbers, death dissolve/corpse state, and melee/cone/line/ground-point hit detection.
 - [ ] **First Strata Enemy (e.g., *Chalk Stalker* or *Calcified Husk*):** Idle/patrol, aggro within light/sight range, wind-up telegraph (crucial for D1 tactical feel!), attack hitbox, stagger/hit-flash, and pack spacing/pathfinding (`AStarGrid2D` or steering).
 - [ ] **Player Combat Polish:** Take damage, brief invulnerability flash, death/respawn test loop, flask recharge on enemy kills, and real mechanical scaling when **use-based Skill XP** ranks up a skill (damage, radius, or rank-threshold bonus).
-- [ ] **Art Pipeline Upgrade:** Generate/bake proper 8-direction walk/idle/attack sprites + normal maps for the **Delver** and first enemy, plus richer Chalk Foundations wall/doorway/rubble variants (via Blender headless script if installed, or upgraded procedural/AI sprite pipeline).
+- [ ] **Art Pipeline Upgrade (3D `.glb` + PBR):** Generate HD seamless PBR stone/armor/bone textures, build headless Blender 5.3 rigged & animated `.glb` models for **The Delver** (`Idle`, `Run`, `AttackCleave`, `CastSlam`, `Hit`, `Death`), **Calcified Husk** (`Idle`, `Walk`, `Attack`, `Hit`, `Death`), and the **Stratum I** 3D ruin kit (arches, pillars, flagstones, chasm bridge, glowing quartz clusters).
+- [ ] **Real-Time 3D Isometric World (`Node3D`):** Upgrade `main.tscn` to true 3D isometric (`Camera3D`, `WorldEnvironment` glow/fog, real 3D lantern shadows, drifting dust particles) keeping our multi-touch `MobileHUD`.
 - [ ] **Mobile Feel Pass:** Tune camera zoom, touch hit areas, safe-area padding for notch/rounded corners, and joystick/button spacing based on phone testing.
 
 ### M2: Core RPG Loop — Leveling, Tablets, Loot & Enchanting

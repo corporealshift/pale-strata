@@ -3,7 +3,7 @@ class_name MobileHUD
 ## Landscape two-thumb Android HUD: safe-area aware layout, left virtual stick,
 ## right primary attack + 4 active skills, refillable flasks, and live diagnostics.
 
-var player: PlayerController
+var player: Node
 
 var _root: Control
 var _joystick: ThumbJoystick
@@ -20,9 +20,9 @@ var _en_flask_btn: Button
 var _toast_timer: float = 0.0
 
 
-func setup(p_player: PlayerController) -> void:
+func setup(p_player: Node) -> void:
 	player = p_player
-	player.skill_cast_feedback.connect(_show_toast)
+	player.connect("skill_cast_feedback", _show_toast)
 	_build_ui()
 	_sync_stats()
 	_sync_flasks()
@@ -210,7 +210,7 @@ func _make_flask_button(text_label: String, tint: Color) -> Button:
 
 
 func _process(delta: float) -> void:
-	_fps_label.text = "%d FPS · %s\nM0 Smoke Test" % [
+	_fps_label.text = "%d FPS · %s\nM1 3D Isometric" % [
 		Engine.get_frames_per_second(),
 		RenderingServer.get_current_rendering_method().to_upper(),
 	]

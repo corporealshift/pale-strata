@@ -18,7 +18,8 @@
   - Snappy skill execution, responsive kiting, hitstop/telegraphs, and satisfying impact.
   - Tighter, deadlier packs than late-game modern ARPGs: corridors, doorways, light radius, and tactical retreats matter (*Diablo 1* tension).
 - **Visual Direction:**
-  - Crisp **isometric 2:1 pixel art** enhanced with **real-time 2D dynamic lighting** (`PointLight2D`, `LightOccluder2D`, tangent-space normal maps, and selective emission masks for glowing minerals, lanterns, and runes).
+  - **True real-time 3D isometric** (`Node3D` + low-FOV isometric `Camera3D` in Godot 4 Forward Mobile Vulkan), matching the dark painterly *Diablo II: Resurrected* × *Hades* aesthetic locked in `docs/concept/pale_strata_visual_target.jpg`.
+  - Rich AI-painted PBR textures (albedo + normal + roughness + emission), real-time 3D shadows cast by the Delver's warm amber lantern, glowing phosphor-cyan mineral bloom (`WorldEnvironment`), misty chasms, and smooth 360° skeletal animations.
 
 ---
 
@@ -79,9 +80,9 @@ Character level-ups award manual **Stat Points** + **1 Class/Level Perk**:
 ### Data-Driven Boundary (Future `rho` Integration)
 The game runs **100% offline-first** on Android. All content schemas—classes, skills, perks, items, enchantments, tablets, strata room tags, and NPC rumors—live as clean JSON data under `game/data/`. Later, `rho` (running on `strata`) can plug into these exact schemas either as an offline build-time content generator or an optional LAN/API narrative service without changing core gameplay code.
 
-### Agent-Generated Hybrid Art Pipeline
-1. **Procedural/Python & AI Image Generation:** Concept/palette sheets, inventory/skill/tablet icons, UI frames, NPC/boss portraits, and seamless textures—quantized and palette-matched via Python scripts.
-2. **Scripted Blender Baker (`tools/blender_baker/`):** Headless Blender Python scripts construct/rig/animate characters, enemies, and modular isometric tiles with an orthographic 2:1 dimetric camera (`X=60°`, `Z=45°`) across 8 directions, rendering crisp **Diffuse + Tangent-Space Normal Map + Emission Mask** sprite sheets for Godot's `CanvasTexture`.
+### Agent-Generated Hybrid 3D Art Pipeline
+1. **AI Image Generation + Python PBR Map Synthesis:** Concept/visual target sheets (`docs/concept/`), seamless high-res painterly PBR textures (albedo → synthesized normal/roughness/AO maps), inventory/skill/tablet icons, UI frames, and NPC/boss portraits.
+2. **Headless Blender 3D Pipeline (`tools/blender_3d/`):** Scripted Blender (`5.3+`) Python generators construct, UV-map, rig, and keyframe-animate 3D characters (`Delver`, `Resonant`, `Surveyor`, strata monsters) and modular architectural kits (arches, pillars, bridges, chasms, crystal clusters), exporting directly to **glTF 2.0 `.glb`** for Godot 4's real-time 3D PBR renderer.
 
 ---
 
