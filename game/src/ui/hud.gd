@@ -132,13 +132,13 @@ func _build_ui() -> void:
 
 	# Top-center transient Skill XP / cast feedback toast
 	_toast_label = Label.new()
-	_toast_label.anchor_left = 0.25
-	_toast_label.anchor_right = 0.75
+	_toast_label.anchor_left = 0.34
+	_toast_label.anchor_right = 0.78
 	_toast_label.offset_top = 20.0
 	_toast_label.offset_bottom = 48.0
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_label.add_theme_font_size_override("font_size", 15)
-	_toast_label.text = "Move: Left Stick / WASD  ·  Tap or Drag Skills (Space / 1-4)"
+	_toast_label.add_theme_font_size_override("font_size", 14)
+	_toast_label.text = "Left Stick / WASD to Move  ·  Tap or Drag Skills"
 	_toast_label.add_theme_color_override("font_color", Color(0.84, 0.82, 0.76, 0.85))
 	_root.add_child(_toast_label)
 

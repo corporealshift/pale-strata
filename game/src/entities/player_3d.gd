@@ -79,13 +79,13 @@ func _ready() -> void:
 	# Warm flickering amber hip lantern casting real-time 3D shadows across stone!
 	_lantern = OmniLight3D.new()
 	_lantern.light_color = Color(1.0, 0.66, 0.28)
-	_lantern.light_energy = 5.2
+	_lantern.light_energy = 3.4
 	_lantern.omni_range = 14.5
-	_lantern.omni_attenuation = 1.32
+	_lantern.omni_attenuation = 1.25
 	_lantern.shadow_enabled = true
-	_lantern.shadow_bias = 0.05
+	_lantern.shadow_bias = 0.06
 	_lantern.shadow_normal_bias = 1.2
-	_lantern.position = Vector3(-0.42, 1.28, 0.15)
+	_lantern.position = Vector3(-0.65, 1.48, 0.35)
 	_model_root.add_child(_lantern)
 
 	# 3D ground aim preview mesh
@@ -134,8 +134,8 @@ func set_enemies(list: Array[Node3D]) -> void:
 
 func _physics_process(delta: float) -> void:
 	_flicker_time += delta
-	var flicker := sin(_flicker_time * 7.5) * 0.24 + sin(_flicker_time * 17.3) * 0.14
-	_lantern.light_energy = 4.2 + flicker
+	var flicker := sin(_flicker_time * 7.5) * 0.20 + sin(_flicker_time * 17.3) * 0.12
+	_lantern.light_energy = 3.4 + flicker
 	_lantern.omni_range = 13.5 + flicker * 0.35
 
 	if _invuln_timer > 0.0:

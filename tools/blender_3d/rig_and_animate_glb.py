@@ -160,6 +160,7 @@ def decimate_for_mobile(obj: bpy.types.Object, target_tris: int) -> None:
         bmesh.ops.delete(bm2, geom=loose, context="VERTS")
     bm2.to_mesh(obj.data)
     bm2.free()
+    obj.data.validate(clean_customdata=False)
     for poly in obj.data.polygons:
         poly.use_smooth = True
 

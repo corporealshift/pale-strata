@@ -10,6 +10,7 @@ var _camera_pivot: Node3D
 var _crystal_lights: Array[OmniLight3D] = []
 var _time: float = 0.0
 var _shake_amount: float = 0.0
+var _inspect_mode: bool = false
 var _hud: MobileHUD
 var _fx: CombatFX
 var _dry_kills: int = 0
@@ -100,6 +101,39 @@ func _ready() -> void:
 	for skill_id: String in STARTER_TABLETS:
 		_spawn_tablet(skill_id, STARTER_TABLETS[skill_id])
 
+	_check_visual_inspect_arg()
+
+
+func _check_visual_inspect_arg() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--visual-inspect="):
+			var out_dir := arg.substr("--visual-inspect=".length())
+			_run_visual_inspect(out_dir)
+			return
+
+
+func _run_visual_inspect(out_dir: String) -> void:
+	_inspect_mode = true
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	var shots: Array[Dictionary] = [
+		{"name": "01_start_overview.png", "pivot": _player.position, "cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 0.9, 0.0), "hud": true},
+		{"name": "02_delver_closeup.png", "pivot": _player.position, "cam": Vector3(3.0, 2.3, 3.4), "look": Vector3(0.0, 1.0, 0.0), "hud": false},
+		{"name": "03_bridge_and_husk.png", "pivot": Vector3(0.8, 0.0, 0.0), "cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 0.9, 0.0), "hud": true},
+		{"name": "04_husk_closeup.png", "pivot": Vector3(4.2, 0.08, 0.0), "cam": Vector3(-3.0, 2.3, 3.2), "look": Vector3(0.0, 1.1, 0.0), "hud": false},
+	]
+	for s in shots:
+		_hud.visible = bool(s["hud"])
+		_camera_pivot.position = s["pivot"]
+		_camera.position = s["cam"]
+		_camera.look_at(_camera_pivot.position + s["look"], Vector3.UP)
+		for _f in range(6):
+			await get_tree().process_frame
+		var img := get_viewport().get_texture().get_image()
+		var path := out_dir.path_join(String(s["name"]))
+		img.save_png(path)
+		print("VISUAL_INSPECT_SAVED: ", path)
+	get_tree().quit()
+
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	# Desktop shortcut for tap-to-pickup
@@ -179,7 +213,7 @@ func _process(delta: float) -> void:
 		var l := _crystal_lights[i]
 		l.light_energy = 1.9 + sin(_time * 2.4 + float(i) * 1.5) * 0.25
 
-	if is_instance_valid(_player) and is_instance_valid(_camera_pivot):
+	if not _inspect_mode and is_instance_valid(_player) and is_instance_valid(_camera_pivot):
 		var desired := _player.global_position
 		_camera_pivot.position = _camera_pivot.position.lerp(desired, minf(1.0, delta * 7.5))
 		if _shake_amount > 0.005:
@@ -287,14 +321,14 @@ func _build_arena() -> void:
 	# 4. Distant dark chasm floor far below (catches blue-slate fog & abyssal depth)
 	_add_stone_slab(Vector3(0.0, -8.5, 0.0), Vector3(56.0, 1.0, 48.0), _pillar_mat, 0.0, false)
 
-	# 5. Ruined perimeter walls framing West & East halls
+	# 5. Ruined perimeter walls framing West & East halls (low ruined curbs on camera-facing South side so sightline stays open!)
 	_add_stone_slab(Vector3(-14.2, 1.9, 0.0), Vector3(0.9, 4.4, 11.8), _pillar_mat)
 	_add_stone_slab(Vector3(-8.75, 1.9, -5.8), Vector3(11.4, 4.4, 0.9), _pillar_mat)
-	_add_stone_slab(Vector3(-8.75, 1.9, 5.8), Vector3(11.4, 4.4, 0.9), _pillar_mat)
+	_add_stone_slab(Vector3(-8.75, 0.34, 5.8), Vector3(11.4, 0.68, 0.9), _pillar_mat)
 
 	_add_stone_slab(Vector3(14.2, 1.9, 0.0), Vector3(0.9, 4.4, 11.8), _pillar_mat)
 	_add_stone_slab(Vector3(8.75, 1.9, -5.8), Vector3(11.4, 4.4, 0.9), _pillar_mat)
-	_add_stone_slab(Vector3(8.75, 1.9, 5.8), Vector3(11.4, 4.4, 0.9), _pillar_mat)
+	_add_stone_slab(Vector3(8.75, 0.34, 5.8), Vector3(11.4, 0.68, 0.9), _pillar_mat)
 
 	# Exact safety rails along the 4 open chasm flank edges (bridge mouth Z in [-1.75, +1.75] stays 100% open!)
 	_add_invisible_blocker(Vector3(-3.35, 1.0, -3.95), Vector3(0.45, 2.2, 3.8))
