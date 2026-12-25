@@ -244,6 +244,9 @@ def compute_ref_foreground_bbox_and_maps(ref_path: str, is_husk: bool, is_metal:
 
     # Crop cleanly to exact foreground bounding box (with 2px margin) and resize to 1024x1024
     crop = filled[y0 : y1 + 1, x0 : x1 + 1]
+    if is_husk:
+        # Deepen crevice contrast so dark eye sockets, rib hollows, and limestone cracks look grim and menacing!
+        crop = np.clip(np.power(np.clip(crop, 0.0, 1.0), 1.24) * 0.88, 0.0, 1.0)
     ch, cw, _ = crop.shape
     crop_rgba = np.ones((ch, cw, 4), dtype=np.float32)
     crop_rgba[:, :, :3] = crop

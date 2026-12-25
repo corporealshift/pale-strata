@@ -10,10 +10,11 @@ enum State { IDLE, CHASE, WINDUP, RECOVER, HITSTUN, DEAD }
 
 const MOVE_SPEED: float = 2.75
 const AGGRO_RANGE: float = 10.5
-const ATTACK_RANGE: float = 2.05
+const ATTACK_RANGE: float = 2.40
 const MAX_HP: float = 105.0
 const GRAVITY: float = 22.0
 const XP_REWARD: int = 35
+const HUSK_SCALE: float = 1.32
 
 var target_player: Player3D
 var home_position: Vector3 = Vector3.ZERO
@@ -28,6 +29,7 @@ var _current_anim: String = ""
 var _model_root: Node3D
 var _anim_player: AnimationPlayer
 var _glow_light: OmniLight3D
+var _haze_particles: GPUParticles3D
 var _telegraph_mesh: MeshInstance3D
 var _hp_bar_bg: MeshInstance3D
 var _hp_bar_fill: MeshInstance3D
@@ -42,13 +44,14 @@ func _ready() -> void:
 
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
-	cap.radius = 0.46
-	cap.height = 1.9
+	cap.radius = 0.56
+	cap.height = 2.40
 	col.shape = cap
-	col.position = Vector3(0.0, 0.95, 0.0)
+	col.position = Vector3(0.0, 1.20, 0.0)
 	add_child(col)
 
 	_model_root = Node3D.new()
+	_model_root.scale = Vector3(HUSK_SCALE, HUSK_SCALE, HUSK_SCALE)
 	add_child(_model_root)
 
 	var scene: PackedScene = load("res://assets/models/calcified_husk.glb")
@@ -65,19 +68,23 @@ func _ready() -> void:
 					_anim_player.get_animation(loop_name).loop_mode = Animation.LOOP_LINEAR
 			_play_anim("Idle")
 
-	# Eerie phosphor-cyan mineral glow from the Husk's cracked ribcage
+	# Eerie phosphor-cyan mineral glow from the Husk's cracked ribcage (kept rich so dark skull sockets pop!)
 	_glow_light = OmniLight3D.new()
-	_glow_light.light_color = Color(0.32, 0.90, 1.0)
-	_glow_light.light_energy = 2.2
-	_glow_light.omni_range = 5.4
-	_glow_light.position = Vector3(0.0, 1.38, 0.25)
+	_glow_light.light_color = Color(0.20, 0.86, 1.0)
+	_glow_light.light_energy = 1.35
+	_glow_light.omni_range = 5.8
+	_glow_light.position = Vector3(0.0, 1.32, 0.30)
 	_model_root.add_child(_glow_light)
+
+	# Billowing phosphor-cyan crystal haze drifting off shoulders, ribcage, and crystal forearms
+	_haze_particles = CrystalHaze.create_husk_haze()
+	_model_root.add_child(_haze_particles)
 
 	# Ground attack telegraph disc (visible during WINDUP so player can dodge or brace!)
 	_telegraph_mesh = MeshInstance3D.new()
 	var t_cyl := CylinderMesh.new()
-	t_cyl.top_radius = 1.7
-	t_cyl.bottom_radius = 1.7
+	t_cyl.top_radius = 1.65
+	t_cyl.bottom_radius = 1.65
 	t_cyl.height = 0.05
 	_telegraph_mesh.mesh = t_cyl
 	var t_mat := StandardMaterial3D.new()
@@ -88,13 +95,13 @@ func _ready() -> void:
 	t_mat.emission = Color(1.0, 0.32, 0.36)
 	t_mat.emission_energy_multiplier = 2.2
 	_telegraph_mesh.material_override = t_mat
-	_telegraph_mesh.position = Vector3(0.0, 0.07, 1.05)
+	_telegraph_mesh.position = Vector3(0.0, 0.06, 1.15)
 	_telegraph_mesh.visible = false
 	_model_root.add_child(_telegraph_mesh)
 
-	# Clean billboarded 3D HP bar above head
+	# Clean billboarded 3D HP bar above towering Husk head
 	var bar_root := Node3D.new()
-	bar_root.position = Vector3(0.0, 2.45, 0.0)
+	bar_root.position = Vector3(0.0, 3.05, 0.0)
 	add_child(bar_root)
 
 	_hp_bar_bg = MeshInstance3D.new()
@@ -229,7 +236,9 @@ func _die() -> void:
 	_telegraph_mesh.visible = false
 	_hp_bar_bg.visible = false
 	_hp_bar_fill.visible = false
-	_glow_light.light_energy = 0.25
+	_glow_light.light_energy = 0.20
+	if _haze_particles != null:
+		_haze_particles.emitting = false
 	collision_layer = 0
 	_play_anim("Death", true)
 	killed.emit(self)
@@ -249,7 +258,9 @@ func _respawn() -> void:
 	_hp = MAX_HP
 	_state = State.IDLE
 	_knockback_vel = Vector3.ZERO
-	_glow_light.light_energy = 1.65
+	_glow_light.light_energy = 1.35
+	if _haze_particles != null:
+		_haze_particles.emitting = true
 	collision_layer = 4
 	_hp_bar_bg.visible = true
 	_hp_bar_fill.visible = true

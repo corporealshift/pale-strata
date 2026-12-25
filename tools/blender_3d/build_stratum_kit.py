@@ -127,11 +127,11 @@ def build_kit() -> None:
     mat_crystal = load_pbr_material(
         "PhosphorQuartz",
         tex_dir,
-        base_color=(0.56, 0.94, 1.0, 1.0),
-        metallic=0.10,
-        roughness=0.14,
-        emission_color=(0.34, 0.92, 1.0, 1.0),
-        emission_strength=4.6,
+        base_color=(0.45, 0.90, 1.0, 1.0),
+        metallic=0.12,
+        roughness=0.16,
+        emission_color=(0.24, 0.86, 1.0, 1.0),
+        emission_strength=2.3,
     )
     mat_brazier_iron = load_pbr_material(
         "BrazierIron",

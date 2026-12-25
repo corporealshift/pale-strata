@@ -120,10 +120,10 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 	_inspect_mode = true
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var shots: Array[Dictionary] = [
-		{"name": "01_husk_stiff_idle.png", "pivot": Vector3(6.0, 0.08, 0.0), "cam": Vector3(2.0, 2.0, 3.8), "look": Vector3(0.0, 1.0, 0.0), "hud": false, "husk_anim": "Idle", "seek": 0.4},
-		{"name": "02_husk_stiff_walk.png", "pivot": Vector3(6.0, 0.08, 0.0), "cam": Vector3(2.0, 2.0, 3.8), "look": Vector3(0.0, 1.0, 0.0), "hud": false, "husk_anim": "Walk", "seek": 0.42},
-		{"name": "03_husk_swipe_windup.png", "pivot": Vector3(6.0, 0.08, 0.0), "cam": Vector3(2.0, 2.0, 3.8), "look": Vector3(0.0, 1.0, 0.0), "hud": false, "husk_anim": "Attack", "seek": 0.292},
-		{"name": "04_husk_swipe_rake.png", "pivot": Vector3(6.0, 0.08, 0.0), "cam": Vector3(2.0, 2.0, 3.8), "look": Vector3(0.0, 1.0, 0.0), "hud": false, "husk_anim": "Attack", "seek": 0.417},
+		{"name": "01_husk_menacing_closeup.png", "pivot": Vector3(6.0, 0.08, 0.0), "cam": Vector3(2.4, 2.3, 4.3), "look": Vector3(0.0, 1.35, 0.0), "hud": false, "husk_anim": "Idle", "seek": 0.4},
+		{"name": "02_scale_comparison.png", "pivot": Vector3(4.5, 0.0, 0.0), "cam": Vector3(2.6, 2.8, 5.2), "look": Vector3(0.0, 1.15, 0.0), "hud": false, "anim": "Idle", "seek": 0.4, "husk_anim": "Idle", "move_player": Vector3(2.8, 0.0, 0.0)},
+		{"name": "03_husk_swipe_rake.png", "pivot": Vector3(6.0, 0.08, 0.0), "cam": Vector3(2.4, 2.3, 4.3), "look": Vector3(0.0, 1.35, 0.0), "hud": false, "husk_anim": "Attack", "seek": 0.417},
+		{"name": "04_overview_bridge.png", "pivot": Vector3(0.5, 0.0, 0.0), "cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 0.9, 0.0), "hud": true, "anim": "Idle", "seek": 0.4, "move_player": Vector3(0.0, 0.0, 0.0)},
 	]
 	for idx in range(shots.size()):
 		if only_shot >= 0 and idx != only_shot:
@@ -484,13 +484,16 @@ func _place_kit_prop(node_name: String, pos: Vector3, rot_y_deg: float, add_coll
 func _place_crystal_cluster(pos: Vector3) -> void:
 	_place_kit_prop("QuartzCluster", pos, randf() * 360.0, true, 0.45)
 	var light := OmniLight3D.new()
-	light.light_color = Color(0.35, 0.90, 1.0)
-	light.light_energy = 1.9
+	light.light_color = Color(0.26, 0.88, 1.0)
+	light.light_energy = 1.75
 	light.omni_range = 6.2
 	light.omni_attenuation = 1.5
 	light.position = pos + Vector3(0.0, 0.85, 0.0)
 	add_child(light)
 	_crystal_lights.append(light)
+	var haze := CrystalHaze.create_cluster_haze()
+	haze.position = pos + Vector3(0.0, 0.62, 0.0)
+	add_child(haze)
 
 
 func _spawn_dust_particles() -> void:

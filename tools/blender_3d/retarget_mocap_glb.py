@@ -50,6 +50,9 @@ from common import (
     reset_scene,
     export_glb,
     make_lofted_profile,
+    make_rock_shard,
+    make_tapered_limb,
+    make_sphere,
     load_pbr_material,
     bind_mesh_to_bone,
 )
@@ -711,34 +714,144 @@ def _replace_nla_track_action(arm: bpy.types.Object, track_name: str, new_act: b
 
 def _apply_husk_calcified_posture(arm: bpy.types.Object, strain: float = 0.0) -> None:
     """
-    Layers a rigid, crooked mineral-encrusted upper-body posture & stiff raised claws
-    onto the Husk. Head & neck remain strictly locked in a steady uncanny tilt (never
-    snapping or jittering frame-to-frame); `strain` (smooth 0..1) adds subtle torso
-    pulling tension during joint-seize stalls.
+    Layers a hulking, menacing mineral-brute posture & wide predatory claws onto the Husk.
+    Head & neck stay locked in an aggressive forward-glaring tilt (never glitching);
+    `strain` (smooth 0..1) adds subtle torso tension during joint-seize stalls.
     """
     WX = Vector((1.0, 0.0, 0.0))
     WY = Vector((0.0, 1.0, 0.0))
     WZ = Vector((0.0, 0.0, 1.0))
 
-    # Hunched stiff spine (smooth subtle tension lean when a joint seizes)
-    _apply_world_delta(arm, "DEF-spine.001", WX, 9.0)
+    # Deeper hulking predator hunch & broad crooked back (like pale_strata_visual_target.jpg!)
+    _apply_world_delta(arm, "DEF-spine.001", WX, 12.0)
     _apply_world_delta(arm, "DEF-spine.001", WY, 4.0)
-    _apply_world_delta(arm, "DEF-spine.002", WX, 13.0 + strain * 3.5)
-    _apply_world_delta(arm, "DEF-spine.002", WY, -6.0)
-    _apply_world_delta(arm, "DEF-spine.003", WX, 10.0 + strain * 3.0)
+    _apply_world_delta(arm, "DEF-spine.002", WX, 16.0 + strain * 3.5)
+    _apply_world_delta(arm, "DEF-spine.002", WY, -5.0)
+    _apply_world_delta(arm, "DEF-spine.003", WX, 14.0 + strain * 3.0)
     _apply_world_delta(arm, "DEF-spine.003", WZ, 6.0 + strain * 3.0)
 
-    # Steady, calcified fused neck/skull staring eerily at target (zero glitchy snapping!)
-    _apply_world_delta(arm, "DEF-neck", WX, -5.0)
-    _apply_world_delta(arm, "DEF-neck", WY, 9.0)
-    _apply_world_delta(arm, "DEF-head", WX, -7.0)
-    _apply_world_delta(arm, "DEF-head", WY, 6.0)
+    # Aggressive jutting forward skull glare (tucked chin, piercing eyes locked forward)
+    _apply_world_delta(arm, "DEF-neck", WX, -10.0)
+    _apply_world_delta(arm, "DEF-neck", WY, 7.0)
+    _apply_world_delta(arm, "DEF-head", WX, -12.0)
+    _apply_world_delta(arm, "DEF-head", WY, 5.0)
 
-    # Stiff gnarled predatory arms held semi-forward with splayed claws
-    _aim_bone_axis_world(arm, "DEF-upper_arm.R", 1, Vector((-0.36, -0.44, -0.82)))
-    _aim_bone_axis_world(arm, "DEF-forearm.R", 1, Vector((-0.18, -0.88, -0.44 + strain * 0.05)))
-    _aim_bone_axis_world(arm, "DEF-upper_arm.L", 1, Vector((0.40, -0.34, -0.85)))
-    _aim_bone_axis_world(arm, "DEF-forearm.L", 1, Vector((0.22, -0.82, -0.52)))
+    # Wider, meaner hulking predator arms with splayed menacing claws held ready to rake
+    _aim_bone_axis_world(arm, "DEF-upper_arm.R", 1, Vector((-0.52, -0.46, -0.72)))
+    _aim_bone_axis_world(arm, "DEF-forearm.R", 1, Vector((-0.24, -0.84, -0.49 + strain * 0.05)))
+    _aim_bone_axis_world(arm, "DEF-upper_arm.L", 1, Vector((0.54, -0.38, -0.75)))
+    _aim_bone_axis_world(arm, "DEF-forearm.L", 1, Vector((0.26, -0.80, -0.54)))
+
+
+def attach_husk_menace_props(arm: bpy.types.Object) -> None:
+    """
+    Sculpts the fierce mineral-brute silhouette details from pale_strata_visual_target.jpg:
+      - Jagged limestone dorsal & nape spines erupting off the hunched upper back
+      - Broad craggy rock shoulder pauldrons & outer forearm limestone spurs
+      - Glowing phosphor-cyan crystal shards jutting from shoulders & forearms
+      - Angry scowling limestone brow ridge + burning phosphor-cyan eye embers
+    All bound cleanly to Rig bones in T-pose so they animate 1:1 with the Husk!
+    """
+    tex_dir = os.path.join(ROOT_DIR, "game", "assets", "textures")
+    mat_carapace = load_pbr_material(
+        "HuskCarapaceRock",
+        tex_dir,
+        stem="stone_pillar",
+        base_color=(0.68, 0.66, 0.60, 1.0),
+        metallic=0.04,
+        roughness=0.86,
+        uv_scale=2.2,
+    )
+    mat_cyan_shard = load_pbr_material(
+        "HuskCyanCrystal",
+        tex_dir,
+        base_color=(0.32, 0.94, 1.0, 1.0),
+        metallic=0.08,
+        roughness=0.16,
+        emission_color=(0.24, 0.92, 1.0, 1.0),
+        emission_strength=3.6,
+    )
+    mat_eye_glow = load_pbr_material(
+        "HuskEyeEmber",
+        tex_dir,
+        base_color=(0.70, 0.98, 1.0, 1.0),
+        metallic=0.0,
+        roughness=0.1,
+        emission_color=(0.30, 0.96, 1.0, 1.0),
+        emission_strength=7.5,
+    )
+
+    def place_and_bind(obj: bpy.types.Object, loc, rot_deg, bone_name: str):
+        mat_xform = (
+            Matrix.Translation(Vector(loc))
+            @ Matrix.Rotation(math.radians(rot_deg[2]), 4, "Z")
+            @ Matrix.Rotation(math.radians(rot_deg[1]), 4, "Y")
+            @ Matrix.Rotation(math.radians(rot_deg[0]), 4, "X")
+        )
+        for v in obj.data.vertices:
+            v.co = mat_xform @ v.co
+        obj.data.update()
+        obj.data.validate(clean_customdata=False)
+        bind_mesh_to_bone(obj, arm, bone_name)
+
+    # 1. Burning phosphor-cyan eyes recessed DEEP inside the dark skull eye sockets!
+    for sgn, tag in ((-1.0, "R"), (1.0, "L")):
+        eye = make_sphere(f"HuskEye_{tag}", 0.013, (1.15, 0.80, 0.80), mat=mat_eye_glow)
+        place_and_bind(eye, (sgn * 0.042, -0.150, 1.796), (0.0, 0.0, 0.0), "DEF-head")
+
+        # Subtle jagged calcified mandible/cheek spurs integrated into the jaw sides
+        cheek = make_rock_shard(f"HuskCheekSpur_{tag}", (0.042, 0.068, 0.042), subdiv=2, amp=0.012, mat=mat_carapace, seed=210 + int(sgn))
+        place_and_bind(cheek, (sgn * 0.074, -0.098, 1.732), (-12.0, sgn * 18.0, sgn * -24.0), "DEF-head")
+
+    # 2. Thick jagged limestone dorsal & nape spines erupting along upper spine (like concept art!)
+    dorsal_specs = [
+        ("DorsalSpine_0", (0.0, 0.140, 1.565), (-52.0, 0.0, 0.0), 0.20, 0.056, "DEF-spine.003"),
+        ("DorsalSpine_1", (-0.090, 0.140, 1.535), (-46.0, -24.0, 0.0), 0.17, 0.050, "DEF-spine.003"),
+        ("DorsalSpine_2", (0.090, 0.140, 1.535), (-46.0, 24.0, 0.0), 0.17, 0.050, "DEF-spine.003"),
+        ("DorsalSpine_3", (0.0, 0.172, 1.460), (-66.0, 0.0, 0.0), 0.19, 0.052, "DEF-spine.003"),
+        ("DorsalSpine_4", (0.0, 0.178, 1.355), (-76.0, 0.0, 0.0), 0.16, 0.046, "DEF-spine.002"),
+        ("DorsalSpine_5", (-0.082, 0.168, 1.405), (-62.0, -26.0, 0.0), 0.14, 0.040, "DEF-spine.003"),
+        ("DorsalSpine_6", (0.082, 0.168, 1.405), (-62.0, 26.0, 0.0), 0.14, 0.040, "DEF-spine.003"),
+    ]
+    for name, loc, rot_d, length, rad, bn in dorsal_specs:
+        sp = make_tapered_limb(name, length, rad, rad * 0.18, segments=6, mat=mat_carapace)
+        for p in sp.data.polygons:
+            p.use_smooth = False
+        place_and_bind(sp, loc, rot_d, bn)
+
+    # 3. Fused craggy limestone shoulder crests + glowing cyan crystal shards & forearm spurs!
+    for sgn, tag in ((-1.0, "R"), (1.0, "L")):
+        # Jagged rock shoulder crest fused tightly into the deltoid
+        sh_rock = make_rock_shard(f"HuskShoulderCrag_{tag}", (0.17, 0.21, 0.16), subdiv=2, amp=0.040, mat=mat_carapace, seed=230 + int(sgn))
+        place_and_bind(sh_rock, (sgn * 0.232, 0.055, 1.505), (-12.0, sgn * 16.0, sgn * -10.0), f"DEF-upper_arm.{tag}")
+
+        # Chunky jagged limestone shoulder spur
+        sh_horn = make_tapered_limb(f"HuskShoulderHorn_{tag}", 0.17, 0.055, 0.014, segments=6, mat=mat_carapace)
+        for p in sh_horn.data.polygons:
+            p.use_smooth = False
+        place_and_bind(sh_horn, (sgn * 0.235, 0.072, 1.535), (-22.0, sgn * 34.0, 0.0), f"DEF-upper_arm.{tag}")
+
+        # Glowing cyan quartz shard bursting from shoulder fissure
+        sh_crys = make_tapered_limb(f"HuskShoulderCrystal_{tag}", 0.13, 0.024, 0.005, segments=5, mat=mat_cyan_shard)
+        for p in sh_crys.data.polygons:
+            p.use_smooth = False
+        place_and_bind(sh_crys, (sgn * 0.205, 0.088, 1.545), (-32.0, sgn * 20.0, 0.0), f"DEF-upper_arm.{tag}")
+
+        # Jagged limestone elbow/forearm blade spurs
+        fa_spur = make_tapered_limb(f"HuskForearmSpur_{tag}", 0.17, 0.044, 0.010, segments=6, mat=mat_carapace)
+        for p in fa_spur.data.polygons:
+            p.use_smooth = False
+        place_and_bind(fa_spur, (sgn * 0.520, 0.085, 1.460), (-25.0, sgn * -48.0, 0.0), f"DEF-forearm.{tag}")
+
+        # Glowing cyan crystal vein shard jutting from outer forearm
+        fa_crys = make_tapered_limb(f"HuskForearmCrystal_{tag}", 0.12, 0.020, 0.004, segments=5, mat=mat_cyan_shard)
+        for p in fa_crys.data.polygons:
+            p.use_smooth = False
+        place_and_bind(fa_crys, (sgn * 0.580, 0.072, 1.470), (-18.0, sgn * -34.0, 0.0), f"DEF-forearm.{tag}")
+
+    # 4. Glowing cyan core fissure tucked deep inside the cracked ribcage
+    rib_core = make_sphere("HuskRibCore", 0.085, (1.1, 0.65, 1.45), mat=mat_cyan_shard)
+    place_and_bind(rib_core, (0.0, -0.025, 1.24), (0.0, 0.0, 0.0), "DEF-spine.002")
 
 
 def build_calcified_husk_anims(arm: bpy.types.Object) -> None:
@@ -1029,6 +1142,7 @@ def main():
         apply_weapon_carry_to_run(arm)
         build_overhead_slam_action(arm)
     else:
+        attach_husk_menace_props(arm)
         build_calcified_husk_anims(arm)
 
     export_glb(args.output)
