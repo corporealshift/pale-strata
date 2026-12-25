@@ -177,6 +177,7 @@ func _physics_process(delta: float) -> void:
 					_charge_orb.scale = Vector3(0.3, 0.3, 0.3)
 					_face_dir(dir, 1.0)
 					_play_anim("Attack", true)
+					AudioManager.play_sfx("spitter_charge", 0.06, -5.0, 250)
 				else:
 					_play_anim("Idle")
 			State.WINDUP:
@@ -220,6 +221,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _fire_quartz_bolt(dir: Vector3) -> void:
+	AudioManager.play_sfx("spitter_fire", 0.07, -3.0, 120)
 	var bolt := _QuartzBolt3D.new()
 	bolt.position = global_position + Vector3(0.0, 1.32, 0.0) + dir * 0.65
 	bolt.dir = Vector3(dir.x, 0.0, dir.z).normalized()
@@ -259,6 +261,7 @@ func _die() -> void:
 		_haze_particles.emitting = false
 	collision_layer = 0
 	_play_anim("Death", true)
+	AudioManager.play_sfx("enemy_death", 0.10, -2.5, 120)
 	killed.emit(self)
 	GameState.register_kill(XP_REWARD)
 

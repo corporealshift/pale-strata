@@ -176,6 +176,7 @@ func _physics_process(delta: float) -> void:
 					_attack_dealt = true
 					_telegraph_mesh.visible = false
 					CombatVFX3D.spawn_claw_slash(get_parent(), global_position, dir, ATTACK_RANGE, Color(1.0, 0.68, 0.28))
+					AudioManager.play_sfx("stalker_lunge", 0.10, -4.5, 120)
 					if dist <= ATTACK_RANGE + 0.55:
 						CombatVFX3D.spawn_hit_burst(get_parent(), target_player.global_position + Vector3(0.0, 1.1, 0.0), Color(1.0, 0.68, 0.28), false)
 						target_player.take_damage(12.0)
@@ -235,6 +236,7 @@ func _die() -> void:
 	_eye_light.light_energy = 0.15
 	collision_layer = 0
 	_play_anim("Death", true)
+	AudioManager.play_sfx("enemy_death", 0.12, -3.0, 120)
 	killed.emit(self)
 	GameState.register_kill(XP_REWARD)
 

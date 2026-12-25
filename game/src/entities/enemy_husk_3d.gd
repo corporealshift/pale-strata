@@ -25,6 +25,7 @@ var _state_timer: float = 0.0
 var _attack_dealt: bool = false
 var _knockback_vel: Vector3 = Vector3.ZERO
 var _current_anim: String = ""
+var _was_seized: bool = false
 
 var _model_root: Node3D
 var _anim_player: AnimationPlayer
@@ -180,6 +181,7 @@ func _physics_process(delta: float) -> void:
 					_attack_dealt = true
 					_telegraph_mesh.visible = false
 					CombatVFX3D.spawn_claw_slash(get_parent(), global_position, dir, ATTACK_RANGE, Color(0.28, 0.92, 1.0))
+					AudioManager.play_sfx("husk_swipe", 0.08, -4.0, 120)
 					if dist <= ATTACK_RANGE + 0.65:
 						CombatVFX3D.spawn_hit_burst(get_parent(), target_player.global_position + Vector3(0.0, 1.2, 0.0), Color(0.28, 0.92, 1.0), false)
 						target_player.take_damage(18.0)
@@ -243,6 +245,7 @@ func _die() -> void:
 		_haze_particles.emitting = false
 	collision_layer = 0
 	_play_anim("Death", true)
+	AudioManager.play_sfx("enemy_death", 0.08, -2.0, 120)
 	killed.emit(self)
 	GameState.register_kill(XP_REWARD)
 
@@ -326,17 +329,28 @@ func _calc_walk_stride_mult() -> float:
 	var phase := clampf(fmod(_anim_player.current_animation_position, clip_len) / clip_len, 0.0, 1.0)
 	var frame := 1.0 + phase * 37.0
 	if frame < 7.0:
+		_was_seized = false
 		return 1.25
 	elif frame < 12.0:
+		if not _was_seized:
+			_was_seized = true
+			AudioManager.play_sfx("husk_creak", 0.12, -11.5, 450)
 		return 0.0   # SEIZE #1: calcified right knee locks solid -> dead stop!
 	elif frame < 16.0:
+		_was_seized = false
 		return 2.35  # SNAP-LURCH #1: leg snaps forward!
 	elif frame < 24.0:
+		_was_seized = false
 		return 0.94
 	elif frame < 29.0:
+		if not _was_seized:
+			_was_seized = true
+			AudioManager.play_sfx("husk_creak", 0.12, -11.5, 450)
 		return 0.0   # SEIZE #2: calcified hip/spine locks solid -> dead stop!
 	elif frame < 33.0:
+		_was_seized = false
 		return 1.95  # SNAP-LURCH #2: catches up sharply!
+	_was_seized = false
 	return 0.65
 
 

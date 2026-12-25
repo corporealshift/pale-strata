@@ -15,6 +15,7 @@ config/icon="res://assets/sprites/icon.png"
 
 DataLoader="*res://src/core/data_loader.gd"
 GameState="*res://src/core/game_state.gd"
+AudioManager="*res://src/audio/audio_manager.gd"
 
 [display]
 
