@@ -179,7 +179,9 @@ func _physics_process(delta: float) -> void:
 				if not _attack_dealt and _state_timer <= 0.34:
 					_attack_dealt = true
 					_telegraph_mesh.visible = false
+					CombatVFX3D.spawn_claw_slash(get_parent(), global_position, dir, ATTACK_RANGE, Color(0.28, 0.92, 1.0))
 					if dist <= ATTACK_RANGE + 0.65:
+						CombatVFX3D.spawn_hit_burst(get_parent(), target_player.global_position + Vector3(0.0, 1.2, 0.0), Color(0.28, 0.92, 1.0), false)
 						target_player.take_damage(18.0)
 				if _state_timer <= 0.0:
 					_telegraph_mesh.visible = false

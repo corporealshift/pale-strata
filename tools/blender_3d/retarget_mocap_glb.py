@@ -82,6 +82,22 @@ HUSK_ANIM_MAP = {
     "Death01": "Death",
 }
 
+SPITTER_ANIM_MAP = {
+    "Crouch_Idle_Loop": "Idle",
+    "Crouch_Fwd_Loop": "Walk",
+    "Spell_Simple_Shoot": "Attack",
+    "Hit_Head": "Hit",
+    "Death01": "Death",
+}
+
+STALKER_ANIM_MAP = {
+    "Crouch_Idle_Loop": "Idle",
+    "Sprint_Loop": "Run",
+    "Punch_Cross": "Attack",
+    "Hit_Chest": "Hit",
+    "Death01": "Death",
+}
+
 
 def parse_args():
     argv = sys.argv
@@ -90,7 +106,7 @@ def parse_args():
     p.add_argument("--input", required=True)
     p.add_argument("--ref-image", required=True)
     p.add_argument("--output", required=True)
-    p.add_argument("--preset", choices=["delver", "husk"], required=True)
+    p.add_argument("--preset", choices=["delver", "husk", "spitter", "stalker"], required=True)
     p.add_argument("--height", type=float, default=1.86)
     p.add_argument("--target-tris", type=int, default=14000)
     p.add_argument("--weapon-glb", default="")
@@ -1110,21 +1126,189 @@ def build_calcified_husk_anims(arm: bpy.types.Object) -> None:
     print("Built Calcified Husk stiff seizing Idle/Walk and wide Claw Swipe Attack!")
 
 
+def attach_spitter_crystals(arm: bpy.types.Object) -> None:
+    """Adds crisp faceted glowing phosphor-cyan quartz spires & burning cyan eyes to Quartz Spitter."""
+    tex_dir = os.path.join(ROOT_DIR, "game", "assets", "textures")
+    mat_crys = load_pbr_material(
+        "SpitterQuartz",
+        tex_dir,
+        base_color=(0.35, 0.94, 1.0, 1.0),
+        metallic=0.08,
+        roughness=0.14,
+        emission_color=(0.24, 0.92, 1.0, 1.0),
+        emission_strength=3.8,
+    )
+    mat_eye = load_pbr_material(
+        "SpitterEye",
+        tex_dir,
+        base_color=(0.75, 0.99, 1.0, 1.0),
+        emission_color=(0.32, 0.96, 1.0, 1.0),
+        emission_strength=7.5,
+    )
+
+    def place_and_bind(obj: bpy.types.Object, loc, rot_deg, bone_name: str):
+        mat_xform = (
+            Matrix.Translation(Vector(loc))
+            @ Matrix.Rotation(math.radians(rot_deg[2]), 4, "Z")
+            @ Matrix.Rotation(math.radians(rot_deg[1]), 4, "Y")
+            @ Matrix.Rotation(math.radians(rot_deg[0]), 4, "X")
+        )
+        for v in obj.data.vertices:
+            v.co = mat_xform @ v.co
+        obj.data.update()
+        obj.data.validate(clean_customdata=False)
+        bind_mesh_to_bone(obj, arm, bone_name)
+
+    for sgn, tag in ((-1.0, "R"), (1.0, "L")):
+        eye = make_sphere(f"SpitterEye_{tag}", 0.013, (1.1, 0.8, 0.8), mat=mat_eye)
+        place_and_bind(eye, (sgn * 0.036, -0.145, 1.695), (0.0, 0.0, 0.0), "DEF-head")
+
+        # Tall glowing shoulder quartz spires erupting behind shoulders
+        for idx, (ox, oy, oz, rx, ry, length, rad) in enumerate([
+            (0.14, 0.08, 1.44, -22.0, 22.0, 0.28, 0.036),
+            (0.22, 0.06, 1.41, -18.0, 38.0, 0.21, 0.028),
+            (0.08, 0.12, 1.48, -32.0, 10.0, 0.22, 0.028),
+        ]):
+            sp = make_tapered_limb(f"SpitterShCrys_{tag}_{idx}", length, rad, rad * 0.10, segments=5, mat=mat_crys)
+            for p in sp.data.polygons:
+                p.use_smooth = False
+            place_and_bind(sp, (sgn * ox, oy, oz), (rx, sgn * ry, 0.0), "DEF-spine.003")
+
+    # Glowing cyan core inside split chest cavity
+    core = make_sphere("SpitterChestCore", 0.085, (0.95, 0.65, 1.4), mat=mat_crys)
+    place_and_bind(core, (0.0, -0.02, 1.20), (0.0, 0.0, 0.0), "DEF-spine.002")
+
+
+def attach_stalker_eyes_and_lunge(arm: bpy.types.Object) -> None:
+    """Adds fierce pale-amber glowing predator eyes and a fast dual-claw lunge Attack for Chalk Stalker."""
+    tex_dir = os.path.join(ROOT_DIR, "game", "assets", "textures")
+    mat_eye = load_pbr_material(
+        "StalkerAmberEye",
+        tex_dir,
+        base_color=(1.0, 0.85, 0.42, 1.0),
+        emission_color=(1.0, 0.66, 0.16, 1.0),
+        emission_strength=7.0,
+    )
+    for sgn, tag in ((-1.0, "R"), (1.0, "L")):
+        eye = make_sphere(f"StalkerEye_{tag}", 0.013, (1.2, 0.8, 0.65), mat=mat_eye)
+        m = Matrix.Translation(Vector((sgn * 0.036, -0.145, 1.59)))
+        for v in eye.data.vertices:
+            v.co = m @ v.co
+        eye.data.update()
+        eye.data.validate(clean_customdata=False)
+        bind_mesh_to_bone(eye, arm, "DEF-head")
+
+    # Replace Punch_Cross with a ferocious crouching dual scythe-claw pounce slash!
+    src_idle = bpy.data.actions.get("Idle")
+    src_atk = bpy.data.actions.get("Attack")
+    if src_idle is None:
+        return
+    for tr in arm.animation_data.nla_tracks:
+        tr.mute = True
+    arm.animation_data.action = src_idle
+    if hasattr(src_idle, "slots") and len(src_idle.slots) > 0:
+        arm.animation_data.action_slot = src_idle.slots[0]
+    bpy.context.scene.frame_set(1)
+    bpy.context.view_layer.update()
+    base_q = {pb.name: pb.rotation_quaternion.copy() for pb in arm.pose.bones}
+    base_l = {pb.name: pb.location.copy() for pb in arm.pose.bones}
+    base_fz = min(
+        (arm.matrix_world @ arm.pose.bones["DEF-toe.L"].tail).z,
+        (arm.matrix_world @ arm.pose.bones["DEF-toe.R"].tail).z,
+    )
+
+    if src_atk is not None:
+        src_atk.name = "Attack_Old"
+    new_atk = bpy.data.actions.new(name="Attack")
+    arm.animation_data.action = new_atk
+
+    WX = Vector((1.0, 0.0, 0.0))
+    WZ = Vector((0.0, 0.0, 1.0))
+    poses = [
+        (1, [], []),
+        # Frame 6: Low feral coil — both scythe claws drawn wide & high!
+        (6, [
+            ("DEF-spine.001", WX, 8.0), ("DEF-spine.002", WX, 10.0),
+        ], [
+            ("DEF-upper_arm.R", 1, Vector((-0.82, 0.35, 0.45))),
+            ("DEF-forearm.R", 1, Vector((-0.62, -0.45, 0.64))),
+            ("DEF-upper_arm.L", 1, Vector((0.82, 0.35, 0.45))),
+            ("DEF-forearm.L", 1, Vector((0.62, -0.45, 0.64))),
+        ]),
+        # Frame 10: Explosive dual X-claw lunge slash straight forward & downward!
+        (10, [
+            ("DEF-spine.001", WX, 18.0), ("DEF-spine.002", WX, 20.0), ("DEF-spine.003", WX, 14.0),
+            ("DEF-head", WX, -22.0),
+        ], [
+            ("DEF-upper_arm.R", 1, Vector((0.20, -0.92, -0.34))),
+            ("DEF-forearm.R", 1, Vector((0.42, -0.82, -0.39))),
+            ("DEF-upper_arm.L", 1, Vector((-0.20, -0.92, -0.34))),
+            ("DEF-forearm.L", 1, Vector((-0.42, -0.82, -0.39))),
+        ]),
+        # Frame 18: Snap back to crouched stalking Idle
+        (18, [], []),
+    ]
+    for frame, deltas, aims in poses:
+        bpy.context.scene.frame_set(frame)
+        for pb in arm.pose.bones:
+            pb.rotation_mode = "QUATERNION"
+            pb.rotation_quaternion = base_q[pb.name].copy()
+            pb.location = base_l[pb.name].copy()
+        bpy.context.view_layer.update()
+        for bname, axis_w, deg in deltas:
+            _apply_world_delta(arm, bname, axis_w, deg)
+        for bname, col_idx, dvec in aims:
+            _aim_bone_axis_world(arm, bname, col_idx, dvec)
+        bpy.context.view_layer.update()
+        cur_fz = min(
+            (arm.matrix_world @ arm.pose.bones["DEF-toe.L"].tail).z,
+            (arm.matrix_world @ arm.pose.bones["DEF-toe.R"].tail).z,
+        )
+        _shift_hips_world(arm, Vector((0.0, 0.0, base_fz - cur_fz)))
+        bpy.context.view_layer.update()
+        for pb in arm.pose.bones:
+            pb.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+            if pb.name == "DEF-hips":
+                pb.keyframe_insert(data_path="location", frame=frame)
+
+    _replace_nla_track_action(arm, "Attack", new_atk, 18)
+    arm.animation_data.action = None
+    if src_atk is not None:
+        bpy.data.actions.remove(src_atk)
+    reset_rig_pose_quat(arm)
+    for tr in arm.animation_data.nla_tracks:
+        tr.mute = False
+
+
 def main():
     args = parse_args()
     reset_scene()
 
-    anim_map = DELVER_ANIM_MAP if args.preset == "delver" else HUSK_ANIM_MAP
-    arm, mannequin = load_base_rig_and_prune_anims(anim_map)
+    anim_maps = {
+        "delver": DELVER_ANIM_MAP,
+        "husk": HUSK_ANIM_MAP,
+        "spitter": SPITTER_ANIM_MAP,
+        "stalker": STALKER_ANIM_MAP,
+    }
+    arm, mannequin = load_base_rig_and_prune_anims(anim_maps[args.preset])
 
     mesh_obj = import_and_join_meshes(args.input, f"{args.preset}_sculpt")
     # Hunyuan3D faces +Y, Rig faces -Y -> rotate 180 deg around Z
     normalize_mesh(mesh_obj, args.height, 180.0, auto_orient_apose=True)
+    # Center torso Y median onto Rig spine (prevents tails or protruding horns from shifting torso off Rig!)
+    torso_ys = sorted(v.co.y for v in mesh_obj.data.vertices if abs(v.co.x) < 0.25 and args.height * 0.25 < v.co.z < args.height * 0.78)
+    if torso_ys:
+        med_y = torso_ys[len(torso_ys) // 2]
+        if abs(med_y) > 0.02:
+            for v in mesh_obj.data.vertices:
+                v.co.y -= med_y
+            mesh_obj.data.update()
+            print(f"Recentered {args.preset} torso Y by {-med_y:+.3f}m onto Rig spine")
     decimate_for_mobile(mesh_obj, args.target_tris)
     project_front_back_uv_and_material(
         mesh_obj,
         args.ref_image,
-        is_husk=(args.preset == "husk"),
+        is_husk=(args.preset in ("husk", "spitter")),
         is_metal=(args.preset == "delver"),
         stem=args.preset,
     )
@@ -1134,16 +1318,20 @@ def main():
         arm,
         mannequin,
         target_height=args.height,
-        is_husk=(args.preset == "husk"),
+        is_husk=(args.preset != "delver"),
     )
 
     if args.preset == "delver":
         attach_delver_props(arm, args.weapon_glb, args.weapon_ref)
         apply_weapon_carry_to_run(arm)
         build_overhead_slam_action(arm)
-    else:
+    elif args.preset == "husk":
         attach_husk_menace_props(arm)
         build_calcified_husk_anims(arm)
+    elif args.preset == "spitter":
+        attach_spitter_crystals(arm)
+    elif args.preset == "stalker":
+        attach_stalker_eyes_and_lunge(arm)
 
     export_glb(args.output)
 
