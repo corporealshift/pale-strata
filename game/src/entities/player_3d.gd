@@ -65,6 +65,7 @@ func _ready() -> void:
 
 	_model_root = Node3D.new()
 	_model_root.name = "ModelRoot"
+	_model_root.rotation.y = atan2(facing_dir.x, facing_dir.z)
 	add_child(_model_root)
 
 	var scene: PackedScene = load("res://assets/models/delver.glb")
@@ -257,13 +258,13 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 	var dash: Dictionary = sdef.get("dash", {})
 	if heavy:
 		_play_anim("CastSlam", true)
-		_action_lock_timer = 0.48
+		_action_lock_timer = 0.44
 	elif not guard.is_empty():
 		_play_anim("Hit", true)
-		_action_lock_timer = 0.20
+		_action_lock_timer = 0.22
 	else:
 		_play_anim("AttackCleave", true)
-		_action_lock_timer = 0.34
+		_action_lock_timer = 0.50
 	if not guard.is_empty():
 		_brace_timer = float(guard.get("seconds", 3.0)) + GameState.get_modifier("guard_seconds")
 		_guard_damage_mult = float(guard.get("damage_taken_mult", 0.5))
@@ -514,4 +515,14 @@ func _play_anim(anim_name: String, force: bool = false) -> void:
 	if not force and _current_anim == anim_name and _anim_player.is_playing():
 		return
 	_current_anim = anim_name
-	_anim_player.play(anim_name, 0.12)
+	var speed := 1.0
+	match anim_name:
+		"AttackCleave":
+			speed = 2.4
+		"CastSlam":
+			speed = 1.25
+		"Run":
+			speed = 1.25
+		"Hit":
+			speed = 1.3
+	_anim_player.play(anim_name, 0.12, speed)

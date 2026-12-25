@@ -1,0 +1,499 @@
+#!/usr/bin/env python3
+"""
+Retargets our sculpted Hunyuan3D-2.1 characters onto the CC0 Quaternius
+Universal Animation Library (AnimationLibrary_Godot_Standard.gltf — 53-bone
+Rigify humanoid skeleton with 46 professional mocap animations).
+
+Pipeline:
+  1. Loads AnimationLibrary_Godot_Standard.gltf keeping BOTH Rig + template Mannequin
+     (which already carries clean hand-painted 53-bone skin weights!) and prunes/renames
+     its NLA mocap clips to Pale Strata animation names while strictly preserving
+     QUATERNION rotation_mode on every pose bone.
+  2. Imports, welds, decimates, normalizes, and PBR-projects our Hunyuan3D sculpt.
+  3. Measures the sculpt's exact A-pose arm droop & slight forward angle, poses Rig
+     (via quaternions!) into that matching A-pose, and bakes an A-posed copy of
+     Mannequin scaled to the sculpt's height.
+  4. Transfers skin weights from Mannequin_APose onto our sculpt via Blender's
+     DATA_TRANSFER (VGROUP_WEIGHTS / POLYINTERP_NEAREST), collapses fine finger
+     sub-bones into DEF-hand.L/R so solid gauntlets/claws never pinch, protects
+     Delver's back cloak from thigh/arm sticking, and runs 3 passes of topological
+     Laplacian smoothing.
+  5. Applies the exact inverse quaternion lift to bring our sculpted mesh cleanly
+     into Rig's T-pose rest pose, resets Rig to identity quaternions, removes the
+     template Mannequin, and binds the final Armature modifier.
+  6. Sockets the sculpted Monolith Pick-Hammer directly in DEF-hand.R's local sword
+     grip frame and the glowing 3D Hip Lantern onto DEF-hips (for Delver), then
+     exports a clean mobile-ready .glb with full animated mocap tracks.
+
+Usage:
+    blender --background --python tools/blender_3d/retarget_mocap_glb.py -- \
+        --input docs/models_raw/delver_raw.glb \
+        --ref-image docs/concept/3d_refs/delver_apose.jpg \
+        --output game/assets/models/delver.glb \
+        --preset delver \
+        --weapon-glb docs/models_raw/pickhammer_raw.glb \
+        --weapon-ref docs/concept/3d_refs/monolith_pickhammer.jpg
+"""
+
+import argparse
+import math
+import os
+import sys
+import bpy
+from mathutils import Vector, Matrix, Quaternion
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.dirname(os.path.dirname(SCRIPT_DIR))
+sys.path.insert(0, SCRIPT_DIR)
+
+from common import (
+    reset_scene,
+    export_glb,
+    make_lofted_profile,
+    load_pbr_material,
+    bind_mesh_to_bone,
+)
+from rig_and_animate_glb import (
+    import_and_join_meshes,
+    normalize_mesh,
+    decimate_for_mobile,
+    project_front_back_uv_and_material,
+)
+
+ANIM_LIB_PATH = os.path.join(ROOT_DIR, "tools", "anim_library", "AnimationLibrary_Godot_Standard.gltf")
+
+DELVER_ANIM_MAP = {
+    "Sword_Idle": "Idle",
+    "Jog_Fwd_Loop": "Run",
+    "Sword_Attack": "AttackCleave",
+    "Spell_Simple_Shoot": "CastSlam",
+    "Hit_Chest": "Hit",
+    "Death01": "Death",
+}
+
+HUSK_ANIM_MAP = {
+    "Crouch_Idle_Loop": "Idle",
+    "Crouch_Fwd_Loop": "Walk",
+    "Punch_Cross": "Attack",
+    "Hit_Head": "Hit",
+    "Death01": "Death",
+}
+
+
+def parse_args():
+    argv = sys.argv
+    args = argv[argv.index("--") + 1 :] if "--" in argv else []
+    p = argparse.ArgumentParser()
+    p.add_argument("--input", required=True)
+    p.add_argument("--ref-image", required=True)
+    p.add_argument("--output", required=True)
+    p.add_argument("--preset", choices=["delver", "husk"], required=True)
+    p.add_argument("--height", type=float, default=1.86)
+    p.add_argument("--target-tris", type=int, default=14000)
+    p.add_argument("--weapon-glb", default="")
+    p.add_argument("--weapon-ref", default="")
+    return p.parse_args(args)
+
+
+def load_base_rig_and_prune_anims(anim_map: dict):
+    bpy.ops.import_scene.gltf(filepath=ANIM_LIB_PATH)
+    arm = bpy.data.objects.get("Rig")
+    mannequin = bpy.data.objects.get("Mannequin")
+    if arm is None or mannequin is None:
+        raise RuntimeError("Rig or Mannequin not found in AnimationLibrary_Godot_Standard.gltf")
+
+    # Remove helper objects (like Icosphere) while keeping Rig and Mannequin
+    for obj in list(bpy.context.scene.objects):
+        if obj not in (arm, mannequin):
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+    if not arm.animation_data:
+        raise RuntimeError("Rig has no animation_data after importing AnimationLibrary_Godot_Standard.gltf")
+    arm.animation_data.action = None
+
+    # Keep the original NLA tracks & Blender 5 action_slots intact (just prune & rename!)
+    kept_actions = {}
+    for tr in list(arm.animation_data.nla_tracks):
+        src_name = tr.name
+        if src_name not in anim_map and tr.strips:
+            src_name = tr.strips[0].action.name if tr.strips[0].action else src_name
+        if src_name in anim_map:
+            dst_name = anim_map[src_name]
+            tr.name = dst_name
+            for st in tr.strips:
+                st.name = dst_name
+                if st.action:
+                    st.action.name = dst_name
+                    kept_actions[dst_name] = st.action
+        else:
+            arm.animation_data.nla_tracks.remove(tr)
+
+    # Purge unused actions so GLB stays super lean
+    for act in list(bpy.data.actions):
+        if act not in kept_actions.values():
+            bpy.data.actions.remove(act)
+
+    # CRITICAL: Preserve QUATERNION rotation_mode so every imported quaternion F-curve evaluates!
+    for pb in arm.pose.bones:
+        pb.rotation_mode = "QUATERNION"
+
+    print(f"Kept intact Rig NLA mocap clips: {list(kept_actions.keys())}")
+    return arm, mannequin
+
+
+def reset_rig_pose_quat(arm: bpy.types.Object) -> None:
+    """Resets every pose bone to identity using QUATERNION mode (never switching to XYZ!)."""
+    for pb in arm.pose.bones:
+        pb.rotation_mode = "QUATERNION"
+        pb.rotation_quaternion = Quaternion((1.0, 0.0, 0.0, 0.0))
+        pb.location = Vector((0.0, 0.0, 0.0))
+        pb.scale = Vector((1.0, 1.0, 1.0))
+    bpy.context.view_layer.update()
+
+
+def compute_arm_local_quats(arm: bpy.types.Object, deg_down: float, deg_fwd: float) -> dict:
+    """
+    Computes exact local-bone rotation_quaternions for DEF-upper_arm.L and .R
+    that rotate each arm downward by deg_down (world -Z) and slightly forward by deg_fwd (world -Y).
+    """
+    reset_rig_pose_quat(arm)
+    quats = {}
+    for bname, sign_x in (("DEF-upper_arm.L", 1.0), ("DEF-upper_arm.R", -1.0)):
+        b = arm.data.bones[bname]
+        # Rest bone direction in world space (points along +X for L, -X for R)
+        rest_world = (arm.matrix_world.to_3x3() @ (b.tail_local - b.head_local)).normalized()
+        rad_d = math.radians(deg_down)
+        rad_f = math.radians(deg_fwd)
+        # Desired world direction: angled down by deg_down, tilted forward (-Y) by deg_fwd
+        target_world = Vector((
+            sign_x * math.cos(rad_d) * math.cos(rad_f),
+            -math.sin(rad_f) * math.cos(rad_d * 0.35),
+            -math.sin(rad_d),
+        )).normalized()
+        # Shortest-arc world rotation, conjugated into bone-local space
+        q_world = rest_world.rotation_difference(target_world)
+        rot_bone_world = (arm.matrix_world @ b.matrix_local).to_quaternion()
+        q_local = rot_bone_world.inverted() @ q_world @ rot_bone_world
+        quats[bname] = q_local
+    return quats
+
+
+def apply_arm_quats(arm: bpy.types.Object, quats: dict, invert: bool = False) -> None:
+    reset_rig_pose_quat(arm)
+    for bname, q in quats.items():
+        pb = arm.pose.bones[bname]
+        pb.rotation_mode = "QUATERNION"
+        pb.rotation_quaternion = q.inverted() if invert else q.copy()
+    bpy.context.view_layer.update()
+
+
+def skin_mesh_via_mannequin(
+    mesh_obj: bpy.types.Object,
+    arm: bpy.types.Object,
+    mannequin: bpy.types.Object,
+    target_height: float,
+    is_husk: bool,
+) -> None:
+    """
+    1. Measures exact arm droop & forward angle of our Hunyuan3D A-pose sculpt
+    2. Poses Rig + baked Mannequin copy into that exact matching A-pose
+    3. Transfers clean 53-bone skin weights via Blender DATA_TRANSFER (POLYINTERP_NEAREST)
+    4. Collapses sub-finger groups into DEF-hand.L/R, pins Delver's back cloak to
+       DEF-hips/spine.001, and applies 3 passes of topological Laplacian smoothing
+    5. Applies the exact inverse quaternion lift to bring our sculpt into Rig's T-pose
+       rest pose, resets Rig to clean identity quaternions, and binds final Armature!
+    """
+    orig_mutes = [tr.mute for tr in arm.animation_data.nla_tracks]
+    for tr in arm.animation_data.nla_tracks:
+        tr.mute = True
+    arm.animation_data.action = None
+    reset_rig_pose_quat(arm)
+
+    # Measure sculpt arm angle from Rig shoulder head to outermost +X hand tip
+    sh_l_rest = arm.matrix_world @ arm.pose.bones["DEF-upper_arm.L"].head
+    world_pts = [mesh_obj.matrix_world @ v.co for v in mesh_obj.data.vertices]
+    hand_tip_l = max(world_pts, key=lambda p: p.x)
+    dx = max(0.05, hand_tip_l.x - sh_l_rest.x)
+    dz = max(0.0, sh_l_rest.z - hand_tip_l.z)
+    dy_fwd = max(0.0, sh_l_rest.y - hand_tip_l.y)
+    deg_down = max(25.0, min(60.0, math.degrees(math.atan2(dz, dx))))
+    deg_fwd = max(0.0, min(22.0, math.degrees(math.atan2(dy_fwd, math.hypot(dx, dz)))))
+    print(f"Measured sculpt A-pose: down={deg_down:.1f} deg, fwd={deg_fwd:.1f} deg (tip_L={tuple(round(c,3) for c in hand_tip_l)})")
+
+    arm_quats = compute_arm_local_quats(arm, deg_down, deg_fwd)
+    apply_arm_quats(arm, arm_quats, invert=False)
+
+    # Bake a temporary A-posed copy of Mannequin (retaining all 53 vertex groups!)
+    man_copy = mannequin.copy()
+    man_copy.data = mannequin.data.copy()
+    man_copy.name = "Mannequin_APose"
+    bpy.context.collection.objects.link(man_copy)
+
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = man_copy
+    man_copy.select_set(True)
+    for mod in list(man_copy.modifiers):
+        if mod.type == "ARMATURE":
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+    man_copy.parent = None
+    man_copy.matrix_world = Matrix.Identity(4)
+
+    # Match Mannequin_APose height cleanly to our sculpt height (so knees/hips/shoulders align)
+    m_pts = [v.co for v in man_copy.data.vertices]
+    m_h = max(p.z for p in m_pts) - min(p.z for p in m_pts)
+    z_scale = target_height / max(0.5, m_h)
+    if abs(z_scale - 1.0) > 0.005:
+        for v in man_copy.data.vertices:
+            v.co.z *= z_scale
+        man_copy.data.update()
+
+    # Transfer weights from Mannequin_APose -> sculpted mesh via DATA_TRANSFER!
+    mesh_obj.vertex_groups.clear()
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = mesh_obj
+    mesh_obj.select_set(True)
+
+    dt = mesh_obj.modifiers.new(name="TransferWeights", type="DATA_TRANSFER")
+    dt.object = man_copy
+    dt.use_vert_data = True
+    dt.data_types_verts = {"VGROUP_WEIGHTS"}
+    dt.vert_mapping = "POLYINTERP_NEAREST"
+    dt.mix_mode = "REPLACE"
+    bpy.ops.object.datalayout_transfer(modifier=dt.name)
+    bpy.ops.object.modifier_apply(modifier=dt.name)
+    mesh_obj.select_set(False)
+
+    # Extract transferred weights into a Python dict for clean post-processing
+    vg_names = [vg.name for vg in mesh_obj.vertex_groups]
+    n_verts = len(mesh_obj.data.vertices)
+    raw_weights = [{} for _ in range(n_verts)]
+    for i, v in enumerate(mesh_obj.data.vertices):
+        wmap = {}
+        for g in v.groups:
+            if g.weight <= 1e-4:
+                continue
+            bn = vg_names[g.group]
+            # Collapse finger/thumb/palm sub-bones into DEF-hand.L/R so solid gauntlets/claws stay rigid!
+            if bn.startswith(("DEF-f_", "DEF-thumb", "DEF-palm")):
+                bn = "DEF-hand.L" if bn.endswith(".L") else "DEF-hand.R"
+            wmap[bn] = wmap.get(bn, 0.0) + g.weight
+        if not wmap:
+            wmap = {"DEF-hips": 1.0}
+        tot = sum(wmap.values())
+        raw_weights[i] = {bn: w / tot for bn, w in wmap.items()}
+
+    # Protect Delver's tattered back cloak so it drapes naturally off hips/spine instead of sticking to calves or armpits!
+    if not is_husk:
+        hips_z = (arm.matrix_world @ arm.data.bones["DEF-hips"].head_local).z
+        for i, p in enumerate(world_pts):
+            # Back cloak region: behind back/shoulder-blades/thighs (+Y > 0.095), below collar, inside arm span
+            if p.y > 0.095 and 0.20 < p.z < 1.38 and abs(p.x) < 0.44:
+                blend = min(1.0, (p.y - 0.095) / 0.055)
+                if p.z < hips_z + 0.15:
+                    t_up = max(0.0, min(1.0, (p.z - (hips_z - 0.25)) / 0.40))
+                    cloak_w = {"DEF-hips": 1.0 - t_up * 0.60, "DEF-spine.001": t_up * 0.60}
+                else:
+                    t_up = max(0.0, min(1.0, (p.z - (hips_z + 0.15)) / 0.30))
+                    cloak_w = {"DEF-spine.001": 1.0 - t_up * 0.65, "DEF-spine.002": t_up * 0.65}
+                merged = {}
+                for bn, w in raw_weights[i].items():
+                    merged[bn] = merged.get(bn, 0.0) + w * (1.0 - blend)
+                for bn, w in cloak_w.items():
+                    merged[bn] = merged.get(bn, 0.0) + w * blend
+                tot = sum(merged.values()) or 1.0
+                raw_weights[i] = {bn: w / tot for bn, w in merged.items()}
+
+    # 3 gentle passes of topological Laplacian smoothing across mesh edges for silky joint bends
+    adj = [[] for _ in range(n_verts)]
+    for e in mesh_obj.data.edges:
+        a, b = e.vertices[0], e.vertices[1]
+        adj[a].append(b)
+        adj[b].append(a)
+
+    for _ in range(3):
+        nxt = []
+        for i in range(n_verts):
+            nbrs = adj[i]
+            if not nbrs:
+                nxt.append(raw_weights[i])
+                continue
+            acc = {}
+            for bn, w in raw_weights[i].items():
+                acc[bn] = acc.get(bn, 0.0) + w * 0.62
+            step = 0.38 / float(len(nbrs))
+            for nb in nbrs:
+                for bn, w in raw_weights[nb].items():
+                    acc[bn] = acc.get(bn, 0.0) + w * step
+            top4 = sorted(acc.items(), key=lambda kv: kv[1], reverse=True)[:4]
+            s = sum(w for _, w in top4) or 1.0
+            nxt.append({bn: w / s for bn, w in top4})
+        raw_weights = nxt
+
+    # Write finalized clean vertex groups back to mesh_obj
+    mesh_obj.vertex_groups.clear()
+    used_bones = sorted({bn for wm in raw_weights for bn in wm.keys()})
+    vgs = {bn: mesh_obj.vertex_groups.new(name=bn) for bn in used_bones}
+    for i, wmap in enumerate(raw_weights):
+        for bn, w in wmap.items():
+            if w > 0.005:
+                vgs[bn].add([i], w, "REPLACE")
+
+    # Lift sculpted A-pose arms smoothly into Rig's exact T-pose rest pose via inverse quaternion!
+    apply_arm_quats(arm, arm_quats, invert=True)
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = mesh_obj
+    mesh_obj.select_set(True)
+    lift_mod = mesh_obj.modifiers.new(name="ArmatureLift", type="ARMATURE")
+    lift_mod.object = arm
+    bpy.ops.object.modifier_apply(modifier=lift_mod.name)
+    mesh_obj.select_set(False)
+
+    # Remove template Mannequin & temporary copy
+    bpy.data.objects.remove(man_copy, do_unlink=True)
+    bpy.data.objects.remove(mannequin, do_unlink=True)
+
+    # Reset Rig to clean identity T-pose (strictly QUATERNION!) and bind final Armature modifier
+    reset_rig_pose_quat(arm)
+    final_mod = mesh_obj.modifiers.new(name="Armature", type="ARMATURE")
+    final_mod.object = arm
+    mesh_obj.parent = arm
+
+    # Restore NLA tracks (unmuted so exporter writes every track cleanly)
+    for tr, _orig in zip(arm.animation_data.nla_tracks, orig_mutes):
+        tr.mute = False
+
+
+def attach_delver_props(arm: bpy.types.Object, weapon_glb: str, weapon_ref: str) -> None:
+    # 1. Glowing 3D Hip Lantern bound to DEF-hips (left hip, +X in Rig space)
+    hips_b = arm.data.bones["DEF-hips"]
+    lx, ly, lz = 0.27, 0.05, hips_b.head_local.z - 0.14
+    tex_dir = os.path.join(ROOT_DIR, "game", "assets", "textures")
+    mat_iron = load_pbr_material("LanternIron", tex_dir, base_color=(0.18, 0.16, 0.14, 1.0), metallic=0.8, roughness=0.45)
+    mat_glow = load_pbr_material("LanternGlow", tex_dir, base_color=(1.0, 0.80, 0.36, 1.0), emission_color=(1.0, 0.65, 0.18, 1.0), emission_strength=6.5)
+
+    for obj in [
+        make_lofted_profile("HipLanternCore", [(lz - 0.055, 0.042, 0.042), (lz + 0.015, 0.062, 0.062), (lz + 0.085, 0.052, 0.052)], segments=10, mat=mat_glow),
+        make_lofted_profile("HipLanternCap", [(lz + 0.085, 0.085, 0.085), (lz + 0.15, 0.025, 0.025)], segments=8, mat=mat_iron),
+        make_lofted_profile("HipLanternBase", [(lz - 0.10, 0.048, 0.048), (lz - 0.055, 0.080, 0.080)], segments=8, mat=mat_iron),
+    ]:
+        offset = Vector((lx, ly, 0.0))
+        for v in obj.data.vertices:
+            v.co += offset
+        obj.data.update()
+        bind_mesh_to_bone(obj, arm, "DEF-hips")
+
+    # 2. Sculpted Hunyuan3D Monolith Pick-Hammer socketed directly into DEF-hand.R local frame!
+    if weapon_glb and os.path.isfile(weapon_glb):
+        weap = import_and_join_meshes(weapon_glb, "MonolithPickHammer")
+        normalize_mesh(weap, 1.32, 0.0, auto_orient_apose=False)
+        decimate_for_mobile(weap, 3500)
+        if weapon_ref and os.path.isfile(weapon_ref):
+            project_front_back_uv_and_material(weap, weapon_ref, False, True, "pickhammer")
+
+        # DEF-hand.R rest matrix_local:
+        #   local +Z points along sword blade axis (forward -Y in T-pose, forward-up in Sword_Idle, sweeping across in Sword_Attack!)
+        #   local +X points along strike edge plane
+        #   local +Y points along fingers (palm center at y = +0.05)
+        hb = arm.data.bones["DEF-hand.R"]
+        hand_mat = arm.matrix_world @ hb.matrix_local
+        palm_shift = Vector((0.0, 0.048, 0.0))
+        grip_z = 0.34  # lower handle grip position along weapon +Z shaft
+        for v in weap.data.vertices:
+            local_p = Vector((v.co.x, v.co.y, v.co.z - grip_z)) + palm_shift
+            v.co = hand_mat @ local_p
+        weap.data.update()
+        weap.data.validate(clean_customdata=False)
+        bind_mesh_to_bone(weap, arm, "DEF-hand.R")
+
+
+def apply_weapon_carry_to_run(arm: bpy.types.Object) -> None:
+    """
+    Blends Delver's right weapon arm in Run (Jog_Fwd_Loop) toward Sword_Idle's low
+    combat-carry pose so the heavy Monolith Pick-Hammer rides cleanly at his right
+    side during running instead of swinging across his helmet!
+    """
+    run_act = bpy.data.actions.get("Run")
+    idle_act = bpy.data.actions.get("Idle")
+    if run_act is None or idle_act is None:
+        return
+
+    def get_fcurves(act):
+        # Blender 5.x layered actions store fcurves under layers[].strips[].channelbags[].fcurves
+        if hasattr(act, "layers") and act.layers:
+            fcs = []
+            for layer in act.layers:
+                for strip in layer.strips:
+                    for bag in strip.channelbags:
+                        fcs.extend(bag.fcurves)
+            return fcs
+        return list(act.fcurves)
+
+    idle_fcs = get_fcurves(idle_act)
+    run_fcs = get_fcurves(run_act)
+
+    # Sample Sword_Idle right-arm quaternion at frame 10 as natural heavy-weapon carry pose
+    carry_bones = {"DEF-upper_arm.R", "DEF-forearm.R", "DEF-hand.R"}
+    idle_vals = {}
+    for fc in idle_fcs:
+        for bn in carry_bones:
+            if fc.data_path == f'pose.bones["{bn}"].rotation_quaternion':
+                idle_vals[(bn, fc.array_index)] = fc.evaluate(10.0)
+
+    if not idle_vals:
+        return
+
+    # Blend Run's right-arm rotation 85% toward Sword_Idle carry (keeping 15% natural jog sway!)
+    modified = 0
+    for fc in run_fcs:
+        for bn in carry_bones:
+            if fc.data_path == f'pose.bones["{bn}"].rotation_quaternion':
+                target_v = idle_vals.get((bn, fc.array_index))
+                if target_v is None:
+                    continue
+                for kp in fc.keyframe_points:
+                    v_run = kp.co[1]
+                    v_new = target_v * 0.85 + v_run * 0.15
+                    kp.co[1] = v_new
+                    kp.handle_left[1] = v_new
+                    kp.handle_right[1] = v_new
+                fc.update()
+                modified += 1
+    print(f"Applied heavy-weapon carry blend to Run right arm ({modified} fcurves)")
+
+
+def main():
+    args = parse_args()
+    reset_scene()
+
+    anim_map = DELVER_ANIM_MAP if args.preset == "delver" else HUSK_ANIM_MAP
+    arm, mannequin = load_base_rig_and_prune_anims(anim_map)
+
+    mesh_obj = import_and_join_meshes(args.input, f"{args.preset}_sculpt")
+    # Hunyuan3D faces +Y, Rig faces -Y -> rotate 180 deg around Z
+    normalize_mesh(mesh_obj, args.height, 180.0, auto_orient_apose=True)
+    decimate_for_mobile(mesh_obj, args.target_tris)
+    project_front_back_uv_and_material(
+        mesh_obj,
+        args.ref_image,
+        is_husk=(args.preset == "husk"),
+        is_metal=(args.preset == "delver"),
+        stem=args.preset,
+    )
+
+    skin_mesh_via_mannequin(
+        mesh_obj,
+        arm,
+        mannequin,
+        target_height=args.height,
+        is_husk=(args.preset == "husk"),
+    )
+
+    if args.preset == "delver":
+        attach_delver_props(arm, args.weapon_glb, args.weapon_ref)
+        apply_weapon_carry_to_run(arm)
+
+    export_glb(args.output)
+
+
+if __name__ == "__main__":
+    main()

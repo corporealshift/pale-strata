@@ -300,4 +300,12 @@ func _play_anim(anim_name: String, force: bool = false) -> void:
 	if not force and _current_anim == anim_name and _anim_player.is_playing():
 		return
 	_current_anim = anim_name
-	_anim_player.play(anim_name, 0.10)
+	var speed := 1.0
+	match anim_name:
+		"Attack":
+			speed = 1.4
+		"Walk":
+			speed = 1.25
+		"Hit":
+			speed = 1.2
+	_anim_player.play(anim_name, 0.10, speed)
