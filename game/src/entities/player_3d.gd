@@ -309,7 +309,7 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 		_play_anim("AttackCleave", true)
 		_action_lock_timer = 0.36
 		AudioManager.play_sfx("skill_dash", 0.07, -3.0)
-	elif w_mode == "harpoon_bolt" or skill_id == "barbed_bolt":
+	elif w_mode == "harpoon_bolt" or skill_id == "barbed_bolt" or String(sdef.get("aim_mode", "")) == "harpoon_bolt":
 		_play_anim("ShootCrossbow", true)
 		_action_lock_timer = 0.34
 		AudioManager.play_sfx("stalker_lunge", 0.14, -3.0)

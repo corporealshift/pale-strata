@@ -79,6 +79,11 @@ func _ready() -> void:
 	_start_menu.new_delve_requested.connect(_on_new_delve)
 	add_child(_start_menu)
 
+	GameState.codex.lore_unlocked.connect(func(entry: Dictionary) -> void:
+		if not _in_title_menu:
+			_hud.show_toast("Codex  ·  %s" % entry["title"], UiKit.GOLD, MobileHUD.ToastPriority.PICKUP)
+	)
+
 	# Added after the HUD so it sees taps first and can keep them from the joystick
 	_loot = GroundLoot.new()
 	_loot.name = "GroundLoot"
@@ -158,9 +163,9 @@ func _on_continue_save(slot: int) -> void:
 	_hud.show_toast("Loaded Slot %d · Chalkhead Town%s" % [slot, ck_note], Color(0.86, 0.90, 0.96), MobileHUD.ToastPriority.LEVEL)
 
 
-func _on_new_delve(slot: int, start_at_town: bool) -> void:
+func _on_new_delve(slot: int, start_at_town: bool, class_id: String = "delver") -> void:
 	GameState.active_save_slot = slot
-	GameState.init_character("delver")
+	GameState.init_character(class_id)
 	_run_seed = randi()
 	GameState.run_seed = _run_seed
 	var target_floor := -2 if start_at_town else 1
@@ -227,7 +232,10 @@ func _load_floor(floor_number: int, at_anchor: bool) -> void:
 		_player.set_enemies(_floor.enemies)
 		_loot.enter_floor(_floor)
 
-		_floor.anchor.set_attuned(GameState.attuned_floors.has(floor_number))
+		_floor.anchor.set_attuned(
+			GameState.attuned_floors.has(floor_number)
+			and (floor_number != 1 or GameState.delve.is_scouted(GameState.delve.current_ruin_id))
+		)
 		if at_anchor and _floor.anchor != null:
 			_player.place_at(_get_anchor_spawn(), Vector3.BACK)
 		else:
@@ -338,22 +346,20 @@ func _use_camp_station(station: CampStation3D) -> void:
 			_hud.open_modal(CharacterModal.Tab.STASH)
 		"weapon_rack":
 			if GameState.inventory.equipped.has("weapon"):
-				_hud.show_toast("You already hold a weapon · Spare picks are for fallen Delvers", Color(0.86, 0.82, 0.72), MobileHUD.ToastPriority.PICKUP)
+				_hud.show_toast("You already hold a weapon · Spare arms are for fallen Delvers", Color(0.86, 0.82, 0.72), MobileHUD.ToastPriority.PICKUP)
 			else:
-				var spare := ItemGenerator.make_starter_pick()
+				var spare := ItemGenerator.make_starter_weapon(GameState.active_class_id)
 				if not spare.is_empty() and GameState.inventory.add(spare):
 					GameState.inventory.equip(int(spare["uid"]))
 					SaveManager.auto_save()
 					AudioManager.play_sfx("skill_guard", 0.06, -5.0)
-					_hud.show_toast("Equipped Spare Survey Pick from the Guild Rack", Color(0.95, 0.84, 0.56), MobileHUD.ToastPriority.PICKUP)
+					_hud.show_toast("Equipped %s from the Guild Rack" % spare["name"], Color(0.95, 0.84, 0.56), MobileHUD.ToastPriority.PICKUP)
 		"archivist":
 			GameState.rest()
 			SaveManager.auto_save()
-			var rumors: Array = DataLoader.camp_rumors.get("archivist_rumors", [])
-			var line := "Rested & restored."
-			if not rumors.is_empty():
-				line = "Orin: \"%s\"" % String(rumors[_rumor_idx % rumors.size()])
-				_rumor_idx += 1
+			var zone := "town" if GameState.current_floor == -2 else "camp"
+			var said := DataLoader.get_dialogue("orin", GameState.delve.get_current_act()["id"], zone)
+			var line := "Rested & restored." if said.is_empty() else "Orin: \"%s\"" % said
 			AudioManager.play_sfx("skill_guard", 0.03, -6.0)
 			_hud.show_toast(line, Color(0.95, 0.86, 0.60), MobileHUD.ToastPriority.LEVEL)
 
@@ -414,12 +420,14 @@ func _connect_guardian(guardian: StratumGuardian3D) -> void:
 	)
 	guardian.killed.connect(func(_enemy: Node3D) -> void:
 		_floor.descent.unseal()
-		if _floor.descent.is_stratum_end:
+		var ruin := DelveTracker.get_ruin_def(GameState.delve.current_ruin_id)
+		if ruin["kind"] == "main" and _floor.floor_number == 4:
 			GameState.stratum_1_cleared = true
+		if _floor.descent.is_stratum_end:
 			SaveManager.auto_save()
 			CombatVFX3D.spawn_self_pulse(self, _floor.descent.position, 6.5, Color(1.0, 0.84, 0.38))
 			_hud.show_toast(
-				"STRATUM I CONQUERED! Claim your hoard & step into the Golden Ascent", Color(1.0, 0.86, 0.44), MobileHUD.ToastPriority.LEVEL
+				"%s CLEARED! Claim your hoard & step into the Golden Ascent" % String(ruin["name"]).to_upper(), Color(1.0, 0.86, 0.44), MobileHUD.ToastPriority.LEVEL
 			)
 		else:
 			SaveManager.auto_save()

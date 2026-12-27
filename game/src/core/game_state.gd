@@ -66,6 +66,7 @@ var skill_progress: Dictionary = {}
 
 var inventory: Inventory = Inventory.new()
 var delve: DelveTracker = DelveTracker.new()
+var codex: CodexTracker = CodexTracker.new()
 var gold: int = 0
 var run_seed: int = 42
 var active_save_slot: int = 1
@@ -80,6 +81,7 @@ var _buff_tick_accum: float = 0.0
 func _ready() -> void:
 	inventory.changed.connect(inventory_changed.emit)
 	inventory.equipment_changed.connect(_on_equipment_changed)
+	codex.bind(delve)
 	init_character("delver")
 
 
@@ -117,6 +119,7 @@ func init_character(class_id: String) -> void:
 	unlocked_skills.clear()
 	inventory.clear()
 	delve.reset()
+	codex.reset()
 	attuned_floors.clear()
 	stratum_1_cleared = false
 	gold = 0
@@ -143,7 +146,7 @@ func init_character(class_id: String) -> void:
 			active_skill_slots[slot] = sid
 			slot += 1
 
-	var starter_pick := ItemGenerator.make_starter_pick()
+	var starter_pick := ItemGenerator.make_starter_weapon(class_id)
 	if not starter_pick.is_empty():
 		inventory.add(starter_pick)
 		inventory.equip(int(starter_pick["uid"]))
@@ -250,6 +253,7 @@ func _recompute_derived(fill_growth: bool = true) -> void:
 		var ench: Variant = inventory.equipped[slot].get("enchantment", {})
 		if ench is Dictionary and ench.has("modifier"):
 			_add_modifiers([ench["modifier"]], 1)
+	_add_modifiers(SetBonuses.get_modifiers(inventory.equipped), 1)
 	for buff: Dictionary in active_buffs:
 		_add_modifiers(buff.get("modifiers", []), 1)
 
@@ -287,6 +291,10 @@ func register_hit() -> void:
 	var heal := get_modifier("health_on_hit")
 	if heal > 0.0 and health > 0.0:
 		health = minf(max_health, health + heal)
+		stats_changed.emit()
+	var charge := get_modifier("energy_on_hit")
+	if charge > 0.0:
+		energy = minf(max_energy, energy + charge)
 		stats_changed.emit()
 
 
@@ -524,7 +532,7 @@ func use_tonic(tonic_id: String) -> bool:
 		"tonic_" + tonic_id,
 		String(tdef.get("short_label", tonic_id)),
 		String(tdef.get("color_hex", "#e0c070")),
-		float(tdef.get("duration", 25.0)),
+		float(tdef.get("duration", 25.0)) * (1.0 + get_modifier("tonic_duration_pct")),
 		tdef.get("modifiers", [])
 	)
 	return true
@@ -575,6 +583,7 @@ func to_save_dict() -> Dictionary:
 		"skill_progress": skill_progress.duplicate(true),
 		"inventory": inventory.to_dict(),
 		"delve": delve.to_dict(),
+		"codex": codex.to_dict(),
 		"gold": gold,
 		"tonics": tonics.duplicate(true),
 		"run_seed": run_seed,
@@ -647,6 +656,8 @@ func load_save_dict(data: Dictionary) -> void:
 	else:
 		delve.reset()
 		delve.import_legacy(attuned_floors, stratum_1_cleared)
+	var codex_dict: Variant = data.get("codex", {})
+	codex.from_dict(codex_dict if codex_dict is Dictionary else {})
 	gold = maxi(0, int(data.get("gold", 0)))
 
 	tonics.clear()
@@ -723,9 +734,9 @@ func enter_floor(floor_number: int) -> void:
 		var suffix := " · Stratum I Cleared" if stratum_1_cleared else ""
 		current_stratum_name = "Chalkhead Delve Camp · Ruin Mouth%s" % suffix
 	else:
-		var stratum := DataLoader.get_stratum_def(current_region_id, "chalk_foundations")
+		var ruin := DelveTracker.get_ruin_def(delve.current_ruin_id)
 		var max_f := StratumGenerator.get_max_floor()
-		current_stratum_name = "%s · Floor %d / %d" % [stratum.get("name", "Stratum I"), floor_number, max_f]
+		current_stratum_name = "%s · Floor %d / %d" % [ruin.get("name", "Stratum I"), floor_number, max_f]
 	delve.record_floor_reached(floor_number)
 	progression_changed.emit()
 

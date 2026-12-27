@@ -11,7 +11,7 @@ class_name CharacterModal
 
 signal title_menu_requested
 
-enum Tab { CHARACTER, LOADOUT, GEAR, ENCHANT, CRUCIBLE, STASH }
+enum Tab { CHARACTER, LOADOUT, GEAR, ENCHANT, CRUCIBLE, STASH, CODEX }
 
 const STAT_META: Dictionary = {
 	"might": {"blurb": "Physical & Quake power", "color": Color(0.95, 0.56, 0.30)},
@@ -32,6 +32,7 @@ var _gear_page: GearPage
 var _enchant_page: EnchantPage
 var _crucible_page: CruciblePage
 var _stash_page: StashPage
+var _codex_page: CodexPage
 
 var _xp_bar: ProgressBar
 var _xp_label: Label
@@ -122,6 +123,7 @@ func _build() -> void:
 	_add_tab_button(header, Tab.ENCHANT, "ENCHANT")
 	_add_tab_button(header, Tab.CRUCIBLE, "CRUCIBLE")
 	_add_tab_button(header, Tab.STASH, "STASH")
+	_add_tab_button(header, Tab.CODEX, "CODEX")
 
 	_title = UiKit.label("", 15, UiKit.GOLD)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -152,10 +154,13 @@ func _build() -> void:
 	column.add_child(_crucible_page)
 	_stash_page = StashPage.new()
 	column.add_child(_stash_page)
+	_codex_page = CodexPage.new()
+	_codex_page.setup(GameState.codex)
+	column.add_child(_codex_page)
 
 
 func _add_tab_button(parent: Control, tab: Tab, text: String) -> void:
-	var btn := UiKit.button(text, Vector2(108.0, 50.0), 13)
+	var btn := UiKit.button(text, Vector2(94.0, 50.0), 13)
 	btn.pressed.connect(_show_tab.bind(tab))
 	parent.add_child(btn)
 	_tab_buttons[tab] = btn
@@ -271,8 +276,7 @@ func _build_character_page() -> Control:
 
 	var list := _scroll_list(col3)
 	for perk_id: String in DataLoader.perks_by_id:
-		if GameState.is_perk_in_pool(perk_id):
-			_perk_cards[perk_id] = _add_card(list, _on_perk_pressed.bind(perk_id))
+		_perk_cards[perk_id] = _add_card(list, _on_perk_pressed.bind(perk_id))
 	return page
 
 
@@ -347,8 +351,7 @@ func _build_loadout_page() -> Control:
 	# Scrollable Skill Grimoire with XP progress bars & affinity matchup badges
 	var list := _scroll_list(page)
 	for skill_id: String in DataLoader.skills_by_id:
-		if skill_id != GameState.primary_skill_id:
-			_skill_cards[skill_id] = _add_skill_card(list, _on_skill_pressed.bind(skill_id))
+		_skill_cards[skill_id] = _add_skill_card(list, _on_skill_pressed.bind(skill_id))
 	return page
 
 
@@ -518,6 +521,7 @@ func _refresh() -> void:
 	_enchant_page.visible = in_hub and _tab == Tab.ENCHANT
 	_crucible_page.visible = in_hub and _tab == Tab.CRUCIBLE
 	_stash_page.visible = in_hub and _tab == Tab.STASH
+	_codex_page.visible = _tab == Tab.CODEX
 	for tab: Tab in _tab_buttons:
 		UiKit.set_highlight(_tab_buttons[tab], tab == _tab)
 	_title.text = "%s · Lv.%d · Slot %d" % [
@@ -538,6 +542,8 @@ func _refresh() -> void:
 			_crucible_page.refresh()
 		Tab.STASH:
 			_stash_page.refresh()
+		Tab.CODEX:
+			_codex_page.refresh()
 
 
 func _refresh_character() -> void:
@@ -581,6 +587,10 @@ func _refresh_character() -> void:
 	for perk_id: String in _perk_cards:
 		var perk := DataLoader.get_perk_def(perk_id)
 		var card: Dictionary = _perk_cards[perk_id]
+		var in_pool := GameState.is_perk_in_pool(perk_id)
+		card["card"].visible = in_pool
+		if not in_pool:
+			continue
 		var lock_reason := GameState.get_perk_lock_reason(perk_id)
 		var rank := GameState.get_perk_rank(perk_id)
 		var max_r := int(perk.get("max_rank", 1))
@@ -642,9 +652,9 @@ func _refresh_loadout() -> void:
 
 	for skill_id: String in _skill_cards:
 		var card: Dictionary = _skill_cards[skill_id]
-		var unlocked := GameState.is_skill_unlocked(skill_id)
-		card["card"].visible = unlocked
-		if not unlocked:
+		var show := GameState.is_skill_unlocked(skill_id) and skill_id != GameState.primary_skill_id
+		card["card"].visible = show
+		if not show:
 			continue
 		var sdef := DataLoader.get_skill_def(skill_id)
 		var state := GameState.get_skill_state(skill_id)
