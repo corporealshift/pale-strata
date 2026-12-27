@@ -475,27 +475,27 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 	GameState.unspent_stat_points = 3
 	GameState.unspent_perk_points = 1
 
-	# Visual inspection showcasing Bustling Town (new buildings & 15 townsfolk) + 3D Gear Icons + Class Perks/Skills!
+	# Visual inspection showcasing all 4 new Chalkhead Town districts (Guild Hall, Smithy, Market, Homes)!
 	var shots: Array[Dictionary] = [
 		{
-			"name": "01_bustling_town_square.png", "floor": -2, "mode": "town_busy",
+			"name": "01_archivist_guild_hall.png", "floor": -2, "mode": "town_guild",
 			"class_id": "delver",
-			"cam": Vector3(14.5, 19.0, 18.5), "look": Vector3(0.0, 1.4, 0.0),
+			"cam": Vector3(13.5, 16.5, 17.0), "look": Vector3(-1.5, 2.2, -1.0),
 		},
 		{
-			"name": "02_town_tavern_apothecary.png", "floor": -2, "mode": "town_south",
-			"class_id": "resonant",
-			"cam": Vector3(14.0, 17.5, 18.0), "look": Vector3(-1.0, 1.8, 1.5),
+			"name": "02_blacksmith_smithy.png", "floor": -2, "mode": "town_smithy",
+			"class_id": "delver",
+			"cam": Vector3(13.0, 14.5, 13.5), "look": Vector3(-1.5, 1.8, 0.5),
 		},
 		{
-			"name": "03_gear_3d_icons.png", "floor": -2, "mode": "gear_ui",
+			"name": "03_market_quarter.png", "floor": -2, "mode": "town_market",
 			"class_id": "surveyor",
-			"cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 1.0, 0.0),
+			"cam": Vector3(14.5, 16.5, 17.0), "look": Vector3(1.5, 1.6, 0.0),
 		},
 		{
-			"name": "04_class_skills_energy.png", "floor": -2, "mode": "skills_ui",
+			"name": "04_homes_and_tavern.png", "floor": -2, "mode": "town_homes",
 			"class_id": "resonant",
-			"cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 1.0, 0.0),
+			"cam": Vector3(14.5, 17.0, 17.5), "look": Vector3(0.0, 1.8, 1.0),
 		},
 	]
 
@@ -541,12 +541,18 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 
 		_hud.visible = true
 		var mode := String(s["mode"])
-		if mode == "town_busy":
-			_player.place_at(Vector3(0.0, 0.08, 4.5), Vector3.FORWARD)
-			_camera_pivot.position = Vector3(1.5, 0.0, -2.5)
-		elif mode == "town_south":
-			_player.place_at(Vector3(-3.0, 0.08, 9.5), Vector3(-0.6, 0.0, 0.8).normalized())
-			_camera_pivot.position = Vector3(-1.5, 0.0, 10.5)
+		if mode == "town_guild":
+			_player.place_at(Vector3(-11.5, 0.08, -7.2), Vector3(-0.3, 0.0, -0.95).normalized())
+			_camera_pivot.position = Vector3(-12.5, 0.0, -13.2)
+		elif mode == "town_smithy":
+			_player.place_at(Vector3(-11.2, 0.08, 1.4), Vector3(-1.0, 0.0, 0.0))
+			_camera_pivot.position = Vector3(-15.5, 0.0, 2.2)
+		elif mode == "town_market":
+			_player.place_at(Vector3(12.2, 0.08, 1.2), Vector3(1.0, 0.0, 0.0))
+			_camera_pivot.position = Vector3(16.8, 0.0, 1.0)
+		elif mode == "town_homes":
+			_player.place_at(Vector3(-2.5, 0.08, 16.5), Vector3(0.2, 0.0, 0.95).normalized())
+			_camera_pivot.position = Vector3(-1.5, 0.0, 18.8)
 		elif mode == "gear_ui":
 			for bid: String in ["runed_waraxe", "tuning_stave", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves", "quartz_pendant", "first_builder_seal", "monolith_hammer", "ossuary_crown"]:
 				var bdef: Dictionary = DataLoader.item_bases_by_id.get(bid, {})
