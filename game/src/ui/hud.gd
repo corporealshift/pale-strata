@@ -108,7 +108,10 @@ func _build_ui() -> void:
 
 	_info_label = Label.new()
 	_info_label.add_theme_font_size_override("font_size", 14)
-	_info_label.add_theme_color_override("font_color", Color(0.92, 0.87, 0.76))
+	_info_label.add_theme_color_override("font_color", Color(0.96, 0.92, 0.82))
+	_info_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.88))
+	_info_label.add_theme_constant_override("shadow_offset_x", 1)
+	_info_label.add_theme_constant_override("shadow_offset_y", 1)
 	top_left.add_child(_info_label)
 
 	_hp_bar = _make_bar(Color(0.76, 0.22, 0.22), Color(0.14, 0.08, 0.09, 0.85))
@@ -122,6 +125,9 @@ func _build_ui() -> void:
 	top_left.add_child(_xp_bar)
 
 	_gold_label = UiKit.label("", 15, GroundGold3D.COLOR)
+	_gold_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.88))
+	_gold_label.add_theme_constant_override("shadow_offset_x", 1)
+	_gold_label.add_theme_constant_override("shadow_offset_y", 1)
 	top_left.add_child(_gold_label)
 
 	_buff_strip = UiKit.label("", 13, Color(0.55, 0.92, 1.0))

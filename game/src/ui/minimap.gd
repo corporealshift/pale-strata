@@ -92,6 +92,8 @@ func _draw() -> void:
 	var avail := size - Vector2(pad * 2.0, pad * 2.0)
 	var scale_f := minf(avail.x / maxf(1.0, _bounds.size.x), avail.y / maxf(1.0, _bounds.size.y))
 
+	var is_overworld := floor_map.floor_number == -1
+
 	# Draw discovered bridges/passages first
 	for b in floor_map.bridges:
 		var any_disc := false
@@ -103,9 +105,10 @@ func _draw() -> void:
 		var br: Rect2 = b["rect"]
 		var tl := _world_to_map(br.position.x, br.position.y)
 		var r2 := Rect2(tl, br.size * scale_f)
-		draw_rect(r2, Color(0.32, 0.39, 0.48, 0.72), true)
+		var b_col := Color(0.50, 0.44, 0.30, 0.72) if is_overworld else Color(0.32, 0.39, 0.48, 0.72)
+		draw_rect(r2, b_col, true)
 
-	# Draw discovered rooms
+	# Draw discovered rooms / wilderness valleys
 	for i in range(floor_map.rooms.size()):
 		if not floor_map.discovered_rooms.get(i, false):
 			continue
@@ -113,12 +116,31 @@ func _draw() -> void:
 		var tl := _world_to_map(rr.position.x, rr.position.y)
 		var r2 := Rect2(tl, rr.size * scale_f)
 		var fill := Color(0.20, 0.25, 0.32, 0.80)
-		if floor_map.floor_number == 0:
+		var border := Color(0.62, 0.68, 0.76, 0.75)
+		if is_overworld:
+			fill = Color(0.30, 0.34, 0.22, 0.80)
+			border = Color(0.76, 0.68, 0.48, 0.65)
+		elif floor_map.floor_number == 0:
 			fill = Color(0.28, 0.24, 0.19, 0.82)
 		elif i == floor_map.exit_room:
 			fill = Color(0.26, 0.22, 0.30, 0.85)
 		draw_rect(r2, fill, true)
-		draw_rect(r2, Color(0.62, 0.68, 0.76, 0.75), false, 1.2)
+		draw_rect(r2, border, false, 1.2)
+
+	# On the Overworld, draw discovered ruin entrances & Town Gate clearly!
+	if is_overworld:
+		for ex in floor_map.extra_interactables:
+			if ex is CampStation3D:
+				var cs := ex as CampStation3D
+				var r_idx := floor_map.area_at(cs.global_position)
+				if not floor_map.discovered_rooms.get(r_idx, false):
+					continue
+				var ep := _world_to_map(cs.global_position.x, cs.global_position.z)
+				if cs.station_id == "to_town":
+					draw_rect(Rect2(ep - Vector2(3.5, 3.5), Vector2(7.0, 7.0)), Color(0.98, 0.84, 0.44, 0.96), true)
+				elif cs.station_id.begins_with("ruin_"):
+					var dpts := PackedVector2Array([ep + Vector2(0, -5.0), ep + Vector2(5.0, 0), ep + Vector2(0, 5.0), ep + Vector2(-5.0, 0)])
+					draw_colored_polygon(dpts, Color(0.36, 0.94, 1.0, 0.98))
 
 	# Icons for discovered Shrines, Chests, Anchor, Descent Stairs
 	for sh in floor_map.shrines:

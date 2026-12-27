@@ -45,7 +45,7 @@ func _ready() -> void:
 	_camera = Camera3D.new()
 	_camera.fov = 26.0
 	_camera.near = 0.5
-	_camera.far = 160.0
+	_camera.far = 240.0
 	_camera.position = Vector3(11.5, 16.5, 14.5)
 	_camera_pivot.add_child(_camera)
 	_camera.look_at(_camera_pivot.position + Vector3(0.0, 0.9, 0.0), Vector3.UP)
@@ -212,7 +212,7 @@ func _load_floor(floor_number: int, at_anchor: bool) -> void:
 			enemy.connect("killed", _on_enemy_killed)
 		_player.set_enemies(_floor.enemies)
 		_loot.enter_floor(_floor)
-		_player.place_at(Vector3(0.0, 0.08, 20.4), Vector3.FORWARD)
+		_player.place_at(Vector3(0.0, 0.08, 60.0), Vector3.FORWARD)
 	elif floor_number == 0:
 		_floor = CampBuilder.build()
 		add_child(_floor)
@@ -468,43 +468,31 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 	GameState.unspent_stat_points = 3
 	GameState.unspent_perk_points = 1
 
-	# Visual inspection showcasing Procedural 3D Gear Variations, Living Town NPCs, Overworld Landmarks & Stratum II Copper Root!
+	# Visual inspection showcasing our expansive Colorado-meets-Greece Overworld!
 	var shots: Array[Dictionary] = [
 		{
-			"name": "01_proc_gear_quake.png", "floor": -2, "mode": "proc_a",
-			"rarity": "rare", "vseed": 1001, "tag": "quake",
-			"equip": ["runed_waraxe", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
-			"cam": Vector3(3.4, 3.8, 4.2), "look": Vector3(0.0, 1.05, 0.0),
-		},
-		{
-			"name": "02_proc_gear_harmonic.png", "floor": -2, "mode": "proc_b",
-			"rarity": "unique", "vseed": 7749, "tag": "harmonic",
-			"equip": ["runed_waraxe", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
-			"cam": Vector3(3.4, 3.8, 4.2), "look": Vector3(0.0, 1.05, 0.0),
-		},
-		{
-			"name": "03_living_town_npcs.png", "floor": -2, "mode": "town_npcs",
-			"rarity": "rare", "vseed": 3022, "tag": "precision",
-			"equip": ["fissure_glaive", "surveyor_tricorne", "archivist_mantle", "crystal_gauntlets", "shaft_runners"],
-			"cam": Vector3(11.5, 15.5, 14.0), "look": Vector3(-1.5, 0.9, -1.0),
-		},
-		{
-			"name": "04_overworld_landmarks.png", "floor": -1, "mode": "ow_watch",
-			"rarity": "rare", "vseed": 4411, "tag": "quake",
-			"equip": ["monolith_hammer", "ossuary_crown", "stalker_carapace", "riveted_grips", "dredger_greaves"],
-			"cam": Vector3(13.5, 17.5, 16.5), "look": Vector3(-1.5, 1.8, -3.5),
-		},
-		{
-			"name": "05_stratum2_copper_root.png", "floor": 5, "mode": "stratum2",
-			"rarity": "unique", "vseed": 8899, "tag": "harmonic",
-			"equip": ["fissure_glaive", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
-			"cam": Vector3(10.5, 14.0, 13.0), "look": Vector3(0.0, 0.9, -0.5),
-		},
-		{
-			"name": "06_town_gate_guards.png", "floor": -2, "mode": "town_gate",
-			"rarity": "rare", "vseed": 3307, "tag": "precision",
+			"name": "01_ow_foothills_trail.png", "floor": -1, "mode": "ow_foothills",
+			"rarity": "magic", "vseed": 1101, "tag": "quake",
 			"equip": ["survey_pick", "lamp_helm", "survey_rig", "riveted_grips", "iron_shod_boots"],
-			"cam": Vector3(8.5, 11.5, 12.5), "look": Vector3(0.0, 1.2, -3.0),
+			"cam": Vector3(13.0, 16.5, 16.0), "look": Vector3(0.0, 1.0, -3.5),
+		},
+		{
+			"name": "02_ow_aqueduct_gorge.png", "floor": -1, "mode": "ow_aqueduct",
+			"rarity": "rare", "vseed": 2202, "tag": "harmonic",
+			"equip": ["fissure_glaive", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
+			"cam": Vector3(15.5, 18.0, 18.5), "look": Vector3(3.0, 1.4, -3.0),
+		},
+		{
+			"name": "03_ow_watchtower_bluff.png", "floor": -1, "mode": "ow_watchtower",
+			"rarity": "rare", "vseed": 3303, "tag": "precision",
+			"equip": ["harpoon_bow", "ossuary_crown", "stalker_carapace", "riveted_grips", "dredger_greaves"],
+			"cam": Vector3(16.0, 18.5, 19.0), "look": Vector3(-4.0, 1.8, -3.5),
+		},
+		{
+			"name": "04_ow_cliff_temple.png", "floor": -1, "mode": "ow_temple",
+			"rarity": "unique", "vseed": 4404, "tag": "quake",
+			"equip": ["runed_waraxe", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
+			"cam": Vector3(15.0, 17.0, 18.5), "look": Vector3(0.0, 2.0, -5.5),
 		},
 	]
 
@@ -547,28 +535,18 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 
 		_hud.visible = true
 		var mode := String(s["mode"])
-		if mode == "proc_a" or mode == "proc_b":
-			_player.place_at(Vector3(0.0, 0.08, 7.0), Vector3(0.48, 0.0, 0.88).normalized())
-			_camera_pivot.position = Vector3(0.0, 0.0, 7.0)
-		elif mode == "town_npcs":
-			_player.place_at(Vector3(-11.8, 0.08, 4.4), Vector3(-0.7, 0.0, -0.7).normalized())
-			_camera_pivot.position = Vector3(-13.2, 0.0, 3.8)
-		elif mode == "ow_watch":
-			_player.place_at(Vector3(-8.5, 0.08, -19.5), Vector3(-0.65, 0.0, -0.76).normalized())
-			_camera_pivot.position = Vector3(-11.0, 0.0, -19.5)
-		elif mode == "town_gate":
-			_player.place_at(Vector3(0.0, 0.08, -12.5), Vector3.FORWARD)
-			_camera_pivot.position = Vector3(0.0, 0.0, -14.0)
-		elif mode == "stratum2":
-			var r1 := _floor.get_room_center(mini(1, _floor.rooms.size() - 1))
-			_player.place_at(r1 + Vector3(0.0, 0.08, 3.2), Vector3.FORWARD)
-			_camera_pivot.position = r1
-			var s2fill := OmniLight3D.new()
-			s2fill.light_color = Color(0.75, 0.98, 0.90)
-			s2fill.light_energy = 2.6
-			s2fill.omni_range = 16.0
-			s2fill.position = r1 + Vector3(0.0, 4.5, 2.5)
-			_floor.add_child(s2fill)
+		if mode == "ow_foothills":
+			_player.place_at(Vector3(1.5, 0.08, 37.0), Vector3(0.1, 0.0, -1.0).normalized())
+			_camera_pivot.position = Vector3(1.5, 0.0, 35.0)
+		elif mode == "ow_aqueduct":
+			_player.place_at(Vector3(6.5, 0.08, 4.0), Vector3(0.35, 0.0, -0.94).normalized())
+			_camera_pivot.position = Vector3(11.0, 0.0, -1.5)
+		elif mode == "ow_watchtower":
+			_player.place_at(Vector3(-44.0, 0.08, -26.0), Vector3(-0.6, 0.0, -0.8).normalized())
+			_camera_pivot.position = Vector3(-49.0, 0.0, -31.0)
+		elif mode == "ow_temple":
+			_player.place_at(Vector3(0.0, 0.08, -66.0), Vector3.FORWARD)
+			_camera_pivot.position = Vector3(0.0, 0.0, -72.0)
 		_camera.position = s["cam"]
 		_camera.look_at(_camera_pivot.global_position + s["look"], Vector3.UP)
 
@@ -689,7 +667,9 @@ func _build_environment() -> void:
 	_dir_light.light_color = Color(0.56, 0.72, 0.94)
 	_dir_light.light_energy = 0.18
 	_dir_light.shadow_enabled = true
-	_dir_light.directional_shadow_max_distance = 44.0
+	_dir_light.shadow_bias = 0.04
+	_dir_light.shadow_normal_bias = 2.0
+	_dir_light.directional_shadow_max_distance = 58.0
 	_dir_light.rotation_degrees = Vector3(-48.0, -34.0, 0.0)
 	add_child(_dir_light)
 
@@ -698,18 +678,32 @@ func _apply_lighting_for_floor(floor_number: int) -> void:
 	if _world_env == null or _dir_light == null:
 		return
 	var env := _world_env.environment
-	if floor_number == -2 or floor_number == -1:
-		# Frontier Town & Pale Shelf Overworld: crisp windswept golden-slate plateau daylight!
-		# Continuous horizon ground covers all sides — hide the dungeon chasm backdrop completely!
-		_sky_mat.sky_top_color = Color(0.14, 0.22, 0.34)
-		_sky_mat.sky_horizon_color = Color(0.42, 0.50, 0.58)
-		_sky_mat.ground_horizon_color = Color(0.24, 0.30, 0.38)
+	if floor_number == -1:
+		# The Pale Shelf Overworld: crisp golden late-afternoon Colorado-meets-Greece mountain sunlight!
+		_sky_mat.sky_top_color = Color(0.22, 0.42, 0.66)
+		_sky_mat.sky_horizon_color = Color(0.72, 0.76, 0.80)
+		_sky_mat.ground_horizon_color = Color(0.46, 0.42, 0.34)
+		env.ambient_light_color = Color(0.50, 0.54, 0.58)
+		env.ambient_light_energy = 0.38
+		env.tonemap_exposure = 0.94
+		env.fog_light_color = Color(0.66, 0.64, 0.56)
+		env.fog_density = 0.0034
+		_dir_light.light_color = Color(1.0, 0.88, 0.70)
+		_dir_light.light_energy = 0.82
+		if _vista_mesh != null:
+			_vista_mesh.visible = false
+	elif floor_number == -2:
+		# Frontier Town: warm golden-slate plateau daylight!
+		_sky_mat.sky_top_color = Color(0.18, 0.30, 0.46)
+		_sky_mat.sky_horizon_color = Color(0.52, 0.58, 0.64)
+		_sky_mat.ground_horizon_color = Color(0.30, 0.34, 0.38)
+		env.ambient_light_color = Color(0.42, 0.46, 0.52)
 		env.ambient_light_energy = 0.62
 		env.tonemap_exposure = 1.08
-		env.fog_light_color = Color(0.32, 0.38, 0.42)
-		env.fog_density = 0.006
+		env.fog_light_color = Color(0.38, 0.42, 0.44)
+		env.fog_density = 0.005
 		_dir_light.light_color = Color(0.96, 0.88, 0.76)
-		_dir_light.light_energy = 0.82
+		_dir_light.light_energy = 0.88
 		if _vista_mesh != null:
 			_vista_mesh.visible = false
 	elif floor_number == 0:
