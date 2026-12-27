@@ -468,15 +468,33 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 	GameState.unspent_stat_points = 3
 	GameState.unspent_perk_points = 1
 
-	# Visual inspection showcasing Surveyor ShootCrossbow & Resonant CastStaff animations!
+	# Visual inspection showcasing the rebuilt Overworld, Stratum II Copper Root & 3 playable classes!
 	var shots: Array[Dictionary] = [
 		{
-			"name": "01_surveyor_crossbow.png", "floor": -1, "mode": "anim_surveyor",
+			"name": "20-overworld-aqueduct-gorge.png", "floor": -1, "mode": "ow_aqueduct",
+			"rarity": "rare", "vseed": 2202, "tag": "harmonic",
+			"equip": ["fissure_glaive", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
+			"cam": Vector3(15.5, 18.0, 18.5), "look": Vector3(3.0, 1.4, -3.0),
+		},
+		{
+			"name": "21-overworld-cliff-temple.png", "floor": -1, "mode": "ow_temple",
+			"rarity": "unique", "vseed": 4404, "tag": "quake",
+			"equip": ["runed_waraxe", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
+			"cam": Vector3(15.0, 17.0, 18.5), "look": Vector3(0.0, 2.0, -5.5),
+		},
+		{
+			"name": "22-stratum2-copper-root.png", "floor": 5, "mode": "stratum2",
+			"rarity": "unique", "vseed": 8899, "tag": "harmonic",
+			"equip": ["fissure_glaive", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
+			"cam": Vector3(10.5, 14.0, 13.0), "look": Vector3(0.0, 0.9, -0.5),
+		},
+		{
+			"name": "23-surveyor-crossbow.png", "floor": -1, "mode": "anim_surveyor",
 			"class_id": "surveyor",
 			"cam": Vector3(4.2, 3.6, 5.2), "look": Vector3(0.3, 1.1, 0.3),
 		},
 		{
-			"name": "02_resonant_stave.png", "floor": -1, "mode": "anim_resonant",
+			"name": "24-resonant-stave.png", "floor": -1, "mode": "anim_resonant",
 			"class_id": "resonant",
 			"cam": Vector3(4.2, 3.6, 5.2), "look": Vector3(0.3, 1.1, 0.3),
 		},
@@ -524,7 +542,23 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 
 		_hud.visible = true
 		var mode := String(s["mode"])
-		if mode == "anim_surveyor":
+		if mode == "ow_aqueduct":
+			_player.place_at(Vector3(6.5, 0.08, 4.0), Vector3(0.35, 0.0, -0.94).normalized())
+			_camera_pivot.position = Vector3(11.0, 0.0, -1.5)
+		elif mode == "ow_temple":
+			_player.place_at(Vector3(0.0, 0.08, -66.0), Vector3.FORWARD)
+			_camera_pivot.position = Vector3(0.0, 0.0, -72.0)
+		elif mode == "stratum2":
+			var r1 := _floor.get_room_center(mini(1, _floor.rooms.size() - 1))
+			_player.place_at(r1 + Vector3(0.0, 0.08, 3.2), Vector3.FORWARD)
+			_camera_pivot.position = r1
+			var s2fill := OmniLight3D.new()
+			s2fill.light_color = Color(0.75, 0.98, 0.90)
+			s2fill.light_energy = 2.6
+			s2fill.omni_range = 16.0
+			s2fill.position = r1 + Vector3(0.0, 4.5, 2.5)
+			_floor.add_child(s2fill)
+		elif mode == "anim_surveyor":
 			_player.place_at(Vector3(0.0, 0.08, 56.0), Vector3(0.75, 0.0, 0.66).normalized())
 			_camera_pivot.position = Vector3(0.0, 0.0, 56.0)
 			_player.cast_skill(GameState.primary_skill_id, Vector2.ZERO, false)
