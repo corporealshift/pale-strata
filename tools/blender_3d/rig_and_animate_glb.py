@@ -219,15 +219,25 @@ def compute_ref_foreground_bbox_and_maps(ref_path: str, is_husk: bool, is_metal:
                 bg_mask[ny, nx] = True
                 q.append((ny, nx))
 
+    # Also mask enclosed neutral studio-grey pockets (between thighs / fingers / armpits)
+    # so UV projection NEVER bleeds white studio background onto inner thighs or hands!
+    lum_full = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
+    studio_pocket = (dist < 0.14) & (sat < 0.055) & (lum_full > 0.68)
+    bg_mask = bg_mask | studio_pocket
+    # Erode foreground 2px so edge anti-aliasing halo is replaced by clean garment color during dilation
     fg = ~bg_mask
+    fg_eroded = fg.copy()
+    for _ in range(2):
+        f_pad = np.pad(fg_eroded, 1, mode="constant", constant_values=False)
+        fg_eroded = f_pad[1:-1, 1:-1] & f_pad[:-2, 1:-1] & f_pad[2:, 1:-1] & f_pad[1:-1, :-2] & f_pad[1:-1, 2:]
     ys, xs = np.where(fg)
     y0, y1 = int(ys.min()), int(ys.max())
     x0, x1 = int(xs.min()), int(xs.max())
 
-    # Dilate foreground colors outward 14px into background so silhouette edges never sample studio grey!
+    # Dilate foreground colors outward 22px into background & inner-thigh pockets!
     filled = rgb.copy()
-    valid = fg.copy()
-    for _ in range(14):
+    valid = fg_eroded.copy()
+    for _ in range(22):
         need = ~valid
         if not need.any():
             break

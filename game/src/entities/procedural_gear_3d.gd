@@ -86,7 +86,7 @@ static func _build_weapon(
 			root.add_child(base_w)
 			_apply_subtle_tint(base_w, mats["primary_color"], rarity)
 		if rarity != "normal" or ilvl >= 3:
-			_add_point_glow(root, theme["color"], Vector3(0.0, 0.0, 1.05), 1.35 if rarity == "unique" else 0.95)
+			_add_point_glow(root, theme["color"], Vector3(0.0, 0.0, 1.05), 0.55 if rarity == "unique" else 0.40)
 		return
 
 	var arch: Dictionary = WEAPON_ARCHETYPES.get(base_id, WEAPON_ARCHETYPES["runed_waraxe"])
@@ -133,7 +133,7 @@ static func _build_weapon(
 			mn.position = head_shift + (Vector3(0.0, 0.0, 0.24) if head_name.begins_with("WHead_glaive") else Vector3.ZERO)
 			_reskin_part(mn, mats)
 			root.add_child(mn)
-		var energy := 1.15 if rarity == "unique" else (0.85 if rarity == "rare" else 0.58)
+		var energy := 0.65 if rarity == "unique" else (0.48 if rarity == "rare" else 0.34)
 		_add_point_glow(root, theme["color"], Vector3(0.0, 0.0, 1.25), energy)
 
 
@@ -153,19 +153,17 @@ static func _build_helm(
 		root.add_child(base_h)
 		_apply_subtle_tint(base_h, mats["primary_color"], rarity)
 
-	# Layer procedural crest / horns / goggles / tiara onto Magic/Rare/Unique or ilvl>=3 helms!
-	if parts_kit != null and (rarity != "normal" or ilvl >= 3):
-		var add_idx := rng.randi_range(0, HELM_ADDS.size() - 1)
-		if rarity == "unique" and rng.randf() < 0.55:
-			add_idx = 5  # ornate halo rivets or crystal tiara
-		var hn := _clone_part(parts_kit, HELM_ADDS[add_idx])
+	# Subtle crest plume only on simple miners_hood (keep lamp_helm, diving bell, crown, mask & tricorne pure!)
+	if parts_kit != null and base_id == "miners_hood" and (rarity in ["rare", "unique"] or ilvl >= 5):
+		var hn := _clone_part(parts_kit, "HAdd_crest_plume")
 		if hn != null:
+			hn.scale = Vector3(0.84, 0.84, 0.84)
 			_reskin_part(hn, mats)
 			root.add_child(hn)
 
 	if base_id in ["lamp_helm", "verdigris_diving_helm", "ossuary_crown"] or rarity == "unique":
 		var col: Color = Color(0.32, 0.96, 0.56) if base_id == "ossuary_crown" else (theme["color"] if rarity == "unique" else Color(1.0, 0.78, 0.34))
-		_add_point_glow(root, col, Vector3(0.0, 0.22, 0.45), 1.65)
+		_add_point_glow(root, col, Vector3(0.0, 0.22, 0.42), 0.55)
 
 
 static func _build_chest(
@@ -179,6 +177,8 @@ static func _build_chest(
 	parts_kit: Node3D,
 	rng: RandomNumberGenerator,
 ) -> void:
+	# Each sculpted Chest_<base_id> already carries its matched anatomical cuirass & layered pauldrons!
+	# Never double-stack extra pauldrons on top of existing pauldrons!
 	var base_c := _clone_part(base_kit, "Chest_" + base_id)
 	if base_c != null:
 		root.add_child(base_c)
@@ -187,28 +187,21 @@ static func _build_chest(
 	if parts_kit == null:
 		return
 
-	# Procedural shoulder ornament / pauldrons for Magic+ or ilvl >= 3
-	if rarity != "normal" or ilvl >= 3:
-		var p_idx := rng.randi_range(0, CHEST_PAULDRONS.size() - 1)
-		if String(theme["id"]) == "harmonic" and rng.randf() < 0.5:
-			p_idx = 3  # glowing crystal shoulders!
-		var pn := _clone_part(parts_kit, CHEST_PAULDRONS[p_idx])
-		if pn != null:
-			_reskin_part(pn, mats)
-			root.add_child(pn)
-
-	# Procedural back silhouette (dive tanks, glowing crystal rack, draped mantle, or lantern pack!)
-	if rarity in ["rare", "unique"] or ilvl >= 4 or rng.randf() < 0.42:
-		var b_idx := rng.randi_range(0, CHEST_BACKS.size() - 1)
-		var bn := _clone_part(parts_kit, CHEST_BACKS[b_idx])
+	# Optional compact back silhouette ONLY on Rare/Unique chests that do not already carry built-in back gear
+	if base_id not in ["dredger_harness", "archivist_mantle"] and (rarity in ["rare", "unique"] or ilvl >= 6):
+		var back_pool := ["CBack_crystal_rack", "CBack_lantern_pack"]
+		var bn := _clone_part(parts_kit, back_pool[rng.randi_range(0, back_pool.size() - 1)])
 		if bn != null:
+			bn.scale = Vector3(0.78, 0.78, 0.78)
+			bn.position = Vector3(0.0, 0.0, -0.04)
 			_reskin_part(bn, mats)
 			root.add_child(bn)
 
-	# Glowing chest core emblem on Rare / Relic armor
-	if rarity in ["rare", "unique"]:
+	# Subtle glowing chest emblem ONLY on Rare/Unique chests that lack a built-in chest core
+	if base_id in ["padded_vest", "shoring_plate"] and rarity in ["rare", "unique"]:
 		var cn := _clone_part(parts_kit, CHEST_CORES[rng.randi_range(0, CHEST_CORES.size() - 1)])
 		if cn != null:
+			cn.scale = Vector3(0.82, 0.82, 0.82)
 			_reskin_part(cn, mats)
 			root.add_child(cn)
 

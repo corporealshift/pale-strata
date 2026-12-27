@@ -475,27 +475,31 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 	GameState.unspent_stat_points = 3
 	GameState.unspent_perk_points = 1
 
-	# Visual inspection showcasing all 4 new Chalkhead Town districts (Guild Hall, Smithy, Market, Homes)!
+	# Visual inspection showcasing ALL 3 new hero models & resculpted fitted armor sets up close!
 	var shots: Array[Dictionary] = [
 		{
-			"name": "01_archivist_guild_hall.png", "floor": -2, "mode": "town_guild",
-			"class_id": "delver",
-			"cam": Vector3(13.5, 16.5, 17.0), "look": Vector3(-1.5, 2.2, -1.0),
+			"name": "01_delver_dredger_armor.png", "floor": -2, "mode": "hero_closeup",
+			"class_id": "delver", "rarity": "unique", "vseed": 2026, "tag": "quake",
+			"equip": ["fissure_glaive", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
+			"cam": Vector3(2.8, 2.3, 3.6), "look": Vector3(0.0, 1.05, 0.0),
 		},
 		{
-			"name": "02_blacksmith_smithy.png", "floor": -2, "mode": "town_smithy",
-			"class_id": "delver",
-			"cam": Vector3(13.0, 14.5, 13.5), "look": Vector3(-1.5, 1.8, 0.5),
+			"name": "02_delver_plate_gear.png", "floor": -2, "mode": "hero_closeup",
+			"class_id": "delver", "rarity": "rare", "vseed": 1104, "tag": "quake",
+			"equip": ["runed_waraxe", "lamp_helm", "shoring_plate", "riveted_grips", "hobnail_boots"],
+			"cam": Vector3(2.8, 2.3, 3.6), "look": Vector3(0.0, 1.05, 0.0),
 		},
 		{
-			"name": "03_market_quarter.png", "floor": -2, "mode": "town_market",
-			"class_id": "surveyor",
-			"cam": Vector3(14.5, 16.5, 17.0), "look": Vector3(1.5, 1.6, 0.0),
+			"name": "03_surveyor_scout_gear.png", "floor": -2, "mode": "hero_closeup_xbow",
+			"class_id": "surveyor", "rarity": "rare", "vseed": 3307, "tag": "precision",
+			"equip": ["harpoon_bow", "surveyor_tricorne", "padded_vest", "rope_wraps", "shaft_runners"],
+			"cam": Vector3(2.9, 2.3, 3.6), "look": Vector3(0.0, 1.05, 0.0),
 		},
 		{
-			"name": "04_homes_and_tavern.png", "floor": -2, "mode": "town_homes",
-			"class_id": "resonant",
-			"cam": Vector3(14.5, 17.0, 17.5), "look": Vector3(0.0, 1.8, 1.0),
+			"name": "04_resonant_archivist_gear.png", "floor": -2, "mode": "hero_closeup_staff",
+			"class_id": "resonant", "rarity": "unique", "vseed": 4412, "tag": "harmonic",
+			"equip": ["tuning_stave", "ossuary_crown", "archivist_mantle", "crystal_gauntlets", "shaft_runners"],
+			"cam": Vector3(2.9, 2.3, 3.6), "look": Vector3(0.0, 1.05, 0.0),
 		},
 	]
 
@@ -514,7 +518,7 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 
 		if s.has("class_id"):
 			GameState.init_character(String(s["class_id"]))
-		else:
+		if s.has("equip"):
 			GameState.inventory.clear()
 			var item_rar := String(s.get("rarity", "rare"))
 			var base_seed := int(s.get("vseed", 1001))
@@ -541,18 +545,13 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 
 		_hud.visible = true
 		var mode := String(s["mode"])
-		if mode == "town_guild":
-			_player.place_at(Vector3(-11.5, 0.08, -7.2), Vector3(-0.3, 0.0, -0.95).normalized())
-			_camera_pivot.position = Vector3(-12.5, 0.0, -13.2)
-		elif mode == "town_smithy":
-			_player.place_at(Vector3(-11.2, 0.08, 1.4), Vector3(-1.0, 0.0, 0.0))
-			_camera_pivot.position = Vector3(-15.5, 0.0, 2.2)
-		elif mode == "town_market":
-			_player.place_at(Vector3(12.2, 0.08, 1.2), Vector3(1.0, 0.0, 0.0))
-			_camera_pivot.position = Vector3(16.8, 0.0, 1.0)
-		elif mode == "town_homes":
-			_player.place_at(Vector3(-2.5, 0.08, 16.5), Vector3(0.2, 0.0, 0.95).normalized())
-			_camera_pivot.position = Vector3(-1.5, 0.0, 18.8)
+		if mode.begins_with("hero_closeup"):
+			_player.place_at(Vector3(0.0, 0.08, 6.0), Vector3(0.55, 0.0, 0.84).normalized())
+			_camera_pivot.position = Vector3(0.0, 0.0, 6.0)
+			if mode == "hero_closeup_xbow":
+				_player._play_anim("ShootCrossbow", true)
+			elif mode == "hero_closeup_staff":
+				_player._play_anim("CastStaff", true)
 		elif mode == "gear_ui":
 			for bid: String in ["runed_waraxe", "tuning_stave", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves", "quartz_pendant", "first_builder_seal", "monolith_hammer", "ossuary_crown"]:
 				var bdef: Dictionary = DataLoader.item_bases_by_id.get(bid, {})

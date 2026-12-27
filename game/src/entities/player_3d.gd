@@ -53,6 +53,8 @@ var _active_vfx: Array[Dictionary] = []
 var _enemies: Array[Node3D] = []
 var _equip_kit: Node3D
 var _parts_kit: Node3D
+var _hero_inst: Node3D
+var _loaded_class_id: String = ""
 var _default_weapon_mesh: Node3D
 var _bone_sockets: Dictionary = {}
 var _equip_instances: Dictionary = {}
@@ -79,20 +81,17 @@ func _ready() -> void:
 	_model_root.rotation.y = atan2(facing_dir.x, facing_dir.z)
 	add_child(_model_root)
 
-	var scene: PackedScene = load("res://assets/models/delver.glb")
-	if scene != null:
-		var inst := scene.instantiate()
-		_model_root.add_child(inst)
-		_anim_player = _find_animation_player(inst)
-		if _anim_player != null:
-			_configure_looping_anims()
-			var skel := _find_skeleton(inst)
-			_build_crossbow_animation(skel)
-			_build_staff_animation(skel)
-			_play_anim("Idle")
-		_setup_equipment_sockets(inst)
+	var kit_scene := load("res://assets/models/equipment_kit.glb") as PackedScene
+	if kit_scene != null:
+		_equip_kit = kit_scene.instantiate()
+	var parts_scene := load("res://assets/models/equipment_parts.glb") as PackedScene
+	if parts_scene != null:
+		_parts_kit = parts_scene.instantiate()
+
+	_load_class_model(GameState.active_class_id)
 
 	GameState.inventory.equipment_changed.connect(_sync_equipment_visuals)
+	GameState.progression_changed.connect(_on_game_state_changed)
 	_sync_equipment_visuals()
 
 	# Warm flickering amber hip lantern casting real-time 3D shadows across stone!
@@ -882,17 +881,48 @@ func _exit_tree() -> void:
 		_parts_kit.free()
 
 
+func _on_game_state_changed() -> void:
+	if _loaded_class_id != GameState.active_class_id:
+		_load_class_model(GameState.active_class_id)
+		_sync_equipment_visuals()
+
+
+func _load_class_model(class_id: String) -> void:
+	var cid := class_id if class_id in ["delver", "surveyor", "resonant"] else "delver"
+	var model_path := "res://assets/models/%s.glb" % cid
+	if not ResourceLoader.exists(model_path):
+		model_path = "res://assets/models/delver.glb"
+	if is_instance_valid(_hero_inst):
+		_hero_inst.queue_free()
+		_hero_inst = null
+	_bone_sockets.clear()
+	_equip_instances.clear()
+	_default_weapon_mesh = null
+	_anim_player = null
+	_current_anim = ""
+	_loaded_class_id = cid
+
+	var scene: PackedScene = load(model_path)
+	if scene == null:
+		return
+	var inst := scene.instantiate() as Node3D
+	_hero_inst = inst
+	_model_root.add_child(inst)
+	_anim_player = _find_animation_player(inst)
+	if _anim_player != null:
+		_configure_looping_anims()
+		var skel := _find_skeleton(inst)
+		_build_crossbow_animation(skel)
+		_build_staff_animation(skel)
+		_play_anim("Idle")
+	_setup_equipment_sockets(inst)
+
+
 func _setup_equipment_sockets(delver_inst: Node) -> void:
 	_default_weapon_mesh = delver_inst.find_child("MonolithPickHammer", true, false) as Node3D
 	var skel := _find_skeleton(delver_inst)
 	if skel == null:
 		return
-	var kit_scene := load("res://assets/models/equipment_kit.glb") as PackedScene
-	if kit_scene != null:
-		_equip_kit = kit_scene.instantiate()
-	var parts_scene := load("res://assets/models/equipment_parts.glb") as PackedScene
-	if parts_scene != null:
-		_parts_kit = parts_scene.instantiate()
 
 	for bone_name in ["DEF-hand.R", "DEF-head", "DEF-spine.003", "DEF-forearm.L", "DEF-forearm.R", "DEF-shin.L", "DEF-shin.R"]:
 		if skel.find_bone(bone_name) >= 0:
@@ -904,6 +934,8 @@ func _setup_equipment_sockets(delver_inst: Node) -> void:
 
 
 func _sync_equipment_visuals() -> void:
+	if _loaded_class_id != GameState.active_class_id:
+		_load_class_model(GameState.active_class_id)
 	if _equip_kit == null or _bone_sockets.is_empty():
 		return
 	for key: String in _equip_instances:
@@ -922,35 +954,36 @@ func _sync_equipment_visuals() -> void:
 		if wn != null:
 			_equip_instances["weapon"] = wn
 
-	# 2. Procedural 3D Helm (base helm + seed-rolled horns/crests/goggles/crystal tiaras & palette!)
+	# 2. Procedural 3D Helm (aligned to exact cranium center above DEF-head — zero forehead clipping!)
 	var h_item: Dictionary = eq.get("helm", {})
 	if not h_item.is_empty():
-		var hn := _attach_procedural_item(h_item, "DEF-head", Vector3.ZERO)
+		var hn := _attach_procedural_item(h_item, "DEF-head", Vector3(0.0, 0.034, 0.044))
 		if hn != null:
+			hn.scale = Vector3(1.10, 1.10, 1.10)
 			_equip_instances["helm"] = hn
 
-	# 3. Procedural 3D Chest Armor (base cuirass + procedural pauldrons, back-packs/tanks/mantles & chest core!)
+	# 3. Procedural 3D Chest Armor (tailored anatomical cuirass + layered pauldrons)
 	var c_item: Dictionary = eq.get("chest", {})
 	if not c_item.is_empty():
-		var cn := _attach_procedural_item(c_item, "DEF-spine.003", Vector3(0.0, 0.04, 0.0))
+		var cn := _attach_procedural_item(c_item, "DEF-spine.003", Vector3(0.0, 0.045, 0.015))
 		if cn != null:
 			_equip_instances["chest"] = cn
 
-	# 4. Gloves (both forearms)
+	# 4. Gloves (fitted snugly onto both forearms)
 	var g_item: Dictionary = eq.get("gloves", {})
 	if not g_item.is_empty():
-		var gl := _attach_procedural_item(g_item, "DEF-forearm.L", Vector3.ZERO)
-		var gr := _attach_procedural_item(g_item, "DEF-forearm.R", Vector3.ZERO)
+		var gl := _attach_procedural_item(g_item, "DEF-forearm.L", Vector3(-0.024, 0.02, -0.020))
+		var gr := _attach_procedural_item(g_item, "DEF-forearm.R", Vector3(0.024, 0.02, -0.020))
 		if gl != null:
 			_equip_instances["glove_l"] = gl
 		if gr != null:
 			_equip_instances["glove_r"] = gr
 
-	# 5. Boots (both shins)
+	# 5. Boots (fitted to exact shin mesh center relative to DEF-shin.L/R — zero floating buckets!)
 	var b_item: Dictionary = eq.get("boots", {})
 	if not b_item.is_empty():
-		var bl := _attach_procedural_item(b_item, "DEF-shin.L", Vector3.ZERO)
-		var br := _attach_procedural_item(b_item, "DEF-shin.R", Vector3.ZERO)
+		var bl := _attach_procedural_item(b_item, "DEF-shin.L", Vector3(0.105, -0.01, 0.078))
+		var br := _attach_procedural_item(b_item, "DEF-shin.R", Vector3(-0.105, -0.01, 0.078))
 		if bl != null:
 			_equip_instances["boot_l"] = bl
 		if br != null:

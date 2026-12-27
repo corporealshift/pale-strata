@@ -122,7 +122,7 @@ def parse_args():
     p.add_argument("--input", required=True)
     p.add_argument("--ref-image", required=True)
     p.add_argument("--output", required=True)
-    p.add_argument("--preset", choices=["delver", "husk", "spitter", "stalker", "guardian", "dredger", "acolyte", "colossus", "arbalest"], required=True)
+    p.add_argument("--preset", choices=["delver", "surveyor", "resonant", "husk", "spitter", "stalker", "guardian", "dredger", "acolyte", "colossus", "arbalest"], required=True)
     p.add_argument("--height", type=float, default=1.86)
     p.add_argument("--target-tris", type=int, default=14000)
     p.add_argument("--weapon-glb", default="")
@@ -1305,6 +1305,8 @@ def main():
 
     anim_maps = {
         "delver": DELVER_ANIM_MAP,
+        "surveyor": DELVER_ANIM_MAP,
+        "resonant": DELVER_ANIM_MAP,
         "husk": HUSK_ANIM_MAP,
         "spitter": SPITTER_ANIM_MAP,
         "stalker": STALKER_ANIM_MAP,
@@ -1359,19 +1361,20 @@ def main():
         mesh_obj,
         args.ref_image,
         is_husk=(args.preset in ("husk", "spitter", "guardian", "acolyte", "colossus")),
-        is_metal=(args.preset in ("delver", "dredger")),
+        is_metal=(args.preset == "dredger"),
         stem=args.preset,
     )
 
+    is_player_hero = args.preset in ("delver", "surveyor", "resonant")
     skin_mesh_via_mannequin(
         mesh_obj,
         arm,
         mannequin,
         target_height=args.height,
-        is_husk=(args.preset != "delver"),
+        is_husk=(not is_player_hero),
     )
 
-    if args.preset == "delver":
+    if is_player_hero:
         attach_delver_props(arm, args.weapon_glb, args.weapon_ref)
         apply_weapon_carry_to_run(arm)
         build_overhead_slam_action(arm)
