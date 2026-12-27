@@ -1,7 +1,7 @@
 # Pale Strata — Engineering & Milestone Plan
 
-> **Status:** Milestone 0 Complete (deployed & running on Android via wireless ADB)
-> **Next Up:** Milestone 1 — Vertical Slice (Combat Feel, First Enemy & Upgraded Art Pipeline)
+> **Status:** M0–M2 Complete; M3 Stratum I Dungeon, Chalkhead Camp, Gear Visuals, Death Stakes & Floor 4 Boss Ending Live on Android
+> **Next Up:** M3.5 — Overworld Exploration, Town Hub, Floor 1 Secrets & Dynamic Archivist Delve Crew
 > **See also:** `DESIGN.md` for full game design pillars and `CLAUDE.md` for engineering conventions.
 
 ---
@@ -61,30 +61,33 @@ All art is generated programmatically / by AI agents using a hybrid 3D workflow:
 - [x] Dynamically lit 12×12 **Chalk Foundations** isometric chamber with `LightOccluder2D` pillar shadows and glowing quartz clusters
 - [x] Headless validation + Godot 4.7.2 export templates installed + signed APK exported & deployed to Android phone via ADB
 
-### M1: Vertical Slice — Combat Feel, First Enemy & Art Upgrade — **NEXT**
-- [ ] **Combat Foundation (`game/src/combat/`):** Health/damage component, knockback, hitstop frames, damage numbers, death dissolve/corpse state, and melee/cone/line/ground-point hit detection.
-- [ ] **First Strata Enemy (e.g., *Chalk Stalker* or *Calcified Husk*):** Idle/patrol, aggro within light/sight range, wind-up telegraph (crucial for D1 tactical feel!), attack hitbox, stagger/hit-flash, and pack spacing/pathfinding (`AStarGrid2D` or steering).
-- [ ] **Player Combat Polish:** Take damage, brief invulnerability flash, death/respawn test loop, flask recharge on enemy kills, and real mechanical scaling when **use-based Skill XP** ranks up a skill (damage, radius, or rank-threshold bonus).
-- [ ] **Art Pipeline Upgrade (3D `.glb` + PBR):** Generate HD seamless PBR stone/armor/bone textures, build headless Blender 5.3 rigged & animated `.glb` models for **The Delver** (`Idle`, `Run`, `AttackCleave`, `CastSlam`, `Hit`, `Death`), **Calcified Husk** (`Idle`, `Walk`, `Attack`, `Hit`, `Death`), and the **Stratum I** 3D ruin kit (arches, pillars, flagstones, chasm bridge, glowing quartz clusters).
-- [ ] **Real-Time 3D Isometric World (`Node3D`):** Upgrade `main.tscn` to true 3D isometric (`Camera3D`, `WorldEnvironment` glow/fog, real 3D lantern shadows, drifting dust particles) keeping our multi-touch `MobileHUD`.
-- [ ] **Mobile Feel Pass:** Tune camera zoom, touch hit areas, safe-area padding for notch/rounded corners, and joystick/button spacing based on phone testing.
+### M1: Vertical Slice — Combat Feel, Enemies & 3D Art Pipeline — **DONE**
+- [x] **Combat Foundation (`game/src/combat/`):** Health/damage math, knockback, hitstop, damage numbers, enemy affinities/weaknesses (`damage_affinities.gd`), distinct weapon combat profiles (`weapon_profiles.gd`), and melee/cone/line/harpoon-bolt hit detection.
+- [x] **Stratum I Enemies:** `CalcifiedHusk3D` (stiff seizing walk + claw swipe + crystal haze), `ChalkStalker3D` (fast flanker), `QuartzSpitter3D` (ranged crystal bolts), and `StratumGuardian3D` (3-phase Floor 4 end boss).
+- [x] **3D `.glb` + PBR Pipeline (`tools/blender_3d/`):** Rigged Hunyuan3D/Blender character & enemy models, 47-prop ruined cliffside castle kit (`stratum1_kit.glb`), 15-piece wearable 3D weapon & armor kit (`equipment_kit.glb`), dedicated `ShootCrossbow` animation, and painted exterior cliffside vistas (`vista_*.jpg`).
+- [x] **Real-Time 3D Isometric World (`main_3d.gd`):** Forward Mobile Vulkan, darker Diablo-1 subterranean lighting, warm shadow-casting lantern, leaking waterfalls/cobwebs, dust motes, and multi-touch `MobileHUD`.
 
-**M1B done (mesh-agnostic combat feedback):** pooled 3D damage numbers (normal / heavy / crit / hurt), hitstop on heavy hits and crits, and Might/Dexterity/Resonance/Grit scaling in `src/combat/combat_math.gd`. Skill damage, scaling, knockback, guard, dash and requirements now live in `skills.json`.
+### M2: Core RPG Loop — Leveling, Tablets, Loot, Enchanting & Saves — **DONE**
+- [x] **Character Level-Ups (`game_state.gd`, `character_modal.gd`):** Stat points, perks with rank pips, 3-column Character Sheet, visual 5-slot Skill Bar + Grimoire.
+- [x] **Found Tablets & Loadout Swapping:** Collectible skill tablets unlocking cross-class/strata skills.
+- [x] **D2-Inspired Loot Generator (`data/items.json`, `data/affixes.json`, `src/loot/`):** Strong item-level scaling, Normal/Magic/Rare/Relic drops, distinct weapon bag icons, live 3D weapon & armor swapping on the Delver.
+- [x] **Camp-Only Enchanting, Strata Tonics & Stash (`enchant_page.gd`, `stash_page.gd`):** Imbuing gear with Strata Shards + Gold, buyable tactical Tonics, 24-slot persistent Camp Stash—strictly restricted to Camp/Town.
+- [x] **Start Menu & Multi-Slot Saves (`start_menu.gd`, `save_manager.gd`):** 3 JSON save slots with auto-save.
 
-### M2: Core RPG Loop — Leveling, Tablets, Loot & Enchanting
-- [x] **Character Level-Ups (M2A):** Enemy XP drops → character level-up granting manual **Stat Points** (`Might`, `Dexterity`, `Resonance`, `Grit`) + **1 Class/Level Perk** picker (`data/perks.json`).
-- [x] **Found Tablets & Loadout Swapping (M2A):** Collectible ancient tablets in the world that unlock new skills (including cross-class/strata skills); loadout UI to swap which 4 active skills sit on the combat bar.
-- [ ] **D2-Inspired Loot Generator (`data/items.json`, `data/affixes.json`):** Normal, Magic, Rare, and Unique/Relic drops with crisp ground labels, tap-to-pickup, and clean mobile **slot-bag inventory** with tap-to-compare and quick-equip.
-- [ ] **Enchantment System (`data/enchantments.json`):** Salvage/harvest strata essences and imbue/alter gear at camp (limited rare socketing; primary crafting depth in enchantments).
-- [ ] **Strata Tonics:** 2–3 scarce single-use tactical elixirs (e.g., Piercing Sight, Stone-Skin, Resonance Surge) slotted on the HUD.
+### M3: Stratum I Deep Dungeon & Extraction Stakes — **DONE (Core)**
+- [x] **Chalkhead Camp (`camp_builder.gd`):** Cliffside outpost with Archivist Orin, Sera's Anvil, Camp Stash, Spare Gear Rack, and Fast-Travel Descent Gate.
+- [x] **Ruined Cliffside Castle Generator (`stratum_generator.gd`):** 8 varied castle room themes, varied monster room density (`floor_population.gd`), shrines, treasure chests, rare breakable barrels/crates, and cracked secret walls.
+- [x] **4-Floor Stratum I Finale & Extraction Death Penalty:** Floor 1–4 progression ending in the Stratum Guardian boss + Golden Ascent victory screen; dying wipes all carried equipment/bag and wakes the player back at Camp (Camp Stash & attuned checkpoints persist).
+- [x] **Translucent Fog-of-War Minimap (`minimap.gd`) & Procedural Audio (`audio_manager.gd`).**
 
-### M3: Open-ish Surface + Deep Procedural Strata Generator
-- [ ] **Surface Hub (`Chalkhead Camp`):** Small atmospheric outpost with core NPCs (Quartermaster, Enchanter, Archivist—with JSON rumor hooks ready for `rho`), stash, and flask refill.
-- [ ] **Handcrafted Surface Zones (2–3 interconnected zones in Region 1):** Ancient wilderness exploration, landmarks, roving enemies, and discoverable ruin entrances.
-- [ ] **Modular Procedural Deep Stratum Generator:** Handcrafted room chunks/set-pieces (corridors, vaults, shrines, collapsed shafts, secret walls) stitched procedurally into multi-floor descents (`Stratum I: Chalk Foundations` → `Stratum II: Copper Root`).
-- [ ] **Stratum Anchors, Hybrid Persistence & Death Penalty:** Unlockable waypoints, discovered map persistence + opt-in reset for farming, respawn at camp/anchor losing partial gold/unbanked shards, and first **Stratum Guardian** boss.
+### M3.5: Overworld, Frontier Town & Dynamic Archivist Delve Loop — **NEXT**
+- [ ] **Frontier Town Hub (Act I — The Dry Aqueducts):** Permanent Town with the **Archivist Guild Hall** (Campaign/Survey Board), **Town Merchant** (buy/sell gear + Town Portal scrolls), **Master Smith**, **Permanent Town Stash**, and the north road out onto the Pale Shelf.
+- [ ] **Open-ish Pale Shelf Overworld (`overworld_generator.gd` / handcrafted region):** Explorable wind-scoured limestone plateau with roving surface packs, dry aqueduct landmarks, geological subsidence clues, and discoverable ruin entrances (starting with *Chalk Foundations* + 1–2 side ruins).
+- [ ] **Floor 1 Scout Run & Ruin Secrets (`data/secrets.json`):** Entering a newly discovered ruin triggers a solo Floor 1 scout run; uncovering hidden Floor 1 secrets (Resonance Conduit, Alchemical Basin, Structural Ledger, Ossuary Slab) unlocks the Delve Camp and selects which **Archivist Guild Specialists** join the Expedition Lead, Field Smith, and Merchant.
+- [ ] **Dynamic Delve Crew, Guild Tasks & Quest Tracker:** Each specialist brings contextual Floors 2–4 tasks, field services, and rewards; completing a delve advances the 3-Act Guild mystery (*Dry Aqueducts → Subsidence → Ancients' Fate*) and opens new overworld leads (`rho`-ready JSON schema!).
 
-### M4: Region 1 Full Content & Polish
-- [ ] **All 3 v1 Classes Playable:** Full skill kits, perk pools, and sprites for **Delver**, **Resonant**, and **Surveyor** + character creation screen (with optional **Hardcore** toggle).
-- [ ] **Full Region 1:** 4–6 handcrafted surface zones, 1–2 massive 8–12 floor multi-stratum descents + smaller 2–4 floor side ruins, including a deep underground route emerging into a hidden surface pocket.
-- [ ] **Audio, Save System & `rho` Schema Hook:** Ambient subterranean soundscape, hit/cast SFX, multi-slot save/load persistence (`user://saves/`), and documented JSON schema export/import contract for future `rho` integration.
+### M4: Region 1 Full Content, Classes & Stratum II (Copper Root)
+- [ ] **All 3 v1 Classes Playable:** Full class selection in Start Menu (`Delver`, `Resonant`, `Surveyor`) with class-specific visual kits and optional **Hardcore** toggle.
+- [ ] **Stratum II — Copper Root (Floors 5–8):** Oxidized copper aqueducts, phosphor-green lighting, and rigged 3D models from `docs/concept/monsters/` (`stratum_guardian_ref.jpg`, `verdigris_dredger_ref.jpg`, `ossuary_crawler_ref.jpg`).
+- [ ] **Elite / Champion Monster Packs & Cursed Events:** Modifier-tagged champion packs (*Quartz-Shelled*, *Frenzied*, *Vampiric*) and ambush vaults.
+- [ ] **`rho` Dynamic Narrative Hook:** Optional LAN/API integration generating contextual Guild crew field notes, dynamic rumors, and side bounties from the `game/data/` JSON schemas.

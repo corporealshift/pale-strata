@@ -64,12 +64,20 @@ static func spawn_skill_vfx(parent: Node, aim_mode: String, origin: Vector3, dir
 
 	if heavy and aim_mode == "cone":
 		spawn_seismic_slam(parent, origin, flat_dir, range_m, col)
+		spawn_ground_scorch(parent, origin + flat_dir * 1.2, range_m * 0.65, col)
+	elif aim_mode == "harpoon_bolt":
+		spawn_harpoon_bolt(parent, origin, flat_dir, range_m, col)
 	elif aim_mode == "line":
 		spawn_line_surge(parent, origin, flat_dir, range_m, col, heavy)
 	elif aim_mode == "self":
 		spawn_self_pulse(parent, origin, range_m, col)
+		if heavy:
+			spawn_ground_scorch(parent, origin, range_m * 0.72, col)
 	else:
 		spawn_cleave_arc(parent, origin, flat_dir, range_m, col)
+	var break_mode := "line" if aim_mode == "harpoon_bolt" else aim_mode
+	BreakableProp3D.check_skill_impact(parent, break_mode, origin, flat_dir, range_m, heavy)
+	SecretWall3D.check_heavy_impact(parent, origin, flat_dir, range_m, heavy)
 
 
 static func spawn_cleave_arc(parent: Node, origin: Vector3, dir: Vector3, range_m: float, col: Color, y_height: float = 1.15) -> void:
@@ -111,6 +119,15 @@ static func spawn_line_surge(parent: Node, origin: Vector3, dir: Vector3, range_
 	fx.length = clampf(range_m, 3.0, 6.5)
 	fx.accent = col
 	fx.heavy = heavy
+	parent.add_child(fx)
+
+
+static func spawn_harpoon_bolt(parent: Node, origin: Vector3, dir: Vector3, range_m: float, col: Color) -> void:
+	var fx := _HarpoonBoltFX.new()
+	fx.position = Vector3(origin.x, origin.y + 1.26, origin.z) + dir * 0.65
+	fx.rotation.y = atan2(dir.x, dir.z)
+	fx.length = clampf(range_m, 4.5, 11.5)
+	fx.accent = col
 	parent.add_child(fx)
 
 
@@ -613,3 +630,197 @@ class _HitBurstFX extends Node3D:
 			n.position += v * delta
 			n.rotation += Vector3(delta * 10.0, delta * 8.0, delta * 6.0)
 			n.scale = (ch["base_scale"] as Vector3) * (1.0 - t)
+
+
+## --- High-Velocity 3D Piercing Harpoon Bolt + Muzzle Snap + Kinetic Streak ---
+class _HarpoonBoltFX extends Node3D:
+	var length: float = 8.5
+	var accent: Color = Color(0.62, 0.90, 0.44)
+	var speed: float = 34.0
+
+	var _age: float = 0.0
+	var _flight_time: float = 0.25
+	var _duration: float = 0.42
+	var _bolt_root: Node3D
+	var _trail: MeshInstance3D
+	var _trail_mat: StandardMaterial3D
+	var _muzzle_light: OmniLight3D
+	var _bolt_light: OmniLight3D
+
+	func _ready() -> void:
+		_flight_time = maxf(0.14, length / speed)
+		_duration = _flight_time + 0.18
+
+		# 1. Sleek 3D metallic harpoon bolt (shaft + barbed glowing tip + fletching)
+		_bolt_root = Node3D.new()
+		add_child(_bolt_root)
+
+		var steel_mat := StandardMaterial3D.new()
+		steel_mat.albedo_color = Color(0.84, 0.88, 0.92)
+		steel_mat.metallic = 0.85
+		steel_mat.roughness = 0.28
+
+		var tip_mat := StandardMaterial3D.new()
+		tip_mat.albedo_color = accent.lightened(0.45)
+		tip_mat.emission_enabled = true
+		tip_mat.emission = accent
+		tip_mat.emission_energy_multiplier = 4.0
+
+		var shaft := MeshInstance3D.new()
+		var scyl := CylinderMesh.new()
+		scyl.top_radius = 0.025
+		scyl.bottom_radius = 0.030
+		scyl.height = 0.85
+		shaft.mesh = scyl
+		shaft.rotation_degrees.x = 90.0
+		shaft.material_override = steel_mat
+		_bolt_root.add_child(shaft)
+
+		var head := MeshInstance3D.new()
+		var hcone := CylinderMesh.new()
+		hcone.top_radius = 0.004
+		hcone.bottom_radius = 0.085
+		hcone.height = 0.26
+		head.mesh = hcone
+		head.rotation_degrees.x = 90.0
+		head.position = Vector3(0.0, 0.0, 0.48)
+		head.material_override = tip_mat
+		_bolt_root.add_child(head)
+
+		_bolt_light = OmniLight3D.new()
+		_bolt_light.light_color = accent
+		_bolt_light.light_energy = 3.2
+		_bolt_light.omni_range = 4.2
+		_bolt_root.add_child(_bolt_light)
+
+		# 2. Bright fading kinetic streak along the bolt's flight line
+		_trail = MeshInstance3D.new()
+		var tbox := BoxMesh.new()
+		tbox.size = Vector3(0.09, 0.06, 1.0)
+		_trail.mesh = tbox
+		_trail_mat = StandardMaterial3D.new()
+		_trail_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_trail_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_trail_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_trail_mat.albedo_color = Color(accent.r, accent.g, accent.b, 0.90)
+		_trail.material_override = _trail_mat
+		add_child(_trail)
+
+		# 3. Quick crossbow muzzle flash light
+		_muzzle_light = OmniLight3D.new()
+		_muzzle_light.light_color = Color(1.0, 0.92, 0.65)
+		_muzzle_light.light_energy = 5.5
+		_muzzle_light.omni_range = 4.5
+		add_child(_muzzle_light)
+
+	func _process(delta: float) -> void:
+		_age += delta
+		if _age >= _duration:
+			queue_free()
+			return
+		var ft := clampf(_age / _flight_time, 0.0, 1.0)
+		var dist_now := ft * length
+		_bolt_root.position.z = dist_now
+		_bolt_root.visible = ft < 1.0
+		_bolt_light.light_energy = 3.2 * (1.0 - ft)
+		_muzzle_light.light_energy = 5.5 * clampf(1.0 - _age / 0.10, 0.0, 1.0)
+
+		var tail_len := maxf(0.2, dist_now)
+		_trail.scale.z = tail_len
+		_trail.position.z = tail_len * 0.5
+		var fade := 1.0 - clampf((_age - _flight_time * 0.4) / (_duration - _flight_time * 0.4), 0.0, 1.0)
+		_trail_mat.albedo_color.a = fade * 0.85
+
+
+static func spawn_footstep_dust(parent: Node, pos: Vector3) -> void:
+	if parent == null:
+		return
+	var fx := _FootstepDustFX.new()
+	fx.position = Vector3(pos.x, pos.y + 0.08, pos.z)
+	parent.add_child(fx)
+
+
+static func spawn_ground_scorch(parent: Node, pos: Vector3, radius: float, col: Color) -> void:
+	if parent == null:
+		return
+	var fx := _GroundScorchFX.new()
+	fx.position = Vector3(pos.x, pos.y + 0.03, pos.z)
+	fx.radius = clampf(radius, 1.4, 5.6)
+	fx.accent = col
+	parent.add_child(fx)
+
+
+class _FootstepDustFX extends Node3D:
+	var _age: float = 0.0
+	var _puffs: Array[Dictionary] = []
+	const DURATION: float = 0.38
+
+	func _ready() -> void:
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = Color(0.84, 0.80, 0.72, 0.44)
+		for _i in range(4):
+			var mi := MeshInstance3D.new()
+			var sph := SphereMesh.new()
+			sph.radius = 0.09
+			sph.height = 0.14
+			sph.radial_segments = 6
+			sph.rings = 3
+			mi.mesh = sph
+			mi.material_override = mat
+			mi.position = Vector3(randf_range(-0.18, 0.18), 0.0, randf_range(-0.18, 0.18))
+			add_child(mi)
+			_puffs.append({
+				"node": mi,
+				"mat": mat,
+				"vel": Vector3(randf_range(-0.6, 0.6), randf_range(0.45, 0.95), randf_range(-0.6, 0.6)),
+			})
+
+	func _process(delta: float) -> void:
+		_age += delta
+		if _age >= DURATION:
+			queue_free()
+			return
+		var t := _age / DURATION
+		for p in _puffs:
+			var n: Node3D = p["node"]
+			n.position += (p["vel"] as Vector3) * delta
+			n.scale = Vector3.ONE * (0.8 + t * 1.4)
+			(p["mat"] as StandardMaterial3D).albedo_color.a = (1.0 - t) * 0.42
+
+
+class _GroundScorchFX extends Node3D:
+	var radius: float = 2.4
+	var accent: Color = Color(1.0, 0.56, 0.18)
+	var _age: float = 0.0
+	var _mat: StandardMaterial3D
+	const DURATION: float = 1.65
+
+	func _ready() -> void:
+		var mi := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = radius
+		cyl.bottom_radius = radius * 1.06
+		cyl.height = 0.03
+		cyl.radial_segments = 20
+		mi.mesh = cyl
+		_mat = StandardMaterial3D.new()
+		_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		_mat.albedo_color = Color(0.08, 0.06, 0.05, 0.55)
+		_mat.emission_enabled = true
+		_mat.emission = accent
+		_mat.emission_energy_multiplier = 1.8
+		mi.material_override = _mat
+		add_child(mi)
+
+	func _process(delta: float) -> void:
+		_age += delta
+		if _age >= DURATION:
+			queue_free()
+			return
+		var t := _age / DURATION
+		_mat.emission_energy_multiplier = 1.8 * pow(1.0 - t, 1.8)
+		_mat.albedo_color.a = 0.55 * (1.0 - t)

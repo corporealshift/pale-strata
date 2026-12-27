@@ -1,0 +1,829 @@
+{
+  "schema_version": 1,
+  "slots": [
+    {
+      "id": "weapon",
+      "name": "Weapon"
+    },
+    {
+      "id": "helm",
+      "name": "Helm"
+    },
+    {
+      "id": "chest",
+      "name": "Chest"
+    },
+    {
+      "id": "gloves",
+      "name": "Gloves"
+    },
+    {
+      "id": "boots",
+      "name": "Boots"
+    },
+    {
+      "id": "talisman",
+      "name": "Talisman"
+    }
+  ],
+  "rarities": [
+    {
+      "id": "normal",
+      "name": "Normal",
+      "color_hex": "#d8d4c8",
+      "weight": 48,
+      "min_affixes": 0,
+      "max_affixes": 0,
+      "max_per_type": 0,
+      "salvage_shards": 1
+    },
+    {
+      "id": "magic",
+      "name": "Magic",
+      "color_hex": "#6fa8ff",
+      "weight": 36,
+      "min_affixes": 1,
+      "max_affixes": 2,
+      "max_per_type": 1,
+      "salvage_shards": 3
+    },
+    {
+      "id": "rare",
+      "name": "Rare",
+      "color_hex": "#ffd75e",
+      "weight": 13,
+      "min_affixes": 3,
+      "max_affixes": 4,
+      "max_per_type": 2,
+      "salvage_shards": 8
+    },
+    {
+      "id": "unique",
+      "name": "Relic",
+      "color_hex": "#e08a3c",
+      "weight": 3,
+      "min_affixes": 0,
+      "max_affixes": 0,
+      "max_per_type": 0,
+      "salvage_shards": 25
+    }
+  ],
+  "rare_names": {
+    "first": [
+      "Hollow",
+      "Ashen",
+      "Buried",
+      "Marrow",
+      "Silent",
+      "Sunken",
+      "Cinder",
+      "Lime",
+      "Under",
+      "Grave"
+    ],
+    "second": [
+      "Song",
+      "Weight",
+      "Seam",
+      "Oath",
+      "Hunger",
+      "Ledger",
+      "Vein",
+      "Toll",
+      "Hush",
+      "Burden"
+    ]
+  },
+  "bases": [
+    {
+      "id": "survey_pick",
+      "name": "Survey Pick",
+      "slot": "weapon",
+      "min_level": 1,
+      "weight": 10,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "damage_flat",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "id": "breach_maul",
+      "name": "Breach Maul",
+      "slot": "weapon",
+      "min_level": 1,
+      "weight": 8,
+      "requirements": {
+        "might": 12
+      },
+      "modifiers": [
+        {
+          "key": "damage_flat",
+          "value": 14
+        },
+        {
+          "key": "might",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "tuning_stave",
+      "name": "Tuning Stave",
+      "slot": "weapon",
+      "min_level": 1,
+      "weight": 6,
+      "requirements": {
+        "resonance": 7
+      },
+      "modifiers": [
+        {
+          "key": "damage_flat",
+          "value": 9
+        },
+        {
+          "key": "max_energy",
+          "value": 20
+        },
+        {
+          "key": "energy_regen_pct",
+          "value": 0.14
+        }
+      ]
+    },
+    {
+      "id": "harpoon_bow",
+      "name": "Harpoon Crossbow",
+      "slot": "weapon",
+      "min_level": 1,
+      "weight": 7,
+      "requirements": {
+        "dexterity": 9
+      },
+      "modifiers": [
+        {
+          "key": "damage_flat",
+          "value": 11
+        },
+        {
+          "key": "crit_chance",
+          "value": 0.07
+        },
+        {
+          "key": "dexterity",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "monolith_hammer",
+      "name": "Monolith Hammer",
+      "slot": "weapon",
+      "min_level": 4,
+      "weight": 5,
+      "requirements": {
+        "might": 16
+      },
+      "modifiers": [
+        {
+          "key": "damage_flat",
+          "value": 20
+        },
+        {
+          "key": "might",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "fissure_glaive",
+      "name": "Fissure Glaive",
+      "slot": "weapon",
+      "min_level": 2,
+      "weight": 7,
+      "requirements": {
+        "might": 11,
+        "resonance": 6
+      },
+      "modifiers": [
+        {
+          "key": "damage_flat",
+          "value": 13
+        },
+        {
+          "key": "damage_pct",
+          "value": 0.10
+        }
+      ]
+    },
+    {
+      "id": "runed_waraxe",
+      "name": "Runed Waraxe",
+      "slot": "weapon",
+      "min_level": 2,
+      "weight": 7,
+      "requirements": {
+        "might": 12
+      },
+      "modifiers": [
+        {
+          "key": "damage_flat",
+          "value": 15
+        },
+        {
+          "key": "crit_chance",
+          "value": 0.08
+        }
+      ]
+    },
+    {
+      "id": "miners_hood",
+      "name": "Miner's Hood",
+      "slot": "helm",
+      "min_level": 1,
+      "weight": 10,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 22
+        },
+        {
+          "key": "damage_taken_pct",
+          "value": -0.04
+        }
+      ]
+    },
+    {
+      "id": "lamp_helm",
+      "name": "Lamp Helm",
+      "slot": "helm",
+      "min_level": 2,
+      "weight": 7,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 28
+        },
+        {
+          "key": "light_radius_pct",
+          "value": 0.2
+        },
+        {
+          "key": "damage_taken_pct",
+          "value": -0.05
+        }
+      ]
+    },
+    {
+      "id": "chalk_mask",
+      "name": "Chalk Mask",
+      "slot": "helm",
+      "min_level": 3,
+      "weight": 5,
+      "requirements": {
+        "resonance": 7
+      },
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 26
+        },
+        {
+          "key": "energy_regen_pct",
+          "value": 0.22
+        },
+        {
+          "key": "resonance",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "verdigris_diving_helm",
+      "name": "Verdigris Diving Helm",
+      "slot": "helm",
+      "min_level": 2,
+      "weight": 7,
+      "requirements": {
+        "grit": 12
+      },
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 40
+        },
+        {
+          "key": "damage_taken_pct",
+          "value": -0.08
+        }
+      ]
+    },
+    {
+      "id": "ossuary_crown",
+      "name": "Ossuary Crown",
+      "slot": "helm",
+      "min_level": 3,
+      "weight": 6,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 24
+        },
+        {
+          "key": "crit_damage",
+          "value": 0.24
+        },
+        {
+          "key": "damage_pct",
+          "value": 0.10
+        }
+      ]
+    },
+    {
+      "id": "surveyor_tricorne",
+      "name": "Surveyor's Tricorne",
+      "slot": "helm",
+      "min_level": 1,
+      "weight": 8,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 20
+        },
+        {
+          "key": "crit_chance",
+          "value": 0.06
+        },
+        {
+          "key": "move_speed_pct",
+          "value": 0.06
+        }
+      ]
+    },
+    {
+      "id": "padded_vest",
+      "name": "Padded Vest",
+      "slot": "chest",
+      "min_level": 1,
+      "weight": 10,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 36
+        },
+        {
+          "key": "damage_taken_pct",
+          "value": -0.06
+        }
+      ]
+    },
+    {
+      "id": "shoring_plate",
+      "name": "Shoring Plate",
+      "slot": "chest",
+      "min_level": 2,
+      "weight": 7,
+      "requirements": {
+        "grit": 12
+      },
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 52
+        },
+        {
+          "key": "damage_taken_pct",
+          "value": -0.11
+        },
+        {
+          "key": "grit",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "strata_cuirass",
+      "name": "Strata Cuirass",
+      "slot": "chest",
+      "min_level": 4,
+      "weight": 4,
+      "requirements": {
+        "grit": 14,
+        "might": 13
+      },
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 75
+        },
+        {
+          "key": "damage_taken_pct",
+          "value": -0.16
+        },
+        {
+          "key": "grit",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "archivist_mantle",
+      "name": "Archivist Mantle",
+      "slot": "chest",
+      "min_level": 1,
+      "weight": 8,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 34
+        },
+        {
+          "key": "max_energy",
+          "value": 24
+        },
+        {
+          "key": "energy_regen_pct",
+          "value": 0.20
+        }
+      ]
+    },
+    {
+      "id": "dredger_harness",
+      "name": "Dredger Harness",
+      "slot": "chest",
+      "min_level": 3,
+      "weight": 6,
+      "requirements": {
+        "grit": 13
+      },
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 64
+        },
+        {
+          "key": "damage_taken_pct",
+          "value": -0.14
+        },
+        {
+          "key": "grit",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "stalker_carapace",
+      "name": "Stalker Carapace",
+      "slot": "chest",
+      "min_level": 2,
+      "weight": 7,
+      "requirements": {
+        "dexterity": 8
+      },
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 44
+        },
+        {
+          "key": "crit_chance",
+          "value": 0.06
+        },
+        {
+          "key": "move_speed_pct",
+          "value": 0.08
+        }
+      ]
+    },
+    {
+      "id": "rope_wraps",
+      "name": "Rope Wraps",
+      "slot": "gloves",
+      "min_level": 1,
+      "weight": 10,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "damage_flat",
+          "value": 5
+        },
+        {
+          "key": "crit_chance",
+          "value": 0.03
+        }
+      ]
+    },
+    {
+      "id": "riveted_grips",
+      "name": "Riveted Grips",
+      "slot": "gloves",
+      "min_level": 2,
+      "weight": 7,
+      "requirements": {
+        "might": 12
+      },
+      "modifiers": [
+        {
+          "key": "damage_flat",
+          "value": 8
+        },
+        {
+          "key": "max_health",
+          "value": 18
+        },
+        {
+          "key": "might",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "crystal_gauntlets",
+      "name": "Crystal Gauntlets",
+      "slot": "gloves",
+      "min_level": 3,
+      "weight": 6,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "damage_flat",
+          "value": 11
+        },
+        {
+          "key": "crit_damage",
+          "value": 0.22
+        },
+        {
+          "key": "resonance",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "hobnail_boots",
+      "name": "Hobnail Boots",
+      "slot": "boots",
+      "min_level": 1,
+      "weight": 10,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 24
+        },
+        {
+          "key": "damage_taken_pct",
+          "value": -0.05
+        }
+      ]
+    },
+    {
+      "id": "shaft_runners",
+      "name": "Shaft Runners",
+      "slot": "boots",
+      "min_level": 2,
+      "weight": 7,
+      "requirements": {
+        "dexterity": 8
+      },
+      "modifiers": [
+        {
+          "key": "move_speed_pct",
+          "value": 0.14
+        },
+        {
+          "key": "dexterity",
+          "value": 3
+        },
+        {
+          "key": "crit_chance",
+          "value": 0.03
+        }
+      ]
+    },
+    {
+      "id": "dredger_greaves",
+      "name": "Dredger Greaves",
+      "slot": "boots",
+      "min_level": 3,
+      "weight": 6,
+      "requirements": {
+        "grit": 12
+      },
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 42
+        },
+        {
+          "key": "damage_taken_pct",
+          "value": -0.09
+        },
+        {
+          "key": "grit",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "bone_charm",
+      "name": "Bone Charm",
+      "slot": "talisman",
+      "min_level": 1,
+      "weight": 10,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "max_energy",
+          "value": 18
+        },
+        {
+          "key": "damage_pct",
+          "value": 0.08
+        }
+      ]
+    },
+    {
+      "id": "quartz_pendant",
+      "name": "Quartz Pendant",
+      "slot": "talisman",
+      "min_level": 2,
+      "weight": 7,
+      "requirements": {},
+      "modifiers": [
+        {
+          "key": "max_energy",
+          "value": 28
+        },
+        {
+          "key": "energy_regen_pct",
+          "value": 0.18
+        },
+        {
+          "key": "resonance",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "first_builder_seal",
+      "name": "First-Builder Seal",
+      "slot": "talisman",
+      "min_level": 4,
+      "weight": 4,
+      "requirements": {
+        "resonance": 8
+      },
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.18
+        },
+        {
+          "key": "crit_chance",
+          "value": 0.06
+        }
+      ]
+    }
+  ],
+  "uniques": [
+    {
+      "id": "the_long_note",
+      "name": "The Long Note",
+      "base_id": "breach_maul",
+      "min_level": 1,
+      "weight": 6,
+      "lore": "It was struck once, before the shelf rose. It has not finished ringing.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.4,
+          "skill_tag": "quake"
+        },
+        {
+          "key": "skill_rank",
+          "value": 2,
+          "skill_tag": "quake"
+        },
+        {
+          "key": "max_energy",
+          "value": 28
+        }
+      ]
+    },
+    {
+      "id": "foremans_last_lamp",
+      "name": "Foreman's Last Lamp",
+      "base_id": "lamp_helm",
+      "min_level": 2,
+      "weight": 6,
+      "lore": "Found burning, nine floors below the last shift.",
+      "modifiers": [
+        {
+          "key": "light_radius_pct",
+          "value": 0.45
+        },
+        {
+          "key": "crit_chance",
+          "value": 0.1
+        },
+        {
+          "key": "max_health",
+          "value": 42
+        }
+      ]
+    },
+    {
+      "id": "coat_of_nine_collapses",
+      "name": "Coat of Nine Collapses",
+      "base_id": "shoring_plate",
+      "min_level": 2,
+      "weight": 5,
+      "lore": "Each seam was sewn by someone who was not dug out in time.",
+      "modifiers": [
+        {
+          "key": "damage_taken_pct",
+          "value": -0.18
+        },
+        {
+          "key": "max_health",
+          "value": 68
+        },
+        {
+          "key": "grit",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "id": "gravewright_grips",
+      "name": "Gravewright Grips",
+      "base_id": "rope_wraps",
+      "min_level": 2,
+      "weight": 6,
+      "lore": "The knots tighten when something nearby stops breathing.",
+      "modifiers": [
+        {
+          "key": "health_on_hit",
+          "value": 5
+        },
+        {
+          "key": "health_on_kill",
+          "value": 20
+        },
+        {
+          "key": "damage_flat",
+          "value": 10
+        }
+      ]
+    },
+    {
+      "id": "pale_walkers",
+      "name": "Pale Walkers",
+      "base_id": "hobnail_boots",
+      "min_level": 1,
+      "weight": 6,
+      "lore": "The chalk on the soles never wears off, and never matches the ground.",
+      "modifiers": [
+        {
+          "key": "move_speed_pct",
+          "value": 0.22
+        },
+        {
+          "key": "dexterity",
+          "value": 7
+        }
+      ]
+    },
+    {
+      "id": "tooth_of_the_shelf",
+      "name": "Tooth of the Shelf",
+      "base_id": "bone_charm",
+      "min_level": 3,
+      "weight": 4,
+      "lore": "The Pale Shelf is a jaw. This came loose.",
+      "modifiers": [
+        {
+          "key": "skill_rank",
+          "value": 2
+        },
+        {
+          "key": "damage_pct",
+          "value": 0.22
+        },
+        {
+          "key": "crit_damage",
+          "value": 0.4
+        }
+      ]
+    }
+  ]
+}

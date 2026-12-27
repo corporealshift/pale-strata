@@ -6,15 +6,18 @@ class_name Player3D
 
 signal skill_cast_feedback(message: String, accent: Color)
 signal screen_shake_requested(intensity: float)
-signal hit_landed(world_pos: Vector3, amount: float, crit: bool, heavy: bool)
+signal hit_landed(world_pos: Vector3, amount: float, crit: bool, heavy: bool, affinity_tag: String)
 signal hurt(world_pos: Vector3, amount: float)
 signal hitstop_requested(seconds: float)
+signal died
 
 const MOVE_SPEED: float = 5.4
 const TURN_SPEED: float = 14.0
 const GRAVITY: float = 22.0
 const HITSTOP_HEAVY: float = 0.09
 const HITSTOP_CRIT: float = 0.045
+## Short on purpose: being surrounded has to hurt more than fighting one enemy.
+const HURT_GRACE: float = 0.18
 
 var external_move_vector: Vector2 = Vector2.ZERO
 var facing_dir: Vector3 = Vector3(0.707, 0.0, -0.707).normalized()
@@ -29,6 +32,7 @@ var _vfx_root: Node3D
 var _brace_shield: MeshInstance3D
 
 var _flicker_time: float = 0.0
+var _footstep_timer: float = 0.0
 var _action_lock_timer: float = 0.0
 var _current_anim: String = ""
 var _brace_timer: float = 0.0
@@ -37,6 +41,8 @@ var _dash_timer: float = 0.0
 var _dash_velocity: Vector3 = Vector3.ZERO
 var _invuln_timer: float = 0.0
 var _is_dead: bool = false
+## Set while floors change: no moving, casting or taking damage.
+var locked: bool = false
 
 var _is_aiming: bool = false
 var _aim_skill_def: Dictionary = {}
@@ -45,6 +51,11 @@ var _aim_strength: float = 0.0
 
 var _active_vfx: Array[Dictionary] = []
 var _enemies: Array[Node3D] = []
+var _equip_kit: Node3D
+var _parts_kit: Node3D
+var _default_weapon_mesh: Node3D
+var _bone_sockets: Dictionary = {}
+var _equip_instances: Dictionary = {}
 
 # Camera basis projected onto XZ plane (45-degree isometric view)
 var _iso_right: Vector3 = Vector3(0.7071, 0.0, 0.7071)
@@ -53,7 +64,7 @@ var _iso_forward: Vector3 = Vector3(-0.7071, 0.0, 0.7071)
 
 func _ready() -> void:
 	collision_layer = 2
-	collision_mask = 1
+	collision_mask = StratumFloor.CHARACTER_MASK
 
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -75,7 +86,12 @@ func _ready() -> void:
 		_anim_player = _find_animation_player(inst)
 		if _anim_player != null:
 			_configure_looping_anims()
+			_build_crossbow_animation(_find_skeleton(inst))
 			_play_anim("Idle")
+		_setup_equipment_sockets(inst)
+
+	GameState.inventory.equipment_changed.connect(_sync_equipment_visuals)
+	_sync_equipment_visuals()
 
 	# Warm flickering amber hip lantern casting real-time 3D shadows across stone!
 	_lantern = OmniLight3D.new()
@@ -129,6 +145,20 @@ func set_camera_basis(cam_right: Vector3, cam_forward: Vector3) -> void:
 	_iso_forward = Vector3(cam_forward.x, 0.0, cam_forward.z).normalized()
 
 
+## Puts the Delver somewhere new and makes it the place they reform after falling.
+func place_at(pos: Vector3, facing: Vector3) -> void:
+	spawn_position = pos
+	global_position = pos
+	velocity = Vector3.ZERO
+	_dash_timer = 0.0
+	facing_dir = facing
+	_model_root.rotation.y = atan2(facing.x, facing.z)
+
+
+func is_alive() -> bool:
+	return not _is_dead
+
+
 func set_enemies(list: Array[Node3D]) -> void:
 	_enemies = list
 
@@ -137,7 +167,7 @@ func _physics_process(delta: float) -> void:
 	_flicker_time += delta
 	var flicker := sin(_flicker_time * 7.5) * 0.20 + sin(_flicker_time * 17.3) * 0.12
 	_lantern.light_energy = 3.4 + flicker
-	_lantern.omni_range = 13.5 + flicker * 0.35
+	_lantern.omni_range = (13.5 + flicker * 0.35) * (1.0 + GameState.get_modifier("light_radius_pct"))
 
 	if _invuln_timer > 0.0:
 		_invuln_timer = maxf(0.0, _invuln_timer - delta)
@@ -151,7 +181,7 @@ func _physics_process(delta: float) -> void:
 	_update_vfx(delta)
 	_rebuild_aim_mesh()
 
-	if _is_dead:
+	if _is_dead or locked:
 		velocity = Vector3.ZERO
 		return
 
@@ -178,7 +208,13 @@ func _physics_process(delta: float) -> void:
 		if _action_lock_timer <= 0.0:
 			facing_dir = dir
 			_play_anim("Run")
+			_footstep_timer -= delta
+			if is_on_floor() and _footstep_timer <= 0.0:
+				_footstep_timer = 0.30
+				AudioManager.play_sfx("footstep", 0.10, -13.5, 220)
+				CombatVFX3D.spawn_footstep_dust(get_parent(), global_position)
 	else:
+		_footstep_timer = 0.08
 		velocity.x = move_toward(velocity.x, 0.0, 26.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 26.0 * delta)
 		if _action_lock_timer <= 0.0:
@@ -231,7 +267,7 @@ func cancel_aim() -> void:
 
 func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> bool:
 	cancel_aim()
-	if _is_dead:
+	if _is_dead or locked:
 		return false
 	var sdef := DataLoader.get_skill_def(skill_id)
 	if sdef.is_empty():
@@ -242,7 +278,11 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 		skill_cast_feedback.emit("Not enough Energy for %s" % String(sdef.get("name", skill_id)), Color(0.95, 0.45, 0.42))
 		return false
 
+	var is_primary := skill_id == GameState.primary_skill_id
+	var wprof: Dictionary = WeaponProfiles.get_active_profile() if is_primary else {}
 	var range_m := _skill_range_m(sdef)
+	if is_primary:
+		range_m *= float(wprof.get("range_mult", 1.0))
 	var dir := facing_dir
 	if was_dragged and aim_dir_2d.length() > 0.15:
 		dir = (_iso_right * aim_dir_2d.x + _iso_forward * (-aim_dir_2d.y)).normalized()
@@ -252,19 +292,34 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 	facing_dir = dir
 	_model_root.rotation.y = atan2(dir.x, dir.z)
 
-	# Heavy strikes, guards and dashes are flagged per skill in skills.json
-	var heavy := bool(sdef.get("heavy", false))
+	# Heavy strikes, guards and dashes are flagged per skill in skills.json (or by heavy weapon!)
+	var heavy := bool(sdef.get("heavy", false)) or (is_primary and bool(wprof.get("heavy_stagger", false)))
+	var w_mode := String(wprof.get("mode", "cleave")) if is_primary else ""
 	var guard: Dictionary = sdef.get("guard", {})
 	var dash: Dictionary = sdef.get("dash", {})
 	if heavy:
 		_play_anim("CastSlam", true)
 		_action_lock_timer = 0.56
+		AudioManager.play_sfx("swing_heavy", 0.06, -4.0)
 	elif not guard.is_empty():
 		_play_anim("Hit", true)
 		_action_lock_timer = 0.22
+		AudioManager.play_sfx("skill_guard", 0.04, -2.5)
+	elif not dash.is_empty():
+		_play_anim("AttackCleave", true)
+		_action_lock_timer = 0.36
+		AudioManager.play_sfx("skill_dash", 0.07, -3.0)
+	elif w_mode == "harpoon_bolt" or skill_id == "barbed_bolt":
+		_play_anim("ShootCrossbow", true)
+		_action_lock_timer = 0.34
+		AudioManager.play_sfx("stalker_lunge", 0.14, -3.0)
 	else:
 		_play_anim("AttackCleave", true)
-		_action_lock_timer = 0.50
+		_action_lock_timer = 0.48
+		if String(sdef.get("aim_mode", "cone")) == "line" or w_mode == "harmonic_wave":
+			AudioManager.play_sfx("skill_cast_crystal", 0.09, -4.0)
+		else:
+			AudioManager.play_sfx("swing_heavy", 0.09, -4.5)
 	if not guard.is_empty():
 		_brace_timer = float(guard.get("seconds", 3.0)) + GameState.get_modifier("guard_seconds")
 		_guard_damage_mult = float(guard.get("damage_taken_mult", 0.5))
@@ -274,14 +329,20 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 		_dash_velocity = dir * (float(dash.get("distance", 3.0)) / _dash_timer)
 		_invuln_timer = maxf(_invuln_timer, _dash_timer + 0.12)
 
-	var col := Color(String(sdef.get("color_hex", "#f2a94b")))
+	var col := Color(String(wprof.get("color_hex", sdef.get("color_hex", "#f2a94b")))) if is_primary else Color(String(sdef.get("color_hex", "#f2a94b")))
 	var aim_mode := String(sdef.get("aim_mode", "cone"))
+	if (is_primary and w_mode == "harpoon_bolt") or skill_id == "barbed_bolt":
+		aim_mode = "harpoon_bolt"
+	elif is_primary and w_mode == "harmonic_wave":
+		aim_mode = "line"
 	var knock_force := float(sdef.get("knockback", 2.8))
+	if is_primary:
+		knock_force *= float(wprof.get("knockback_mult", 1.0))
 
 	if heavy:
 		# Sync shockwave VFX, damage, hitstop, and screen shake to exact overhead hammer impact (0.24s)
 		get_tree().create_timer(0.24, false).timeout.connect(func() -> void:
-			if not is_instance_valid(self) or _is_dead:
+			if not is_instance_valid(self) or _is_dead or locked:
 				return
 			_execute_skill_impact(skill_id, sdef, aim_mode, dir, range_m, col, knock_force, true)
 		)
@@ -300,7 +361,17 @@ func _execute_skill_impact(
 	knock_force: float,
 	heavy: bool,
 ) -> void:
-	_spawn_3d_vfx(aim_mode, dir, range_m, col)
+	CombatVFX3D.spawn_skill_vfx(get_parent(), aim_mode, global_position, dir, range_m, col, heavy)
+	if heavy:
+		if aim_mode == "cone":
+			AudioManager.play_sfx("seismic_slam", 0.05, -0.5, 120)
+		else:
+			AudioManager.play_sfx("skill_cast_crystal", 0.06, -2.0, 120)
+
+	var is_primary := skill_id == GameState.primary_skill_id
+	var wprof: Dictionary = WeaponProfiles.get_active_profile() if is_primary else {}
+	var arc_min := float(wprof.get("arc_dot", 0.42)) if is_primary else 0.42
+	var w_en_gain := float(wprof.get("energy_on_hit", 0.0)) if is_primary else 0.0
 
 	var hits := 0
 	var total_dmg := 0.0
@@ -316,26 +387,37 @@ func _execute_skill_impact(
 			hit = dist <= range_m + 0.8
 		elif dist <= range_m + 0.9:
 			var align := delta_vec.normalized().dot(dir) if dist > 0.05 else 1.0
-			hit = align >= 0.42 or dist < 1.5
+			hit = align >= arc_min or dist < 1.5
 		if hit:
 			hits += 1
 			var knock := delta_vec.normalized() if dist > 0.05 else dir
 			var roll := GameState.roll_skill_hit(skill_id)
-			var amount: float = roll["amount"]
+			var aff := DamageAffinities.evaluate(skill_id, enemy)
+			var amount: float = float(roll["amount"]) * float(aff["mult"])
 			var crit: bool = roll["crit"]
+			var aff_tag: String = String(aff["tag"])
 			total_dmg += amount
 			any_crit = any_crit or crit
-			hit_landed.emit(enemy.global_position + Vector3(0.0, 2.1, 0.0), amount, crit, heavy)
+			hit_landed.emit(enemy.global_position + Vector3(0.0, 2.1, 0.0), amount, crit, heavy, aff_tag)
+			CombatVFX3D.spawn_hit_burst(get_parent(), enemy.global_position + Vector3(0.0, 1.3, 0.0), col, heavy or crit or aff_tag == "WEAK")
 			enemy.call("take_damage", amount, knock * knock_force, col, heavy)
+			GameState.register_hit()
+			if w_en_gain > 0.0:
+				GameState.energy = minf(GameState.max_energy, GameState.energy + w_en_gain)
+				GameState.stats_changed.emit()
 
 	if hits > 0 or heavy:
+		if hits > 0:
+			AudioManager.play_sfx("hit_crit" if any_crit else "hit_stone", 0.09, -1.5 if any_crit else -2.5, 65)
 		screen_shake_requested.emit(0.32 if heavy else (0.20 if any_crit else 0.14))
 		if heavy and hits > 0:
 			hitstop_requested.emit(HITSTOP_HEAVY)
 		elif any_crit:
 			hitstop_requested.emit(HITSTOP_CRIT)
 
-	GameState.record_skill_use(skill_id)
+	# Swinging at nothing teaches nothing
+	if hits > 0:
+		GameState.record_skill_use(skill_id)
 	var updated := GameState.get_skill_state(skill_id)
 	var label := String(sdef.get("name", skill_id))
 	var hit_txt := " · %d HIT (%.0f dmg)" % [hits, total_dmg] if hits > 0 else ""
@@ -346,7 +428,7 @@ func _execute_skill_impact(
 
 
 func take_damage(amount: float) -> void:
-	if _is_dead or _invuln_timer > 0.0:
+	if _is_dead or locked or _invuln_timer > 0.0:
 		return
 	var mult := _guard_damage_mult if _brace_timer > 0.0 else 1.0
 	mult *= maxf(0.2, 1.0 + GameState.get_modifier("damage_taken_pct"))
@@ -354,33 +436,33 @@ func take_damage(amount: float) -> void:
 	hurt.emit(global_position + Vector3(0.0, 2.0, 0.0), dmg)
 	GameState.health = maxf(0.0, GameState.health - dmg)
 	GameState.stats_changed.emit()
-	_invuln_timer = 0.45
+	_invuln_timer = HURT_GRACE
+	AudioManager.play_sfx("player_hurt", 0.08, -2.5, 180)
 	screen_shake_requested.emit(0.22)
 
 	if GameState.health <= 0.0:
 		_is_dead = true
 		_play_anim("Death", true)
-		skill_cast_feedback.emit("Fell in Stratum I — reforming at Chalkhead Anchor...", Color(0.95, 0.35, 0.35))
-		get_tree().create_timer(2.4, false).timeout.connect(_respawn)
+		skill_cast_feedback.emit("YOU FELL — All carried gear & pack lost! Returning to Camp...", Color(0.95, 0.35, 0.35))
+		get_tree().create_timer(2.2, false).timeout.connect(func() -> void:
+			if is_instance_valid(self) and _is_dead:
+				died.emit()
+		)
 	else:
 		if _action_lock_timer <= 0.0:
 			_play_anim("Hit", true)
 			_action_lock_timer = 0.22
-		skill_cast_feedback.emit("Calcified Husk struck for %.0f" % dmg, Color(0.96, 0.46, 0.40))
+		skill_cast_feedback.emit("Struck for %.0f" % dmg, Color(0.96, 0.46, 0.40))
 
 
-func _respawn() -> void:
+func revive_at(pos: Vector3, facing: Vector3) -> void:
 	_is_dead = false
-	global_position = spawn_position
-	velocity = Vector3.ZERO
-	GameState.health = GameState.max_health
-	GameState.energy = GameState.max_energy
-	GameState.health_flask_charges = GameState.health_flask_max
-	GameState.energy_flask_charges = GameState.energy_flask_max
-	GameState.stats_changed.emit()
-	GameState.flasks_changed.emit()
+	_brace_timer = 0.0
+	_brace_shield.visible = false
+	_invuln_timer = 0.5
+	_action_lock_timer = 0.0
+	place_at(pos, facing)
 	_play_anim("Idle", true)
-	skill_cast_feedback.emit("Reformed at Stratum Anchor", Color(0.92, 0.78, 0.48))
 
 
 func _skill_range_m(sdef: Dictionary) -> float:
@@ -491,7 +573,7 @@ func _rebuild_aim_mesh() -> void:
 			_aim_imm.surface_add_vertex(Vector3.ZERO)
 			_aim_imm.surface_add_vertex(Vector3(cos(a0) * rng, 0.0, sin(a0) * rng))
 			_aim_imm.surface_add_vertex(Vector3(cos(a1) * rng, 0.0, sin(a1) * rng))
-	elif mode == "line":
+	elif mode == "line" or mode == "harpoon_bolt":
 		var perp := Vector3(-dir.z, 0.0, dir.x) * 0.45
 		var end_pt := dir * rng
 		_aim_imm.surface_add_vertex(perp)
@@ -530,6 +612,119 @@ func _configure_looping_anims() -> void:
 			_anim_player.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
 
 
+## Synthesizes a dedicated ranged ShootCrossbow animation directly on the Rigify skeleton
+## using exact model-space basis solving so the right arm raises dead-straight forward,
+## the crossbow sits horizontally aligned with the bolt trajectory, the left arm braces,
+## and firing triggers a sharp upward muzzle recoil kick!
+func _build_crossbow_animation(skel: Skeleton3D) -> void:
+	if _anim_player == null or skel == null or not _anim_player.has_animation("Idle"):
+		return
+	var idle_anim := _anim_player.get_animation("Idle")
+	var cb := idle_anim.duplicate(true) as Animation
+	cb.length = 0.36
+	cb.loop_mode = Animation.LOOP_NONE
+
+	# Capture Idle's key-0 local rotations across the full skeleton so we know exact parent global orientations!
+	var idle_quats: Dictionary = {}
+	var track_by_bone: Dictionary = {}
+	for ti in range(cb.get_track_count()):
+		if cb.track_get_type(ti) != Animation.TYPE_ROTATION_3D:
+			continue
+		var tpath := String(cb.track_get_path(ti))
+		var bname := tpath.get_slice(":", 1) if tpath.contains(":") else ""
+		if not bname.is_empty() and cb.track_get_key_count(ti) > 0:
+			idle_quats[bname] = cb.track_get_key_value(ti, 0) as Quaternion
+			track_by_bone[bname] = ti
+
+	# Helper: compute model-space Basis of any bone from a local-rotation dictionary
+	var calc_global_basis := func(bname: String, overrides: Dictionary) -> Basis:
+		var chain: Array[int] = []
+		var bi := skel.find_bone(bname)
+		while bi >= 0:
+			chain.push_front(bi)
+			bi = skel.get_bone_parent(bi)
+		var b := Basis.IDENTITY
+		for idx in chain:
+			var nm := skel.get_bone_name(idx)
+			var q: Quaternion
+			if overrides.has(nm):
+				q = overrides[nm] as Quaternion
+			elif idle_quats.has(nm):
+				q = idle_quats[nm] as Quaternion
+			else:
+				q = skel.get_bone_rest(idx).basis.get_rotation_quaternion()
+			b = b * Basis(q)
+		return b
+
+	# Helper: build right-handed orthonormal Basis with Y along bone_dir (shoulder->elbow / elbow->wrist)
+	var basis_from_y_up := func(y_dir: Vector3, up_hint: Vector3) -> Basis:
+		var y := y_dir.normalized()
+		var z := up_hint.cross(y).normalized()
+		var x := y.cross(z).normalized()
+		return Basis(x, y, z)
+
+	# Helper: build exact hand.R Basis where +Z = crossbow muzzle dir, +X = crossbow UP, +Y = left/right prod!
+	var hand_r_basis := func(muzzle_dir: Vector3, up_hint: Vector3) -> Basis:
+		var z := muzzle_dir.normalized()
+		var y := z.cross(up_hint).normalized()
+		var x := y.cross(z).normalized()
+		return Basis(x, y, z)
+
+	# Compute exact Aim (t=0.00, 0.06) and Recoil (t=0.14) local quaternions in hierarchy order!
+	var solve_pose := func(aim_muzzle: Vector3, arm_r_y: Vector3, fore_r_y: Vector3, arm_l_y: Vector3, fore_l_y: Vector3) -> Dictionary:
+		var ov: Dictionary = {}
+		var targets: Array = [
+			["DEF-upper_arm.R", basis_from_y_up.call(arm_r_y, Vector3.UP)],
+			["DEF-forearm.R", basis_from_y_up.call(fore_r_y, Vector3.UP)],
+			["DEF-hand.R", hand_r_basis.call(aim_muzzle, Vector3.UP)],
+			["DEF-upper_arm.L", basis_from_y_up.call(arm_l_y, Vector3.DOWN)],
+			["DEF-forearm.L", basis_from_y_up.call(fore_l_y, Vector3.DOWN)],
+		]
+		for pair in targets:
+			var bn: String = pair[0]
+			var target_gb: Basis = pair[1]
+			var bi := skel.find_bone(bn)
+			if bi < 0:
+				continue
+			var pi := skel.get_bone_parent(bi)
+			var parent_gb: Basis = calc_global_basis.call(skel.get_bone_name(pi), ov) if pi >= 0 else Basis.IDENTITY
+			ov[bn] = (parent_gb.inverse() * target_gb).orthonormalized().get_rotation_quaternion()
+		return ov
+
+	var pose_aim: Dictionary = solve_pose.call(
+		Vector3(0.0, 0.02, 1.0),    # crossbow muzzle dead straight forward!
+		Vector3(0.16, -0.06, 0.98), # right upper arm raised forward
+		Vector3(0.20, 0.06, 0.98),  # right forearm extended forward
+		Vector3(-0.22, -0.22, 0.95),# left upper arm reaching forward
+		Vector3(-0.56, 0.08, 0.82)  # left forearm bracing crossbow forend
+	)
+	var pose_recoil: Dictionary = solve_pose.call(
+		Vector3(0.0, 0.36, 0.93),   # sharp upward crossbow muzzle kick!
+		Vector3(0.12, 0.20, 0.97),  # right arm kicks up/back
+		Vector3(0.16, 0.34, 0.93),  # right forearm kicks up
+		Vector3(-0.18, -0.06, 0.98),# left arm absorbs kick
+		Vector3(-0.48, 0.24, 0.84)
+	)
+
+	for bn: String in pose_aim:
+		if not track_by_bone.has(bn):
+			continue
+		var ti: int = track_by_bone[bn]
+		while cb.track_get_key_count(ti) > 0:
+			cb.track_remove_key(ti, 0)
+		var q_aim: Quaternion = pose_aim[bn]
+		var q_rec: Quaternion = pose_recoil[bn]
+		var q_end: Quaternion = idle_quats.get(bn, q_aim)
+		cb.rotation_track_insert_key(ti, 0.00, q_aim)
+		cb.rotation_track_insert_key(ti, 0.06, q_aim)
+		cb.rotation_track_insert_key(ti, 0.14, q_rec)
+		cb.rotation_track_insert_key(ti, 0.36, q_end)
+
+	var lib := _anim_player.get_animation_library("")
+	if lib != null:
+		lib.add_animation("ShootCrossbow", cb)
+
+
 func _play_anim(anim_name: String, force: bool = false) -> void:
 	if _anim_player == null or not _anim_player.has_animation(anim_name):
 		return
@@ -540,10 +735,118 @@ func _play_anim(anim_name: String, force: bool = false) -> void:
 	match anim_name:
 		"AttackCleave":
 			speed = 2.4
+		"ShootCrossbow":
+			speed = 1.05
 		"CastSlam":
 			speed = 1.45
 		"Run":
 			speed = 1.25
 		"Hit":
 			speed = 1.3
-	_anim_player.play(anim_name, 0.12, speed)
+	_anim_player.play(anim_name, 0.07 if anim_name == "ShootCrossbow" else 0.12, speed)
+
+
+# --- Live 3D Equipment Visuals (Weapons, Helms, Chests, Gloves & Boots) ---------------
+
+func _exit_tree() -> void:
+	if is_instance_valid(_equip_kit):
+		_equip_kit.free()
+	if is_instance_valid(_parts_kit):
+		_parts_kit.free()
+
+
+func _setup_equipment_sockets(delver_inst: Node) -> void:
+	_default_weapon_mesh = delver_inst.find_child("MonolithPickHammer", true, false) as Node3D
+	var skel := _find_skeleton(delver_inst)
+	if skel == null:
+		return
+	var kit_scene := load("res://assets/models/equipment_kit.glb") as PackedScene
+	if kit_scene != null:
+		_equip_kit = kit_scene.instantiate()
+	var parts_scene := load("res://assets/models/equipment_parts.glb") as PackedScene
+	if parts_scene != null:
+		_parts_kit = parts_scene.instantiate()
+
+	for bone_name in ["DEF-hand.R", "DEF-head", "DEF-spine.003", "DEF-forearm.L", "DEF-forearm.R", "DEF-shin.L", "DEF-shin.R"]:
+		if skel.find_bone(bone_name) >= 0:
+			var att := BoneAttachment3D.new()
+			att.name = "Socket_" + bone_name
+			att.bone_name = bone_name
+			skel.add_child(att)
+			_bone_sockets[bone_name] = att
+
+
+func _sync_equipment_visuals() -> void:
+	if _equip_kit == null or _bone_sockets.is_empty():
+		return
+	for key: String in _equip_instances:
+		var old_n: Node = _equip_instances[key]
+		if is_instance_valid(old_n):
+			old_n.queue_free()
+	_equip_instances.clear()
+
+	var eq: Dictionary = GameState.inventory.equipped
+	# 1. Procedural 3D Weapon (assembled from shafts, guards, heads, pommels & elemental affix crests!)
+	var w_item: Dictionary = eq.get("weapon", {})
+	if _default_weapon_mesh != null:
+		_default_weapon_mesh.visible = false
+	if not w_item.is_empty():
+		var wn := _attach_procedural_item(w_item, "DEF-hand.R", Vector3(0.0, 0.04, 0.0))
+		if wn != null:
+			_equip_instances["weapon"] = wn
+
+	# 2. Procedural 3D Helm (base helm + seed-rolled horns/crests/goggles/crystal tiaras & palette!)
+	var h_item: Dictionary = eq.get("helm", {})
+	if not h_item.is_empty():
+		var hn := _attach_procedural_item(h_item, "DEF-head", Vector3.ZERO)
+		if hn != null:
+			_equip_instances["helm"] = hn
+
+	# 3. Procedural 3D Chest Armor (base cuirass + procedural pauldrons, back-packs/tanks/mantles & chest core!)
+	var c_item: Dictionary = eq.get("chest", {})
+	if not c_item.is_empty():
+		var cn := _attach_procedural_item(c_item, "DEF-spine.003", Vector3(0.0, 0.04, 0.0))
+		if cn != null:
+			_equip_instances["chest"] = cn
+
+	# 4. Gloves (both forearms)
+	var g_item: Dictionary = eq.get("gloves", {})
+	if not g_item.is_empty():
+		var gl := _attach_procedural_item(g_item, "DEF-forearm.L", Vector3.ZERO)
+		var gr := _attach_procedural_item(g_item, "DEF-forearm.R", Vector3.ZERO)
+		if gl != null:
+			_equip_instances["glove_l"] = gl
+		if gr != null:
+			_equip_instances["glove_r"] = gr
+
+	# 5. Boots (both shins)
+	var b_item: Dictionary = eq.get("boots", {})
+	if not b_item.is_empty():
+		var bl := _attach_procedural_item(b_item, "DEF-shin.L", Vector3.ZERO)
+		var br := _attach_procedural_item(b_item, "DEF-shin.R", Vector3.ZERO)
+		if bl != null:
+			_equip_instances["boot_l"] = bl
+		if br != null:
+			_equip_instances["boot_r"] = br
+
+
+func _attach_procedural_item(item: Dictionary, bone_name: String, local_offset: Vector3) -> Node3D:
+	if not _bone_sockets.has(bone_name):
+		return null
+	var built := ProceduralGear3D.build_item_node(item, _equip_kit, _parts_kit)
+	if built == null:
+		return null
+	built.position = local_offset
+	built.rotation = Vector3.ZERO
+	(_bone_sockets[bone_name] as Node3D).add_child(built)
+	return built
+
+
+func _find_skeleton(root: Node) -> Skeleton3D:
+	if root is Skeleton3D:
+		return root as Skeleton3D
+	for child in root.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null

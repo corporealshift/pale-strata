@@ -98,6 +98,22 @@ STALKER_ANIM_MAP = {
     "Death01": "Death",
 }
 
+ACOLYTE_ANIM_MAP = {
+    "Idle_Loop": "Idle",
+    "Walk_Loop": "Walk",
+    "Spell_Simple_Shoot": "Attack",
+    "Hit_Chest": "Hit",
+    "Death01": "Death",
+}
+
+ARBALEST_ANIM_MAP = {
+    "Idle_Loop": "Idle",
+    "Jog_Fwd_Loop": "Walk",
+    "Spell_Simple_Shoot": "Attack",
+    "Hit_Head": "Hit",
+    "Death01": "Death",
+}
+
 
 def parse_args():
     argv = sys.argv
@@ -106,11 +122,14 @@ def parse_args():
     p.add_argument("--input", required=True)
     p.add_argument("--ref-image", required=True)
     p.add_argument("--output", required=True)
-    p.add_argument("--preset", choices=["delver", "husk", "spitter", "stalker"], required=True)
+    p.add_argument("--preset", choices=["delver", "husk", "spitter", "stalker", "guardian", "dredger", "acolyte", "colossus", "arbalest"], required=True)
     p.add_argument("--height", type=float, default=1.86)
     p.add_argument("--target-tris", type=int, default=14000)
     p.add_argument("--weapon-glb", default="")
     p.add_argument("--weapon-ref", default="")
+    p.add_argument("--strip-pedestal", type=float, default=0.0)
+    p.add_argument("--strip-ceiling", type=float, default=0.0)
+    p.add_argument("--strip-backdrop", type=float, default=0.0)
     return p.parse_args(args)
 
 
@@ -1289,10 +1308,41 @@ def main():
         "husk": HUSK_ANIM_MAP,
         "spitter": SPITTER_ANIM_MAP,
         "stalker": STALKER_ANIM_MAP,
+        "guardian": HUSK_ANIM_MAP,
+        "dredger": HUSK_ANIM_MAP,
+        "acolyte": ACOLYTE_ANIM_MAP,
+        "colossus": HUSK_ANIM_MAP,
+        "arbalest": ARBALEST_ANIM_MAP,
     }
     arm, mannequin = load_base_rig_and_prune_anims(anim_maps[args.preset])
 
     mesh_obj = import_and_join_meshes(args.input, f"{args.preset}_sculpt")
+    if args.strip_pedestal > 0.0 or args.strip_ceiling > 0.0 or args.strip_backdrop > 0.0:
+        import bmesh
+        bm = bmesh.new()
+        bm.from_mesh(mesh_obj.data)
+        to_del = set()
+        if args.strip_pedestal > 0.0 or args.strip_ceiling > 0.0:
+            zs = [v.co.z for v in bm.verts]
+            if zs:
+                z_lo = min(zs) + (max(zs) - min(zs)) * args.strip_pedestal
+                z_hi = max(zs) - (max(zs) - min(zs)) * args.strip_ceiling
+                for v in bm.verts:
+                    if (args.strip_pedestal > 0.0 and v.co.z < z_lo) or (args.strip_ceiling > 0.0 and v.co.z > z_hi):
+                        to_del.add(v)
+        if args.strip_backdrop > 0.0:
+            ys = [v.co.y for v in bm.verts]
+            if ys:
+                y_cut = max(ys) - (max(ys) - min(ys)) * args.strip_backdrop
+                for v in bm.verts:
+                    if v.co.y > y_cut:
+                        to_del.add(v)
+        if to_del:
+            bmesh.ops.delete(bm, geom=list(to_del), context="VERTS")
+            bm.to_mesh(mesh_obj.data)
+            mesh_obj.data.update()
+            print(f"Stripped studio artifacts ({len(to_del)} verts removed)")
+        bm.free()
     # Hunyuan3D faces +Y, Rig faces -Y -> rotate 180 deg around Z
     normalize_mesh(mesh_obj, args.height, 180.0, auto_orient_apose=True)
     # Center torso Y median onto Rig spine (prevents tails or protruding horns from shifting torso off Rig!)
@@ -1308,8 +1358,8 @@ def main():
     project_front_back_uv_and_material(
         mesh_obj,
         args.ref_image,
-        is_husk=(args.preset in ("husk", "spitter")),
-        is_metal=(args.preset == "delver"),
+        is_husk=(args.preset in ("husk", "spitter", "guardian", "acolyte", "colossus")),
+        is_metal=(args.preset in ("delver", "dredger")),
         stem=args.preset,
     )
 

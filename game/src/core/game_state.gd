@@ -10,11 +10,15 @@ signal progression_changed
 signal leveled_up(level: int)
 signal skill_unlocked(skill_id: String, equipped_slot: int)
 signal loadout_changed
+signal inventory_changed
+signal gold_changed
+signal buffs_changed
 
 const STAT_IDS: Array[String] = ["might", "dexterity", "resonance", "grit"]
 const ACTIVE_SLOT_COUNT: int = 4
 const STAT_POINTS_PER_LEVEL: int = 3
 const PERK_POINTS_PER_LEVEL: int = 1
+const KILLS_PER_FLASK: int = 8
 
 var active_class_id: String = "delver"
 var character_level: int = 1
@@ -23,13 +27,17 @@ var character_xp_needed: int = 100
 var unspent_stat_points: int = 0
 var unspent_perk_points: int = 0
 var current_region_id: String = "pale_shelf"
-var current_stratum_name: String = "Stratum I — Chalk Foundations (Test Chamber)"
+var current_stratum_name: String = ""
+var current_floor: int = 1
+## Floors whose Stratum Anchor can be travelled to, in ascending order.
+var attuned_floors: Array[int] = []
 
-# stat_id -> int
+# Trained stats, without gear: stat_id -> int. Skill and item requirements read these,
+# so taking off a ring can never invalidate something else that is equipped.
 var stats: Dictionary = {"might": 10, "dexterity": 10, "resonance": 10, "grit": 10}
 # perk_id -> rank taken
 var perk_ranks: Dictionary = {}
-# "key" or "key:skill_tag" -> summed modifier value from all perks
+# "key" or "key:skill_tag" -> summed modifier value from all perks and equipped gear
 var _modifiers: Dictionary = {}
 
 # Derived from stats + perks by _recompute_derived()
@@ -43,6 +51,8 @@ var crit_multiplier: float = CombatMath.BASE_CRIT_MULTIPLIER
 
 var health_flask_charges: int = 3
 var health_flask_max: int = 3
+## Kills toward the next health flask charge
+var flask_kills: int = 0
 var energy_flask_charges: int = 2
 var energy_flask_max: int = 2
 
@@ -54,8 +64,22 @@ var unlocked_skills: Array[String] = []
 # skill_id -> { "rank": int, "xp": int, "xp_needed": int }
 var skill_progress: Dictionary = {}
 
+var inventory: Inventory = Inventory.new()
+var delve: DelveTracker = DelveTracker.new()
+var gold: int = 0
+var run_seed: int = 42
+var active_save_slot: int = 1
+var stratum_1_cleared: bool = false
+## tonic_id -> count
+var tonics: Dictionary = {}
+## Array of { "id": String, "label": String, "color": String, "remaining": float, "duration": float, "modifiers": Array }
+var active_buffs: Array[Dictionary] = []
+var _buff_tick_accum: float = 0.0
+
 
 func _ready() -> void:
+	inventory.changed.connect(inventory_changed.emit)
+	inventory.equipment_changed.connect(_on_equipment_changed)
 	init_character("delver")
 
 
@@ -63,6 +87,22 @@ func _process(delta: float) -> void:
 	if energy < max_energy:
 		energy = minf(max_energy, energy + energy_regen_per_sec * delta)
 		stats_changed.emit()
+	if not active_buffs.is_empty():
+		var expired := false
+		for i in range(active_buffs.size() - 1, -1, -1):
+			active_buffs[i]["remaining"] = float(active_buffs[i]["remaining"]) - delta
+			if float(active_buffs[i]["remaining"]) <= 0.0:
+				active_buffs.remove_at(i)
+				expired = true
+		_buff_tick_accum += delta
+		if expired:
+			_recompute_derived(false)
+			stats_changed.emit()
+			buffs_changed.emit()
+			_buff_tick_accum = 0.0
+		elif _buff_tick_accum >= 0.5:
+			_buff_tick_accum = 0.0
+			buffs_changed.emit()
 
 
 func init_character(class_id: String) -> void:
@@ -75,6 +115,16 @@ func init_character(class_id: String) -> void:
 	perk_ranks.clear()
 	skill_progress.clear()
 	unlocked_skills.clear()
+	inventory.clear()
+	delve.reset()
+	attuned_floors.clear()
+	stratum_1_cleared = false
+	gold = 0
+	tonics = {"stone_skin": 1, "resonance_surge": 1, "piercing_sight": 0}
+	active_buffs.clear()
+	gold_changed.emit()
+	buffs_changed.emit()
+	flask_kills = 0
 	active_skill_slots.fill("")
 
 	var cls := DataLoader.get_class_def(class_id)
@@ -93,6 +143,11 @@ func init_character(class_id: String) -> void:
 			active_skill_slots[slot] = sid
 			slot += 1
 
+	var starter_pick := ItemGenerator.make_starter_pick()
+	if not starter_pick.is_empty():
+		inventory.add(starter_pick)
+		inventory.equip(int(starter_pick["uid"]))
+
 	_recompute_derived()
 	health = max_health
 	energy = max_energy
@@ -106,6 +161,11 @@ func init_character(class_id: String) -> void:
 
 func get_stat(stat: String) -> int:
 	return int(stats.get(stat, 0))
+
+
+## Trained stat plus gear bonuses. This is what combat formulas use.
+func get_total_stat(stat: String) -> int:
+	return get_stat(stat) + int(get_modifier(stat))
 
 
 func get_modifier(key: String) -> float:
@@ -169,29 +229,65 @@ func get_spendable_points() -> int:
 	return total
 
 
-func _recompute_derived() -> void:
+func _add_modifiers(modifiers: Array, times: int) -> void:
+	for modifier: Dictionary in modifiers:
+		var key := ItemText.modifier_id(modifier)
+		_modifiers[key] = get_modifier(key) + float(modifier.get("value", 0.0)) * times
+
+
+func _on_equipment_changed() -> void:
+	# No refill here, or swapping a health item on and off would heal for free.
+	_recompute_derived(false)
+	stats_changed.emit()
+
+
+func _recompute_derived(fill_growth: bool = true) -> void:
 	_modifiers.clear()
 	for perk_id: String in perk_ranks:
-		for modifier: Dictionary in DataLoader.get_perk_def(perk_id).get("modifiers", []):
-			var key := String(modifier.get("key", ""))
-			if modifier.has("skill_tag"):
-				key += ":" + String(modifier["skill_tag"])
-			_modifiers[key] = get_modifier(key) + float(modifier.get("value", 0.0)) * get_perk_rank(perk_id)
+		_add_modifiers(DataLoader.get_perk_def(perk_id).get("modifiers", []), get_perk_rank(perk_id))
+	for slot: String in inventory.equipped:
+		_add_modifiers(inventory.equipped[slot]["modifiers"], 1)
+		var ench: Variant = inventory.equipped[slot].get("enchantment", {})
+		if ench is Dictionary and ench.has("modifier"):
+			_add_modifiers([ench["modifier"]], 1)
+	for buff: Dictionary in active_buffs:
+		_add_modifiers(buff.get("modifiers", []), 1)
 
 	var old_max_health := max_health
 	var old_max_energy := max_energy
-	max_health = CombatMath.max_health(get_stat("grit")) * (1.0 + get_modifier("max_health_pct"))
-	max_energy = CombatMath.max_energy(get_stat("resonance")) * (1.0 + get_modifier("max_energy_pct"))
-	# Growing a pool also fills the new part of it. A fallen character stays at 0 health.
+	max_health = (CombatMath.max_health(get_total_stat("grit")) + get_modifier("max_health")) * (1.0 + get_modifier("max_health_pct"))
+	max_energy = (CombatMath.max_energy(get_total_stat("resonance")) + get_modifier("max_energy")) * (1.0 + get_modifier("max_energy_pct"))
+	# Growing a pool by leveling also fills the new part of it. A fallen character stays at 0 health.
 	if health > 0.0:
-		health = clampf(health + maxf(0.0, max_health - old_max_health), 1.0, max_health)
-	energy = clampf(energy + maxf(0.0, max_energy - old_max_energy), 0.0, max_energy)
-	energy_regen_per_sec = CombatMath.energy_regen(get_stat("resonance")) * (1.0 + get_modifier("energy_regen_pct"))
+		health = clampf(health + (maxf(0.0, max_health - old_max_health) if fill_growth else 0.0), 1.0, max_health)
+	energy = clampf(energy + (maxf(0.0, max_energy - old_max_energy) if fill_growth else 0.0), 0.0, max_energy)
+	energy_regen_per_sec = CombatMath.energy_regen(get_total_stat("resonance")) * (1.0 + get_modifier("energy_regen_pct"))
 	crit_chance = minf(
 		CombatMath.MAX_CRIT_CHANCE,
-		CombatMath.crit_chance(get_stat("dexterity")) + get_modifier("crit_chance")
+		CombatMath.crit_chance(get_total_stat("dexterity")) + get_modifier("crit_chance")
 	)
 	crit_multiplier = CombatMath.BASE_CRIT_MULTIPLIER + get_modifier("crit_damage")
+
+
+# --- Gear ---------------------------------------------------------------------------
+
+func get_item_missing_requirements(item: Dictionary) -> String:
+	return _missing_stats(DataLoader.item_bases_by_id[item["base_id"]].get("requirements", {}))
+
+
+func equip_item(uid: int) -> bool:
+	var item := inventory.find_in_bag(uid)
+	if item.is_empty() or not get_item_missing_requirements(item).is_empty():
+		return false
+	return inventory.equip(uid)
+
+
+## Heals from life-on-hit gear. Called once per enemy struck.
+func register_hit() -> void:
+	var heal := get_modifier("health_on_hit")
+	if heal > 0.0 and health > 0.0:
+		health = minf(max_health, health + heal)
+		stats_changed.emit()
 
 
 # --- Character XP -------------------------------------------------------------
@@ -201,7 +297,24 @@ func register_kill(xp_reward: int) -> void:
 		health = minf(max_health, health + get_modifier("health_on_kill"))
 	energy = minf(max_energy, energy + get_modifier("energy_on_kill"))
 	stats_changed.emit()
+	_recharge_flask()
 	grant_character_xp(xp_reward)
+
+
+func _recharge_flask() -> void:
+	if health_flask_charges >= health_flask_max:
+		flask_kills = 0
+		return
+	flask_kills += 1
+	if flask_kills >= KILLS_PER_FLASK:
+		flask_kills = 0
+		health_flask_charges += 1
+		flasks_changed.emit()
+
+
+func add_gold(amount: int) -> void:
+	gold += amount
+	gold_changed.emit()
 
 
 func grant_character_xp(amount: int) -> void:
@@ -225,16 +338,31 @@ func grant_character_xp(amount: int) -> void:
 
 # --- Skill damage and cooldowns -------------------------------------------------
 
+## A modifier's untagged value plus every value tagged for this skill.
+func get_skill_modifier(skill_id: String, key: String) -> float:
+	var total := get_modifier(key)
+	for tag: String in DataLoader.get_skill_def(skill_id).get("tags", []):
+		total += get_modifier(key + ":" + tag)
+	return total
+
+
+func get_bonus_skill_ranks(skill_id: String) -> int:
+	return int(get_skill_modifier(skill_id, "skill_rank"))
+
+
 ## Average non-critical damage at the current rank, stats and perks.
 func get_skill_damage(skill_id: String) -> float:
 	var sdef := DataLoader.get_skill_def(skill_id)
-	var bonus := get_modifier("damage_pct")
-	for tag: String in sdef.get("tags", []):
-		bonus += get_modifier("damage_pct:" + tag)
+	var bonus := get_skill_modifier(skill_id, "damage_pct")
+	var total_stats: Dictionary = {}
+	for stat in STAT_IDS:
+		total_stats[stat] = get_total_stat(stat)
+	var w_mult := float(WeaponProfiles.get_active_profile().get("damage_mult", 1.0)) if skill_id == primary_skill_id else 1.0
 	return (
-		float(sdef.get("base_damage", 20.0))
-		* CombatMath.rank_damage_multiplier(int(get_skill_state(skill_id)["rank"]))
-		* CombatMath.stat_damage_multiplier(sdef.get("scaling", {}), stats)
+		(float(sdef.get("base_damage", 20.0)) + get_modifier("damage_flat"))
+		* w_mult
+		* CombatMath.rank_damage_multiplier(int(get_skill_state(skill_id)["rank"]) + get_bonus_skill_ranks(skill_id))
+		* CombatMath.stat_damage_multiplier(sdef.get("scaling", {}), total_stats)
 		* (1.0 + bonus)
 	)
 
@@ -243,7 +371,8 @@ func get_skill_damage(skill_id: String) -> float:
 func roll_skill_hit(skill_id: String) -> Dictionary:
 	var amount := get_skill_damage(skill_id)
 	amount *= randf_range(1.0 - CombatMath.DAMAGE_VARIANCE, 1.0 + CombatMath.DAMAGE_VARIANCE)
-	var crit := randf() < crit_chance
+	var extra_crit := float(WeaponProfiles.get_active_profile().get("crit_bonus", 0.0)) if skill_id == primary_skill_id else 0.0
+	var crit := randf() < minf(CombatMath.MAX_CRIT_CHANCE, crit_chance + extra_crit)
 	if crit:
 		amount *= crit_multiplier
 	return {"amount": amount, "crit": crit}
@@ -251,6 +380,8 @@ func roll_skill_hit(skill_id: String) -> Dictionary:
 
 func get_skill_cooldown(skill_id: String) -> float:
 	var base := float(DataLoader.get_skill_def(skill_id).get("cooldown", 0.5))
+	if skill_id == primary_skill_id:
+		base *= float(WeaponProfiles.get_active_profile().get("cooldown_mult", 1.0))
 	return maxf(0.15, base * maxf(CombatMath.MIN_COOLDOWN_MULTIPLIER, 1.0 + get_modifier("cooldown_pct")))
 
 
@@ -262,8 +393,11 @@ func is_skill_unlocked(skill_id: String) -> bool:
 
 ## Unmet stat requirements as "Resonance 7, Might 13", or "" when all are met.
 func get_missing_requirements(skill_id: String) -> String:
+	return _missing_stats(DataLoader.get_skill_def(skill_id).get("requirements", {}))
+
+
+func _missing_stats(requirements: Dictionary) -> String:
 	var missing: PackedStringArray = []
-	var requirements: Dictionary = DataLoader.get_skill_def(skill_id).get("requirements", {})
 	for stat: String in requirements:
 		if get_stat(stat) < int(requirements[stat]):
 			missing.append("%s %d" % [stat.capitalize(), int(requirements[stat])])
@@ -302,6 +436,241 @@ func equip_skill(slot: int, skill_id: String) -> bool:
 	return true
 
 
+func clear_skill_slot(slot: int) -> bool:
+	if slot < 0 or slot >= ACTIVE_SLOT_COUNT or active_skill_slots[slot].is_empty():
+		return false
+	active_skill_slots[slot] = ""
+	loadout_changed.emit()
+	return true
+
+
+# --- Enchanting, Strata Tonics & Shrine Buffs ----------------------------------------
+
+func can_enchant_item(item: Dictionary, ench_id: String) -> String:
+	if item.is_empty():
+		return "Select an item"
+	var edef := DataLoader.get_enchantment_def(ench_id)
+	if edef.is_empty():
+		return "Unknown enchantment"
+	var allowed: Array = edef.get("slots", [])
+	if not allowed.has(String(item.get("slot", ""))):
+		return "Wrong slot"
+	if inventory.shards < int(edef.get("shard_cost", 0)):
+		return "Need %d shards" % int(edef["shard_cost"])
+	if gold < int(edef.get("gold_cost", 0)):
+		return "Need %d gold" % int(edef["gold_cost"])
+	return ""
+
+
+func enchant_item(uid: int, ench_id: String) -> bool:
+	var item := inventory.find_any(uid)
+	if not can_enchant_item(item, ench_id).is_empty():
+		return false
+	var edef := DataLoader.get_enchantment_def(ench_id)
+	inventory.shards -= int(edef.get("shard_cost", 0))
+	gold -= int(edef.get("gold_cost", 0))
+	item["enchantment"] = {
+		"id": ench_id,
+		"name": String(edef.get("name", ench_id)),
+		"modifier": (edef.get("modifier", {}) as Dictionary).duplicate(true),
+	}
+	if inventory.is_equipped(uid):
+		_recompute_derived(false)
+		stats_changed.emit()
+	inventory.changed.emit()
+	gold_changed.emit()
+	return true
+
+
+func get_tonic_count(tonic_id: String) -> int:
+	return int(tonics.get(tonic_id, 0))
+
+
+func grant_tonic(tonic_id: String, amount: int = 1) -> bool:
+	var tdef := DataLoader.get_tonic_def(tonic_id)
+	if tdef.is_empty():
+		return false
+	var cap := int(tdef.get("max_stack", 3))
+	var cur := get_tonic_count(tonic_id)
+	if cur >= cap:
+		return false
+	tonics[tonic_id] = mini(cap, cur + amount)
+	buffs_changed.emit()
+	return true
+
+
+func buy_tonic(tonic_id: String) -> bool:
+	var tdef := DataLoader.get_tonic_def(tonic_id)
+	if tdef.is_empty():
+		return false
+	var cost := int(tdef.get("gold_cost", 30))
+	if gold < cost or get_tonic_count(tonic_id) >= int(tdef.get("max_stack", 3)):
+		return false
+	gold -= cost
+	tonics[tonic_id] = get_tonic_count(tonic_id) + 1
+	gold_changed.emit()
+	buffs_changed.emit()
+	return true
+
+
+func use_tonic(tonic_id: String) -> bool:
+	if get_tonic_count(tonic_id) <= 0:
+		return false
+	var tdef := DataLoader.get_tonic_def(tonic_id)
+	if tdef.is_empty():
+		return false
+	tonics[tonic_id] = get_tonic_count(tonic_id) - 1
+	apply_timed_buff(
+		"tonic_" + tonic_id,
+		String(tdef.get("short_label", tonic_id)),
+		String(tdef.get("color_hex", "#e0c070")),
+		float(tdef.get("duration", 25.0)),
+		tdef.get("modifiers", [])
+	)
+	return true
+
+
+func apply_timed_buff(buff_id: String, label: String, color_hex: String, duration: float, modifiers: Array) -> void:
+	for i in range(active_buffs.size() - 1, -1, -1):
+		if String(active_buffs[i]["id"]) == buff_id:
+			active_buffs.remove_at(i)
+	active_buffs.append({
+		"id": buff_id,
+		"label": label,
+		"color": color_hex,
+		"remaining": duration,
+		"duration": duration,
+		"modifiers": modifiers.duplicate(true),
+	})
+	_recompute_derived(false)
+	stats_changed.emit()
+	buffs_changed.emit()
+
+
+# --- Serialization (Multi-Slot Save/Load) --------------------------------------------
+
+func to_save_dict() -> Dictionary:
+	return {
+		"version": 1,
+		"saved_at": Time.get_datetime_string_from_system(false, true),
+		"active_class_id": active_class_id,
+		"character_level": character_level,
+		"character_xp": character_xp,
+		"character_xp_needed": character_xp_needed,
+		"unspent_stat_points": unspent_stat_points,
+		"unspent_perk_points": unspent_perk_points,
+		"current_region_id": current_region_id,
+		"current_floor": current_floor,
+		"attuned_floors": attuned_floors.duplicate(),
+		"stats": stats.duplicate(true),
+		"perk_ranks": perk_ranks.duplicate(true),
+		"health": health,
+		"energy": energy,
+		"health_flask_charges": health_flask_charges,
+		"energy_flask_charges": energy_flask_charges,
+		"flask_kills": flask_kills,
+		"primary_skill_id": primary_skill_id,
+		"active_skill_slots": active_skill_slots.duplicate(),
+		"unlocked_skills": unlocked_skills.duplicate(),
+		"skill_progress": skill_progress.duplicate(true),
+		"inventory": inventory.to_dict(),
+		"delve": delve.to_dict(),
+		"gold": gold,
+		"tonics": tonics.duplicate(true),
+		"run_seed": run_seed,
+		"stratum_1_cleared": stratum_1_cleared,
+	}
+
+
+func load_save_dict(data: Dictionary) -> void:
+	active_class_id = String(data.get("active_class_id", "delver"))
+	init_character(active_class_id)
+	character_level = maxi(1, int(data.get("character_level", 1)))
+	character_xp = maxi(0, int(data.get("character_xp", 0)))
+	character_xp_needed = maxi(50, int(data.get("character_xp_needed", CombatMath.character_xp_needed(character_level))))
+	unspent_stat_points = maxi(0, int(data.get("unspent_stat_points", 0)))
+	unspent_perk_points = maxi(0, int(data.get("unspent_perk_points", 0)))
+	current_region_id = String(data.get("current_region_id", "pale_shelf"))
+	current_floor = clampi(int(data.get("current_floor", -2)), -2, 20)
+	run_seed = int(data.get("run_seed", 42))
+	stratum_1_cleared = bool(data.get("stratum_1_cleared", false))
+
+	attuned_floors.clear()
+	for f: Variant in data.get("attuned_floors", []):
+		attuned_floors.append(int(f))
+	attuned_floors.sort()
+
+	var s_dict: Variant = data.get("stats", {})
+	if s_dict is Dictionary:
+		for stat in STAT_IDS:
+			if s_dict.has(stat):
+				stats[stat] = int(s_dict[stat])
+
+	perk_ranks.clear()
+	var p_dict: Variant = data.get("perk_ranks", {})
+	if p_dict is Dictionary:
+		for pid: String in p_dict:
+			perk_ranks[pid] = int(p_dict[pid])
+
+	primary_skill_id = String(data.get("primary_skill_id", primary_skill_id))
+	unlocked_skills.clear()
+	for sid: Variant in data.get("unlocked_skills", []):
+		unlocked_skills.append(String(sid))
+	if not unlocked_skills.has(primary_skill_id):
+		unlocked_skills.append(primary_skill_id)
+
+	var saved_slots: Array = data.get("active_skill_slots", [])
+	active_skill_slots.fill("")
+	for i in range(mini(ACTIVE_SLOT_COUNT, saved_slots.size())):
+		active_skill_slots[i] = String(saved_slots[i])
+
+	skill_progress.clear()
+	var sp_dict: Variant = data.get("skill_progress", {})
+	if sp_dict is Dictionary:
+		for sid: String in sp_dict:
+			if sp_dict[sid] is Dictionary:
+				var e: Dictionary = sp_dict[sid]
+				skill_progress[sid] = {
+					"rank": maxi(1, int(e.get("rank", 1))),
+					"xp": maxi(0, int(e.get("xp", 0))),
+					"xp_needed": maxi(50, int(e.get("xp_needed", 100))),
+				}
+	for sid in unlocked_skills:
+		_ensure_skill_tracked(sid)
+
+	var inv_dict: Variant = data.get("inventory", {})
+	if inv_dict is Dictionary:
+		inventory.from_dict(inv_dict)
+	var delve_dict: Variant = data.get("delve", {})
+	if delve_dict is Dictionary and not delve_dict.is_empty():
+		delve.from_dict(delve_dict)
+	else:
+		delve.reset()
+		delve.import_legacy(attuned_floors, stratum_1_cleared)
+	gold = maxi(0, int(data.get("gold", 0)))
+
+	tonics.clear()
+	var t_dict: Variant = data.get("tonics", {})
+	if t_dict is Dictionary:
+		for tid: String in t_dict:
+			tonics[tid] = int(t_dict[tid])
+	active_buffs.clear()
+
+	_recompute_derived(false)
+	health = clampf(float(data.get("health", max_health)), 1.0, max_health)
+	energy = clampf(float(data.get("energy", max_energy)), 0.0, max_energy)
+	health_flask_charges = clampi(int(data.get("health_flask_charges", health_flask_max)), 0, health_flask_max)
+	energy_flask_charges = clampi(int(data.get("energy_flask_charges", energy_flask_max)), 0, energy_flask_max)
+	flask_kills = maxi(0, int(data.get("flask_kills", 0)))
+
+	stats_changed.emit()
+	flasks_changed.emit()
+	progression_changed.emit()
+	loadout_changed.emit()
+	gold_changed.emit()
+	buffs_changed.emit()
+
+
 # --- Use-based Skill XP -----------------------------------------------------------
 
 func _ensure_skill_tracked(skill_id: String) -> void:
@@ -335,6 +704,59 @@ func record_skill_use(skill_id: String) -> void:
 func get_skill_state(skill_id: String) -> Dictionary:
 	_ensure_skill_tracked(skill_id)
 	return skill_progress[skill_id]
+
+
+# --- Floors and anchors ---------------------------------------------------------------
+
+func is_safe_hub() -> bool:
+	return current_floor == -2 or current_floor == 0
+
+
+func enter_floor(floor_number: int) -> void:
+	current_floor = floor_number
+	if floor_number == -2:
+		var suffix := " · Stratum I Cleared" if stratum_1_cleared else ""
+		current_stratum_name = "Chalkhead Settlement · Frontier Town%s" % suffix
+	elif floor_number == -1:
+		current_stratum_name = "The Pale Shelf · Overworld"
+	elif floor_number == 0:
+		var suffix := " · Stratum I Cleared" if stratum_1_cleared else ""
+		current_stratum_name = "Chalkhead Delve Camp · Ruin Mouth%s" % suffix
+	else:
+		var stratum := DataLoader.get_stratum_def(current_region_id, "chalk_foundations")
+		var max_f := StratumGenerator.get_max_floor()
+		current_stratum_name = "%s · Floor %d / %d" % [stratum.get("name", "Stratum I"), floor_number, max_f]
+	delve.record_floor_reached(floor_number)
+	progression_changed.emit()
+
+
+## On death: lose all equipped gear & backpack inventory, clear buffs, and return to Frontier Town.
+## Town/Camp Stash, gold, shards, level, perks, skills, and attuned checkpoints remain safe.
+func on_player_died() -> int:
+	var lost := inventory.clear_carried()
+	active_buffs.clear()
+	current_floor = -2
+	_recompute_derived(false)
+	rest()
+	buffs_changed.emit()
+	progression_changed.emit()
+	return lost
+
+
+func attune_floor(floor_number: int) -> void:
+	if not attuned_floors.has(floor_number):
+		attuned_floors.append(floor_number)
+		attuned_floors.sort()
+
+
+## Full health, energy and flasks: at anchors, and when reforming after a fall.
+func rest() -> void:
+	health = max_health
+	energy = max_energy
+	health_flask_charges = health_flask_max
+	energy_flask_charges = energy_flask_max
+	stats_changed.emit()
+	flasks_changed.emit()
 
 
 # --- Energy and flasks --------------------------------------------------------------

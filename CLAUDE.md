@@ -13,7 +13,7 @@ Read `DESIGN.md` for full game design pillars and `PLAN.md` for the current mile
 4. **Progression Rules:**
    - **3 v1 Classes:** `Delver` (heavy melee), `Resonant` (acoustic/crystalline caster), `Surveyor` (ranged skirmisher/trapper). (`Ossuary` & `Grafted` are deferred to v2+.)
    - **4 Core Stats:** `Might`, `Dexterity`, `Resonance`, `Grit`.
-   - **Use-Based Skill XP:** Individual skills/spells level up through combat use.
+   - **Use-Based Skill XP:** Individual skills/spells level up through combat use, once per cast that hits at least one enemy (misses give nothing).
    - **Character Level-Up:** Grants manual Stat Points + 1 Class/Level Perk.
    - **Found Tablets + Finite Bar:** Players find ancient tablets to learn new/cross-class skills, constrained by the 4 active skill slots.
    - **Loot & Crafting:** D2 rarity tiers (Normal, Magic, Rare, Unique/Relic) in a clean mobile **slot-bag** (no Tetris grid). **Enchantment-focused** crafting; socketing is rare/limited.
@@ -42,7 +42,11 @@ Read `DESIGN.md` for full game design pillars and `PLAN.md` for the current mile
 - **Multi-touch buttons:** Godot emulates the mouse for the first finger only, so `Button.pressed` never fires for a second finger while the joystick is held. HUD buttons that must work mid-move read `InputEventScreenTouch` (see `MobileHUD._input`).
 - **Pausing with held touches:** paused nodes never see the finger lift. Call `cancel_touch()` on the joystick and skill buttons before pausing.
 - **Hitstop** changes `Engine.time_scale`, so time it with `Time.get_ticks_msec()`, not delta.
-- **Perk modifiers:** a new `key` in `perks.json` must be added to `DataLoader.PERK_MODIFIER_KEYS` and read somewhere in gameplay code.
+- **Modifiers (perks, items, affixes):** a new `key` must be added to `DataLoader.MODIFIER_KEYS` and `ItemText` and read somewhere in gameplay code.
+- **Collision layers:** 1 = stone (stops characters and quartz bolts), 2 = player, 4 = enemies, 8 = invisible chasm rails (stop characters only). Characters use `StratumFloor.CHARACTER_MASK`.
+- **Enemy movement:** walk along `floor_map.steer_dir()`, never straight at the player, or enemies jam against chasm rails and pillars. New enemies go in `FloorPopulation.spawn_kind()` and need `target_player`, `floor_map`, `hp_mult` and `damage_mult`. Difficulty and drop rates are tuned in `strata.json` → `dungeon`.
+- **Mobile light limit:** at most 8 OmniLights affect one mesh, so floors are built from 4.5 m tiles with world-space triplanar UVs.
+- **Test drivers run with `godot -s`:** do not name game classes in the driver script; they compile before autoloads exist.
 - **Android Texture Compression:** Keep `textures/vram_compression/import_etc2_astc=true` in `game/project.godot` or Android export will refuse to build.
 
 ---
@@ -58,6 +62,7 @@ Read `DESIGN.md` for full game design pillars and `PLAN.md` for the current mile
   ```bash
   godot --path game
   ```
+- **Start on a given floor or map:** `godot --path game -- --floor=3 --seed=7`
 - **Regenerate M0 starter pixel art + normal maps:**
   ```bash
   python3 tools/art_gen/generate_m0_assets.py

@@ -1,19 +1,24 @@
 extends Control
 class_name CharacterModal
-## Full-screen touch modal with a Character tab (stat points + perks) and a Loadout tab
-## (which 4 unlocked skills sit on the combat bar). Pauses the game while open.
+## Upgraded full-screen dark-fantasy touch sheet:
+##   - CHARACTER: 3-column sheet (Stat cards, Combat/Affinities Ledger, Perks with rank pips)
+##   - SKILLS: Visual 5-slot combat bar diagram + Skill Grimoire with XP bars & damage-type tags
+##   - GEAR: Slot-bag inventory & salvage (GearPage)
+##   - ENCHANT: Lithic Enchanting & Strata Tonics (EnchantPage)
+##   - CRUCIBLE: Lithic Crucible — Fuse, Ascend, Transmute Gear & Brew Elixirs (CruciblePage)
+##   - STASH: 24-slot persistent Camp Stash (StashPage)
+## Plus SAVE & TITLE shortcut in header. Pauses gameplay while open.
 
-enum Tab { CHARACTER, LOADOUT }
+signal title_menu_requested
 
-const STAT_BLURBS: Dictionary = {
-	"might": "Physical damage",
-	"dexterity": "Precision damage, critical chance",
-	"resonance": "Harmonic damage, energy and regen",
-	"grit": "Maximum health",
+enum Tab { CHARACTER, LOADOUT, GEAR, ENCHANT, CRUCIBLE, STASH }
+
+const STAT_META: Dictionary = {
+	"might": {"blurb": "Physical & Quake power", "color": Color(0.95, 0.56, 0.30)},
+	"dexterity": {"blurb": "Precision & critical chance", "color": Color(0.66, 0.88, 0.44)},
+	"resonance": {"blurb": "Harmonic power & energy regen", "color": Color(0.38, 0.88, 0.98)},
+	"grit": {"blurb": "Maximum health & guard", "color": Color(0.92, 0.44, 0.44)},
 }
-const TEXT := Color(0.93, 0.90, 0.83)
-const DIM := Color(0.64, 0.66, 0.70)
-const GOLD := Color(1.0, 0.82, 0.40)
 
 var _tab: Tab = Tab.CHARACTER
 var _selected_slot: int = 0
@@ -23,23 +28,32 @@ var _title: Label
 var _tab_buttons: Dictionary = {}
 var _character_page: Control
 var _loadout_page: Control
+var _gear_page: GearPage
+var _enchant_page: EnchantPage
+var _crucible_page: CruciblePage
+var _stash_page: StashPage
 
+var _xp_bar: ProgressBar
+var _xp_label: Label
 var _points_label: Label
 var _stat_values: Dictionary = {}
 var _stat_buttons: Dictionary = {}
-var _derived_label: Label
+var _ledger_vitals: Label
+var _ledger_affinities: Label
+var _ledger_buffs: Label
 var _perk_header: Label
 var _perk_cards: Dictionary = {}
 
-var _slot_buttons: Array[Button] = []
-var _primary_label: Label
+var _primary_slot_card: PanelContainer
+var _primary_slot_lbl: Label
+var _slot_cards: Array[Dictionary] = []
+var _clear_slot_btn: Button
 var _loadout_hint: Label
 var _skill_cards: Dictionary = {}
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	# Already in the tree here, so offsets must be reset too or the size stays zero.
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
@@ -49,10 +63,9 @@ func _ready() -> void:
 func open(tab: Tab) -> void:
 	_pending_perk_id = ""
 	_selected_slot = maxi(0, GameState.active_skill_slots.find(""))
-	_set_hint("Pick a slot, then tap a skill to place it there.", DIM)
+	_set_hint("Tap a slot above, then tap a skill below to equip or swap.", UiKit.DIM)
 	visible = true
 	get_tree().paused = true
-	# While open, Android Back closes this modal instead of quitting the game.
 	get_tree().quit_on_go_back = false
 	_show_tab(tab)
 
@@ -62,7 +75,6 @@ func close() -> void:
 		return
 	visible = false
 	get_tree().paused = false
-	# Deferred: the same Back press is still being handled and would quit the game.
 	get_tree().set_deferred("quit_on_go_back", true)
 
 
@@ -82,35 +94,49 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _build() -> void:
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.025, 0.04, 0.72)
+	dim.color = Color(0.015, 0.02, 0.035, 0.78)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(1080.0, 640.0)
+	panel.custom_minimum_size = Vector2(1160.0, 668.0)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var panel_style := _box(Color(0.075, 0.085, 0.11, 0.98), Color(0.42, 0.37, 0.28), 2, 10)
-	panel_style.set_content_margin_all(20.0)
+	var panel_style := UiKit.box(Color(0.065, 0.078, 0.105, 0.98), Color(0.48, 0.42, 0.31), 2, 12)
+	panel_style.set_content_margin_all(18.0)
 	panel.add_theme_stylebox_override("panel", panel_style)
 	add_child(panel)
 
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
+	column.add_theme_constant_override("separation", 12)
 	panel.add_child(column)
 
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 10)
+	header.add_theme_constant_override("separation", 8)
 	column.add_child(header)
 	_add_tab_button(header, Tab.CHARACTER, "CHARACTER")
-	_add_tab_button(header, Tab.LOADOUT, "LOADOUT")
-	_title = _label("", 18, TEXT)
+	_add_tab_button(header, Tab.LOADOUT, "SKILLS")
+	_add_tab_button(header, Tab.GEAR, "GEAR")
+	_add_tab_button(header, Tab.ENCHANT, "ENCHANT")
+	_add_tab_button(header, Tab.CRUCIBLE, "CRUCIBLE")
+	_add_tab_button(header, Tab.STASH, "STASH")
+
+	_title = UiKit.label("", 15, UiKit.GOLD)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	header.add_child(_title)
-	var close_btn := _button("CLOSE", Vector2(120.0, 56.0))
+
+	var menu_btn := UiKit.button("SAVE & MENU", Vector2(132.0, 50.0), 13)
+	menu_btn.pressed.connect(func() -> void:
+		SaveManager.auto_save()
+		close()
+		title_menu_requested.emit()
+	)
+	header.add_child(menu_btn)
+
+	var close_btn := UiKit.button("CLOSE", Vector2(104.0, 50.0), 14)
 	close_btn.pressed.connect(close)
 	header.add_child(close_btn)
 
@@ -118,94 +144,235 @@ func _build() -> void:
 	column.add_child(_character_page)
 	_loadout_page = _build_loadout_page()
 	column.add_child(_loadout_page)
+	_gear_page = GearPage.new()
+	column.add_child(_gear_page)
+	_enchant_page = EnchantPage.new()
+	column.add_child(_enchant_page)
+	_crucible_page = CruciblePage.new()
+	column.add_child(_crucible_page)
+	_stash_page = StashPage.new()
+	column.add_child(_stash_page)
 
 
 func _add_tab_button(parent: Control, tab: Tab, text: String) -> void:
-	var btn := _button(text, Vector2(170.0, 56.0))
+	var btn := UiKit.button(text, Vector2(108.0, 50.0), 13)
 	btn.pressed.connect(_show_tab.bind(tab))
 	parent.add_child(btn)
 	_tab_buttons[tab] = btn
 
 
+# --- Upgraded 3-Column Character Sheet --------------------------------------------
+
 func _build_character_page() -> Control:
 	var page := HBoxContainer.new()
 	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_theme_constant_override("separation", 24)
+	page.add_theme_constant_override("separation", 16)
 
-	var left := VBoxContainer.new()
-	left.custom_minimum_size.x = 430.0
-	left.add_theme_constant_override("separation", 10)
-	page.add_child(left)
-	_points_label = _label("", 18, GOLD)
-	left.add_child(_points_label)
+	# Column 1: Level XP Bar & 4 Tactile Stat Cards
+	var col1 := VBoxContainer.new()
+	col1.custom_minimum_size.x = 340.0
+	col1.add_theme_constant_override("separation", 8)
+	page.add_child(col1)
+
+	var xp_box := _make_subpanel(Color(0.095, 0.11, 0.145), Color(0.32, 0.29, 0.22))
+	var xp_v := VBoxContainer.new()
+	xp_v.add_theme_constant_override("separation", 4)
+	xp_box.add_child(xp_v)
+	_xp_label = UiKit.label("", 15, UiKit.GOLD)
+	xp_v.add_child(_xp_label)
+	_xp_bar = _make_bar(Color(0.88, 0.68, 0.28), 10.0)
+	xp_v.add_child(_xp_bar)
+	col1.add_child(xp_box)
+
+	_points_label = UiKit.label("", 16, UiKit.GOLD)
+	col1.add_child(_points_label)
 
 	for stat in GameState.STAT_IDS:
+		var meta: Dictionary = STAT_META[stat]
+		var card := _make_subpanel(Color(0.095, 0.11, 0.145), (meta["color"] as Color).darkened(0.45))
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		left.add_child(row)
+		row.add_theme_constant_override("separation", 10)
+		card.add_child(row)
+
+		var stripe := ColorRect.new()
+		stripe.custom_minimum_size = Vector2(4.0, 48.0)
+		stripe.color = meta["color"]
+		row.add_child(stripe)
+
 		var names := VBoxContainer.new()
 		names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		names.alignment = BoxContainer.ALIGNMENT_CENTER
-		names.add_theme_constant_override("separation", 0)
-		names.add_child(_label(stat.capitalize(), 18, TEXT))
-		names.add_child(_label(String(STAT_BLURBS[stat]), 13, DIM))
+		names.add_theme_constant_override("separation", 1)
+		names.add_child(UiKit.label(stat.capitalize(), 17, UiKit.TEXT))
+		names.add_child(UiKit.label(String(meta["blurb"]), 12, UiKit.DIM))
 		row.add_child(names)
-		var value := _label("", 26, TEXT)
-		value.custom_minimum_size.x = 48.0
+
+		var value := UiKit.label("", 22, meta["color"])
+		value.custom_minimum_size.x = 68.0
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(value)
 		_stat_values[stat] = value
-		var plus := _button("+", Vector2(64.0, 60.0), 26)
+
+		var plus := UiKit.button("+", Vector2(54.0, 50.0), 24)
 		plus.pressed.connect(func() -> void:
 			GameState.spend_stat_point(stat)
+			SaveManager.auto_save()
 			_refresh()
 		)
 		row.add_child(plus)
 		_stat_buttons[stat] = plus
+		col1.add_child(card)
 
-	_derived_label = _label("", 15, DIM)
-	_derived_label.add_theme_constant_override("line_spacing", 6)
-	left.add_child(_derived_label)
+	# Column 2: Combat Ledger, Damage Type Bonuses & Enemy Matchup Reference
+	var col2 := VBoxContainer.new()
+	col2.custom_minimum_size.x = 340.0
+	col2.add_theme_constant_override("separation", 10)
+	page.add_child(col2)
 
-	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 10)
-	page.add_child(right)
-	_perk_header = _label("", 18, GOLD)
-	right.add_child(_perk_header)
+	var v_panel := _make_subpanel(Color(0.09, 0.105, 0.14), Color(0.26, 0.30, 0.38))
+	var v_box := VBoxContainer.new()
+	v_box.add_theme_constant_override("separation", 6)
+	v_panel.add_child(v_box)
+	v_box.add_child(UiKit.label("COMBAT PROFILE", 15, UiKit.GOLD))
+	_ledger_vitals = UiKit.label("", 14, UiKit.TEXT)
+	_ledger_vitals.add_theme_constant_override("line_spacing", 5)
+	v_box.add_child(_ledger_vitals)
+	col2.add_child(v_panel)
 
-	var list := _scroll_list(right)
+	var a_panel := _make_subpanel(Color(0.09, 0.105, 0.14), Color(0.24, 0.32, 0.38))
+	var a_box := VBoxContainer.new()
+	a_box.add_theme_constant_override("separation", 6)
+	a_panel.add_child(a_box)
+	a_box.add_child(UiKit.label("STRATA AFFINITIES & WEAKNESSES", 14, Color(0.48, 0.88, 0.98)))
+	_ledger_affinities = UiKit.label("", 13, UiKit.DIM)
+	_ledger_affinities.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ledger_affinities.add_theme_constant_override("line_spacing", 4)
+	a_box.add_child(_ledger_affinities)
+	col2.add_child(a_panel)
+
+	var b_panel := _make_subpanel(Color(0.09, 0.105, 0.14), Color(0.30, 0.27, 0.20))
+	var b_box := VBoxContainer.new()
+	b_box.add_theme_constant_override("separation", 4)
+	b_panel.add_child(b_box)
+	b_box.add_child(UiKit.label("ACTIVE BUFFS & CURRENCY", 14, UiKit.GOLD))
+	_ledger_buffs = UiKit.label("", 13, UiKit.TEXT)
+	_ledger_buffs.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ledger_buffs.add_theme_constant_override("line_spacing", 4)
+	b_box.add_child(_ledger_buffs)
+	col2.add_child(b_panel)
+
+	# Column 3: Perks with visual rank pips
+	var col3 := VBoxContainer.new()
+	col3.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col3.add_theme_constant_override("separation", 8)
+	page.add_child(col3)
+	_perk_header = UiKit.label("", 16, UiKit.GOLD)
+	col3.add_child(_perk_header)
+
+	var list := _scroll_list(col3)
 	for perk_id: String in DataLoader.perks_by_id:
 		if GameState.is_perk_in_pool(perk_id):
 			_perk_cards[perk_id] = _add_card(list, _on_perk_pressed.bind(perk_id))
 	return page
 
 
+# --- Upgraded Visual Skill Slots & Grimoire ---------------------------------------
+
 func _build_loadout_page() -> Control:
 	var page := VBoxContainer.new()
 	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_theme_constant_override("separation", 12)
+	page.add_theme_constant_override("separation", 10)
 
-	var slots := HBoxContainer.new()
-	slots.add_theme_constant_override("separation", 10)
-	page.add_child(slots)
+	# Visual 5-Slot Combat Bar (Primary + Slots 1-4)
+	var bar_row := HBoxContainer.new()
+	bar_row.add_theme_constant_override("separation", 10)
+	page.add_child(bar_row)
+
+	# Primary Attack visual card
+	_primary_slot_card = _make_subpanel(Color(0.11, 0.10, 0.08), Color(0.88, 0.64, 0.30))
+	_primary_slot_card.custom_minimum_size = Vector2(180.0, 96.0)
+	_primary_slot_lbl = UiKit.label("", 13, UiKit.TEXT)
+	_primary_slot_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_primary_slot_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_primary_slot_card.add_child(_primary_slot_lbl)
+	bar_row.add_child(_primary_slot_card)
+
+	_slot_cards.clear()
 	for i in range(GameState.ACTIVE_SLOT_COUNT):
-		var btn := _button("", Vector2(0.0, 76.0))
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.pressed.connect(_on_slot_pressed.bind(i))
-		slots.add_child(btn)
-		_slot_buttons.append(btn)
+		var slot_btn := Button.new()
+		slot_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slot_btn.custom_minimum_size = Vector2(0.0, 96.0)
+		slot_btn.focus_mode = Control.FOCUS_NONE
+		slot_btn.pressed.connect(_on_slot_pressed.bind(i))
+		var v := VBoxContainer.new()
+		v.set_anchors_preset(Control.PRESET_FULL_RECT)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_theme_constant_override("separation", 2)
+		var bar_top := ColorRect.new()
+		bar_top.custom_minimum_size = Vector2(0.0, 4.0)
+		bar_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var head := UiKit.label("SLOT %d" % (i + 1), 11, UiKit.DIM)
+		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sname := UiKit.label("Empty", 16, UiKit.TEXT)
+		sname.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sname.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var meta := UiKit.label("", 12, UiKit.DIM)
+		meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(bar_top)
+		v.add_child(head)
+		v.add_child(sname)
+		v.add_child(meta)
+		slot_btn.add_child(v)
+		bar_row.add_child(slot_btn)
+		_slot_cards.append({"btn": slot_btn, "stripe": bar_top, "name": sname, "meta": meta})
 
-	_primary_label = _label("", 14, DIM)
-	page.add_child(_primary_label)
-	_loadout_hint = _label("", 16, DIM)
-	page.add_child(_loadout_hint)
+	var hint_row := HBoxContainer.new()
+	hint_row.add_theme_constant_override("separation", 12)
+	page.add_child(hint_row)
+	_loadout_hint = UiKit.label("", 14, UiKit.DIM)
+	_loadout_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint_row.add_child(_loadout_hint)
+	_clear_slot_btn = UiKit.button("CLEAR SLOT", Vector2(126.0, 40.0), 13)
+	_clear_slot_btn.pressed.connect(func() -> void:
+		if GameState.clear_skill_slot(_selected_slot):
+			SaveManager.auto_save()
+			_set_hint("Cleared Slot %d." % (_selected_slot + 1), UiKit.DIM)
+			_refresh()
+	)
+	hint_row.add_child(_clear_slot_btn)
 
+	# Scrollable Skill Grimoire with XP progress bars & affinity matchup badges
 	var list := _scroll_list(page)
 	for skill_id: String in DataLoader.skills_by_id:
 		if skill_id != GameState.primary_skill_id:
-			_skill_cards[skill_id] = _add_card(list, _on_skill_pressed.bind(skill_id))
+			_skill_cards[skill_id] = _add_skill_card(list, _on_skill_pressed.bind(skill_id))
 	return page
+
+
+func _make_subpanel(bg: Color, border: Color) -> PanelContainer:
+	var p := PanelContainer.new()
+	var st := UiKit.box(bg, border, 1, 8)
+	st.set_content_margin_all(10.0)
+	p.add_theme_stylebox_override("panel", st)
+	return p
+
+
+func _make_bar(fill_col: Color, h: float) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(0.0, h)
+	bar.show_percentage = false
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.06, 0.07, 0.10, 0.9)
+	bg.set_corner_radius_all(3)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = fill_col
+	fill.set_corner_radius_all(3)
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fill)
+	return bar
 
 
 func _scroll_list(parent: Control) -> VBoxContainer:
@@ -221,31 +388,28 @@ func _scroll_list(parent: Control) -> VBoxContainer:
 	return list
 
 
-## A name + detail card with one action button. Everything uses MOUSE_FILTER_PASS so a
-## finger drag that starts on a card still scrolls the list.
 func _add_card(list: Control, action: Callable) -> Dictionary:
 	var card := PanelContainer.new()
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
-	var style := _box(Color(0.11, 0.125, 0.16), Color(0.22, 0.24, 0.29), 1, 6)
+	var style := UiKit.box(Color(0.105, 0.12, 0.155), Color(0.22, 0.24, 0.29), 1, 6)
 	style.set_content_margin_all(10.0)
-	style.content_margin_right = 18.0
 	card.add_theme_stylebox_override("panel", style)
 	list.add_child(card)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", 10)
 	card.add_child(row)
 	var texts := VBoxContainer.new()
 	texts.mouse_filter = Control.MOUSE_FILTER_PASS
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.add_theme_constant_override("separation", 2)
 	row.add_child(texts)
-	var name_label := _label("", 17, TEXT)
+	var name_label := UiKit.label("", 16, UiKit.TEXT)
 	texts.add_child(name_label)
-	var detail_label := _label("", 14, DIM)
+	var detail_label := UiKit.label("", 13, UiKit.DIM)
 	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texts.add_child(detail_label)
-	var btn := _button("", Vector2(150.0, 56.0))
+	var btn := UiKit.button("", Vector2(118.0, 50.0), 13)
 	btn.mouse_filter = Control.MOUSE_FILTER_PASS
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	btn.pressed.connect(action)
@@ -253,19 +417,75 @@ func _add_card(list: Control, action: Callable) -> Dictionary:
 	return {"card": card, "name": name_label, "detail": detail_label, "button": btn}
 
 
+func _add_skill_card(list: Control, action: Callable) -> Dictionary:
+	var card := PanelContainer.new()
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	var style := UiKit.box(Color(0.10, 0.115, 0.15), Color(0.22, 0.25, 0.31), 1, 8)
+	style.set_content_margin_all(10.0)
+	card.add_theme_stylebox_override("panel", style)
+	list.add_child(card)
+
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.add_theme_constant_override("separation", 12)
+	card.add_child(row)
+
+	var stripe := ColorRect.new()
+	stripe.custom_minimum_size = Vector2(5.0, 62.0)
+	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(stripe)
+
+	var texts := VBoxContainer.new()
+	texts.mouse_filter = Control.MOUSE_FILTER_PASS
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.add_theme_constant_override("separation", 3)
+	row.add_child(texts)
+
+	var top_line := HBoxContainer.new()
+	top_line.mouse_filter = Control.MOUSE_FILTER_PASS
+	top_line.add_theme_constant_override("separation", 10)
+	texts.add_child(top_line)
+
+	var name_label := UiKit.label("", 16, UiKit.TEXT)
+	top_line.add_child(name_label)
+	var type_badge := UiKit.label("", 12, UiKit.GOLD)
+	top_line.add_child(type_badge)
+
+	var detail_label := UiKit.label("", 13, UiKit.DIM)
+	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texts.add_child(detail_label)
+
+	var xp_bar := _make_bar(Color(0.45, 0.85, 0.95), 6.0)
+	texts.add_child(xp_bar)
+
+	var btn := UiKit.button("", Vector2(142.0, 54.0), 13)
+	btn.mouse_filter = Control.MOUSE_FILTER_PASS
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn.pressed.connect(action)
+	row.add_child(btn)
+	return {
+		"card": card, "stripe": stripe, "name": name_label, "badge": type_badge,
+		"detail": detail_label, "xp_bar": xp_bar, "button": btn,
+	}
+
+
 # --- Actions --------------------------------------------------------------------------
 
 func _show_tab(tab: Tab) -> void:
+	var in_hub := GameState.is_safe_hub()
+	if not in_hub and (tab == Tab.ENCHANT or tab == Tab.CRUCIBLE or tab == Tab.STASH):
+		tab = Tab.GEAR
 	_tab = tab
 	_pending_perk_id = ""
+	_gear_page.reset_selection()
 	_refresh()
 
 
-## Perks are permanent, so the first tap arms the button and the second one confirms.
 func _on_perk_pressed(perk_id: String) -> void:
 	if _pending_perk_id == perk_id:
 		_pending_perk_id = ""
-		GameState.take_perk(perk_id)
+		if GameState.take_perk(perk_id):
+			SaveManager.auto_save()
 	else:
 		_pending_perk_id = perk_id
 	_refresh()
@@ -278,50 +498,97 @@ func _on_slot_pressed(slot: int) -> void:
 
 func _on_skill_pressed(skill_id: String) -> void:
 	if GameState.equip_skill(_selected_slot, skill_id):
-		_set_hint("%s placed in slot %d." % [_skill_name(skill_id), _selected_slot + 1], GOLD)
+		SaveManager.auto_save()
+		_set_hint("%s placed in Slot %d." % [_skill_name(skill_id), _selected_slot + 1], UiKit.GOLD)
 	_refresh()
 
 
 # --- Refresh ------------------------------------------------------------------------------
 
 func _refresh() -> void:
+	var in_hub := GameState.is_safe_hub()
+	if not in_hub and (_tab == Tab.ENCHANT or _tab == Tab.CRUCIBLE or _tab == Tab.STASH):
+		_tab = Tab.GEAR
+	_tab_buttons[Tab.ENCHANT].visible = in_hub
+	_tab_buttons[Tab.CRUCIBLE].visible = in_hub
+	_tab_buttons[Tab.STASH].visible = in_hub
 	_character_page.visible = _tab == Tab.CHARACTER
 	_loadout_page.visible = _tab == Tab.LOADOUT
+	_gear_page.visible = _tab == Tab.GEAR
+	_enchant_page.visible = in_hub and _tab == Tab.ENCHANT
+	_crucible_page.visible = in_hub and _tab == Tab.CRUCIBLE
+	_stash_page.visible = in_hub and _tab == Tab.STASH
 	for tab: Tab in _tab_buttons:
-		_set_highlight(_tab_buttons[tab], tab == _tab)
-	_title.text = "%s  ·  Level %d  ·  %d / %d XP" % [
+		UiKit.set_highlight(_tab_buttons[tab], tab == _tab)
+	_title.text = "%s · Lv.%d · Slot %d" % [
 		String(DataLoader.get_class_def(GameState.active_class_id).get("name", "")),
-		GameState.character_level, GameState.character_xp, GameState.character_xp_needed,
+		GameState.character_level,
+		GameState.active_save_slot,
 	]
-	if _tab == Tab.CHARACTER:
-		_refresh_character()
-	else:
-		_refresh_loadout()
+	match _tab:
+		Tab.CHARACTER:
+			_refresh_character()
+		Tab.LOADOUT:
+			_refresh_loadout()
+		Tab.GEAR:
+			_gear_page.refresh()
+		Tab.ENCHANT:
+			_enchant_page.refresh()
+		Tab.CRUCIBLE:
+			_crucible_page.refresh()
+		Tab.STASH:
+			_stash_page.refresh()
 
 
 func _refresh_character() -> void:
+	_xp_label.text = "Level %d   ·   %d / %d XP" % [GameState.character_level, GameState.character_xp, GameState.character_xp_needed]
+	_xp_bar.max_value = GameState.character_xp_needed
+	_xp_bar.value = GameState.character_xp
+
 	var points := GameState.unspent_stat_points
-	_points_label.text = "Stat points: %d" % points
+	_points_label.text = "Unspent Stat Points: %d" % points
 	_points_label.modulate = Color.WHITE if points > 0 else Color(1.0, 1.0, 1.0, 0.55)
 	for stat: String in _stat_values:
-		_stat_values[stat].text = str(GameState.get_stat(stat))
+		var gear_bonus := GameState.get_total_stat(stat) - GameState.get_stat(stat)
+		_stat_values[stat].text = str(GameState.get_stat(stat)) + (" (+%d)" % gear_bonus if gear_bonus > 0 else "")
 		_stat_buttons[stat].disabled = points <= 0
-	_derived_label.text = "Health %d      Energy %d  (+%.1f / s)\nCritical chance %.1f%%      Critical damage %d%%\n%s damage %d" % [
-		roundi(GameState.max_health), roundi(GameState.max_energy), GameState.energy_regen_per_sec,
+
+	var spd_pct := roundi((1.0 + GameState.get_modifier("move_speed_pct")) * 100.0)
+	_ledger_vitals.text = "Health:  %d / %d\nEnergy:  %d / %d  (+%.1f/s)\nCrit Chance:  %.1f%%   ·   Crit Mult:  %d%%\nMove Speed:  %d%%\n%s Avg Hit:  %d" % [
+		roundi(GameState.health), roundi(GameState.max_health),
+		roundi(GameState.energy), roundi(GameState.max_energy), GameState.energy_regen_per_sec,
 		GameState.crit_chance * 100.0, roundi(GameState.crit_multiplier * 100.0),
+		spd_pct,
 		_skill_name(GameState.primary_skill_id), roundi(GameState.get_skill_damage(GameState.primary_skill_id)),
 	]
 
+	var q_bon := roundi((GameState.get_modifier("damage_pct") + GameState.get_modifier("damage_pct:quake")) * 100.0)
+	var h_bon := roundi((GameState.get_modifier("damage_pct") + GameState.get_modifier("damage_pct:harmonic")) * 100.0)
+	var p_bon := roundi((GameState.get_modifier("damage_pct") + GameState.get_modifier("damage_pct:precision")) * 100.0)
+	_ledger_affinities.text = "Bonuses: Quake %+d%% · Harmonic %+d%% · Precision %+d%%\n• Husk / Colossus: Weak QUAKE / Resists PRECISION\n• Spitter / Acolyte: Weak PHYSICAL / Resists HARMONIC\n• Stalker / Arbalest: Weak PRECISION & PHYSICAL\n• Dredger / Guardian: Weak HARMONIC / Resists PHYSICAL" % [
+		q_bon, h_bon, p_bon
+	]
+
+	var buff_lines: PackedStringArray = []
+	for b: Dictionary in GameState.active_buffs:
+		buff_lines.append("• %s (%ds left)" % [String(b["label"]), ceili(float(b["remaining"]))])
+	var buff_txt := "\n".join(buff_lines) if not buff_lines.is_empty() else "No active tonic or shrine buffs."
+	_ledger_buffs.text = "Gold: %dg   ·   Strata Shards: %d\n%s" % [GameState.gold, GameState.inventory.shards, buff_txt]
+
 	var perk_points := GameState.unspent_perk_points
-	_perk_header.text = "Perk picks: %d" % perk_points
+	_perk_header.text = "Perks   (Picks available: %d)" % perk_points
 	_perk_header.modulate = Color.WHITE if perk_points > 0 else Color(1.0, 1.0, 1.0, 0.55)
 	for perk_id: String in _perk_cards:
 		var perk := DataLoader.get_perk_def(perk_id)
 		var card: Dictionary = _perk_cards[perk_id]
 		var lock_reason := GameState.get_perk_lock_reason(perk_id)
 		var rank := GameState.get_perk_rank(perk_id)
-		card["name"].text = "%s   %d / %d" % [String(perk["name"]), rank, int(perk.get("max_rank", 1))]
-		card["name"].add_theme_color_override("font_color", GOLD if rank > 0 else TEXT)
+		var max_r := int(perk.get("max_rank", 1))
+		var pips := ""
+		for p in range(max_r):
+			pips += "● " if p < rank else "○ "
+		card["name"].text = "%s   %s" % [String(perk["name"]), pips.strip_edges()]
+		card["name"].add_theme_color_override("font_color", UiKit.GOLD if rank > 0 else UiKit.TEXT)
 		card["detail"].text = String(perk.get("description", ""))
 		var btn: Button = card["button"]
 		btn.disabled = perk_points <= 0 or not lock_reason.is_empty()
@@ -329,21 +596,49 @@ func _refresh_character() -> void:
 			btn.text = lock_reason
 		else:
 			btn.text = "CONFIRM" if _pending_perk_id == perk_id else "TAKE"
-		_set_highlight(btn, _pending_perk_id == perk_id)
+		UiKit.set_highlight(btn, _pending_perk_id == perk_id)
 
 
 func _refresh_loadout() -> void:
-	for i in range(_slot_buttons.size()):
-		var slot_skill := GameState.active_skill_slots[i]
-		var slot_text := "Empty"
-		if not slot_skill.is_empty():
-			slot_text = "%s  R%d" % [_skill_name(slot_skill), int(GameState.get_skill_state(slot_skill)["rank"])]
-		_slot_buttons[i].text = "SLOT %d\n%s" % [i + 1, slot_text]
-		_set_highlight(_slot_buttons[i], i == _selected_slot)
-	_primary_label.text = "Primary attack: %s  R%d" % [
-		_skill_name(GameState.primary_skill_id),
-		int(GameState.get_skill_state(GameState.primary_skill_id)["rank"]),
+	var p_id := GameState.primary_skill_id
+	var p_state := GameState.get_skill_state(p_id)
+	var p_type := DamageAffinities.get_skill_damage_type(p_id)
+	_primary_slot_lbl.text = "PRIMARY\n%s  R%d\n[%s] · %d dmg" % [
+		_skill_name(p_id), int(p_state["rank"]), DamageAffinities.get_type_label(p_type), roundi(GameState.get_skill_damage(p_id))
 	]
+
+	for i in range(_slot_cards.size()):
+		var sc: Dictionary = _slot_cards[i]
+		var sid := GameState.active_skill_slots[i]
+		var btn: Button = sc["btn"]
+		var stripe: ColorRect = sc["stripe"]
+		var nlbl: Label = sc["name"]
+		var mlbl: Label = sc["meta"]
+		var is_sel := i == _selected_slot
+		if sid.is_empty():
+			stripe.color = Color(0.28, 0.30, 0.36)
+			nlbl.text = "Empty Slot"
+			nlbl.add_theme_color_override("font_color", UiKit.DIM)
+			mlbl.text = "Tap a skill below"
+		else:
+			var sdef := DataLoader.get_skill_def(sid)
+			var st := GameState.get_skill_state(sid)
+			var col := Color(String(sdef.get("color_hex", "#ffffff")))
+			var dtype := DamageAffinities.get_skill_damage_type(sid)
+			stripe.color = col
+			nlbl.text = "%s  R%d" % [String(sdef.get("short_label", sid)), int(st["rank"])]
+			nlbl.add_theme_color_override("font_color", col)
+			mlbl.text = "[%s] · %d EN · %.1fs" % [
+				DamageAffinities.get_type_label(dtype), int(sdef.get("energy_cost", 0)), GameState.get_skill_cooldown(sid)
+			]
+		var bg := Color(0.14, 0.16, 0.22) if is_sel else Color(0.09, 0.105, 0.14)
+		var border := UiKit.GOLD if is_sel else Color(0.25, 0.28, 0.35)
+		var stbox := UiKit.box(bg, border, 2 if is_sel else 1, 8)
+		btn.add_theme_stylebox_override("normal", stbox)
+		btn.add_theme_stylebox_override("hover", stbox)
+		btn.add_theme_stylebox_override("pressed", stbox)
+
+	_clear_slot_btn.disabled = GameState.active_skill_slots[_selected_slot].is_empty()
 
 	for skill_id: String in _skill_cards:
 		var card: Dictionary = _skill_cards[skill_id]
@@ -353,15 +648,28 @@ func _refresh_loadout() -> void:
 			continue
 		var sdef := DataLoader.get_skill_def(skill_id)
 		var state := GameState.get_skill_state(skill_id)
-		card["name"].text = "%s   Rank %d   %d / %d XP" % [
-			_skill_name(skill_id), int(state["rank"]), int(state["xp"]), int(state["xp_needed"])
+		var bonus_ranks := GameState.get_bonus_skill_ranks(skill_id)
+		var col := Color(String(sdef.get("color_hex", "#ffffff")))
+		var dtype := DamageAffinities.get_skill_damage_type(skill_id)
+		card["stripe"].color = col
+		card["name"].text = "%s  ·  Rank %d%s" % [
+			_skill_name(skill_id), int(state["rank"]), " (+%d)" % bonus_ranks if bonus_ranks else ""
 		]
-		card["name"].add_theme_color_override("font_color", Color(String(sdef.get("color_hex", "#ffffff"))))
-		card["detail"].text = "%s  %s\n%d damage  ·  %d energy  ·  %.1fs cooldown" % [
-			String(sdef.get("owner_class", "")).capitalize() + ".", String(sdef.get("description", "")),
-			roundi(GameState.get_skill_damage(skill_id)), int(sdef.get("energy_cost", 0)),
+		card["name"].add_theme_color_override("font_color", col)
+		card["badge"].text = "[%s]" % DamageAffinities.get_type_label(dtype)
+		card["badge"].add_theme_color_override("font_color", DamageAffinities.get_type_color(dtype))
+		card["detail"].text = "%s  (%d dmg · %d EN · %.1fs CD · %d/%d XP)\n%s" % [
+			String(sdef.get("description", "")),
+			roundi(GameState.get_skill_damage(skill_id)),
+			int(sdef.get("energy_cost", 0)),
 			GameState.get_skill_cooldown(skill_id),
+			int(state["xp"]),
+			int(state["xp_needed"]),
+			DamageAffinities.get_hint(dtype),
 		]
+		var xpb: ProgressBar = card["xp_bar"]
+		xpb.max_value = maxi(1, int(state["xp_needed"]))
+		xpb.value = int(state["xp"])
 		var missing := GameState.get_missing_requirements(skill_id)
 		var slot := GameState.active_skill_slots.find(skill_id)
 		var btn: Button = card["button"]
@@ -371,10 +679,8 @@ func _refresh_loadout() -> void:
 		elif slot >= 0:
 			btn.text = "IN SLOT %d" % (slot + 1)
 		else:
-			btn.text = "EQUIP"
+			btn.text = "EQUIP -> S%d" % (_selected_slot + 1)
 
-
-# --- Small helpers ----------------------------------------------------------------------------
 
 func _skill_name(skill_id: String) -> String:
 	return String(DataLoader.get_skill_def(skill_id).get("name", skill_id))
@@ -383,41 +689,3 @@ func _skill_name(skill_id: String) -> String:
 func _set_hint(text: String, color: Color) -> void:
 	_loadout_hint.text = text
 	_loadout_hint.add_theme_color_override("font_color", color)
-
-
-func _label(text: String, font_size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	return label
-
-
-func _button(text: String, min_size: Vector2, font_size: int = 16) -> Button:
-	var btn := Button.new()
-	btn.text = text
-	btn.custom_minimum_size = min_size
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_font_size_override("font_size", font_size)
-	btn.add_theme_color_override("font_disabled_color", Color(0.50, 0.52, 0.56))
-	btn.add_theme_stylebox_override("disabled", _box(Color(0.09, 0.10, 0.125), Color(0.19, 0.20, 0.24), 1, 8))
-	_set_highlight(btn, false)
-	return btn
-
-
-func _set_highlight(btn: Button, highlighted: bool) -> void:
-	var border := GOLD if highlighted else Color(0.40, 0.43, 0.50)
-	var fill := Color(0.27, 0.22, 0.12) if highlighted else Color(0.15, 0.17, 0.215)
-	var style := _box(fill, border, 2, 8)
-	btn.add_theme_stylebox_override("normal", style)
-	btn.add_theme_stylebox_override("hover", style)
-	btn.add_theme_stylebox_override("pressed", _box(fill.lightened(0.12), border, 2, 8))
-
-
-func _box(fill: Color, border: Color, border_width: int, radius: int) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = fill
-	style.border_color = border
-	style.set_border_width_all(border_width)
-	style.set_corner_radius_all(radius)
-	return style

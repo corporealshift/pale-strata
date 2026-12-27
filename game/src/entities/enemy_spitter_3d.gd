@@ -8,17 +8,22 @@ signal killed(enemy: Node3D)
 
 enum State { IDLE, REPOSITION, WINDUP, RECOVER, HITSTUN, DEAD }
 
-const MOVE_SPEED: float = 3.1
-const AGGRO_RANGE: float = 12.5
-const PREFERRED_MIN_RANGE: float = 4.6
-const FIRE_RANGE: float = 9.8
-const MAX_HP: float = 74.0
+const MOVE_SPEED: float = 3.35
+const AGGRO_RANGE: float = 13.5
+const PREFERRED_MIN_RANGE: float = 4.8
+const FIRE_RANGE: float = 10.6
+const MAX_HP: float = 80.0
 const GRAVITY: float = 22.0
 const XP_REWARD: int = 42
 
 var target_player: Player3D
 var home_position: Vector3 = Vector3.ZERO
+## Set by the spawner before the enemy enters the tree. Without a map it walks straight.
+var floor_map: StratumFloor
+var hp_mult: float = 1.0
+var damage_mult: float = 1.0
 
+var _max_hp: float = MAX_HP
 var _hp: float = MAX_HP
 var _state: State = State.IDLE
 var _state_timer: float = 0.0
@@ -40,8 +45,10 @@ var _flash_timer: float = 0.0
 
 func _ready() -> void:
 	home_position = global_position
+	_max_hp = MAX_HP * hp_mult
+	_hp = _max_hp
 	collision_layer = 4
-	collision_mask = 1
+	collision_mask = StratumFloor.CHARACTER_MASK
 
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -156,7 +163,7 @@ func _physics_process(delta: float) -> void:
 		match _state:
 			State.IDLE:
 				_play_anim("Idle")
-				if dist <= AGGRO_RANGE:
+				if dist <= AGGRO_RANGE and _can_notice_player():
 					_state = State.REPOSITION
 			State.REPOSITION:
 				_face_dir(dir, minf(1.0, delta * 9.0))
@@ -166,8 +173,8 @@ func _physics_process(delta: float) -> void:
 					# Skitter back to keep firing lane open!
 					move_vec = -dir * (MOVE_SPEED * 0.88)
 					_play_anim("Walk")
-				elif dist > FIRE_RANGE:
-					move_vec = dir * MOVE_SPEED
+				elif dist > FIRE_RANGE or (_fire_cooldown <= 0.0 and not _has_clear_shot()):
+					move_vec = _walk_dir(dir) * MOVE_SPEED
 					_play_anim("Walk")
 				elif _fire_cooldown <= 0.0:
 					_state = State.WINDUP
@@ -195,8 +202,8 @@ func _physics_process(delta: float) -> void:
 					_charge_orb.visible = false
 					_glow_light.light_energy = 1.65
 					_state = State.RECOVER
-					_state_timer = 0.45
-					_fire_cooldown = 1.85
+					_state_timer = 0.36
+					_fire_cooldown = 1.38
 					_play_anim("Idle")
 			State.RECOVER:
 				_state_timer -= delta
@@ -220,12 +227,18 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 
 
+func _has_clear_shot() -> bool:
+	var height := Vector3(0.0, 1.32, 0.0)
+	return not QuartzBolt3D.is_blocked(self, global_position + height, target_player.global_position + height)
+
+
 func _fire_quartz_bolt(dir: Vector3) -> void:
 	AudioManager.play_sfx("spitter_fire", 0.07, -3.0, 120)
-	var bolt := _QuartzBolt3D.new()
+	var bolt := QuartzBolt3D.new()
 	bolt.position = global_position + Vector3(0.0, 1.32, 0.0) + dir * 0.65
 	bolt.dir = Vector3(dir.x, 0.0, dir.z).normalized()
 	bolt.target_player = target_player
+	bolt.damage *= damage_mult
 	get_parent().add_child(bolt)
 
 
@@ -256,7 +269,7 @@ func _die() -> void:
 	_charge_orb.visible = false
 	_hp_bar_bg.visible = false
 	_hp_bar_fill.visible = false
-	_glow_light.light_energy = 0.20
+	_glow_light.visible = false
 	if _haze_particles != null:
 		_haze_particles.emitting = false
 	collision_layer = 0
@@ -265,32 +278,20 @@ func _die() -> void:
 	killed.emit(self)
 	GameState.register_kill(XP_REWARD)
 
-	if GameState.health_flask_charges < GameState.health_flask_max:
-		GameState.health_flask_charges += 1
-		GameState.flasks_changed.emit()
 
-	get_tree().create_timer(7.5, false).timeout.connect(_respawn)
+## Enemies only notice the player in their own room or across one bridge.
+func _can_notice_player() -> bool:
+	return floor_map == null or floor_map.is_linked(global_position, target_player.global_position)
 
 
-func _respawn() -> void:
-	global_position = home_position
-	_hp = MAX_HP
-	_state = State.IDLE
-	_knockback_vel = Vector3.ZERO
-	_glow_light.light_energy = 1.65
-	if _haze_particles != null:
-		_haze_particles.emitting = true
-	collision_layer = 4
-	_hp_bar_bg.visible = true
-	_hp_bar_fill.visible = true
-	_update_hp_bar()
-	_play_anim("Idle", true)
+func _walk_dir(direct: Vector3) -> Vector3:
+	return direct if floor_map == null else floor_map.steer_dir(global_position, target_player.global_position)
 
 
 func _update_hp_bar() -> void:
-	var ratio := clampf(_hp / MAX_HP, 0.0, 1.0)
+	var ratio := clampf(_hp / _max_hp, 0.0, 1.0)
 	_hp_bar_fill.scale.x = maxf(0.01, ratio)
-	var show_bar := _hp < MAX_HP and _hp > 0.0
+	var show_bar := _hp < _max_hp and _hp > 0.0
 	_hp_bar_bg.visible = show_bar
 	_hp_bar_fill.visible = show_bar
 
@@ -346,50 +347,3 @@ func _play_anim(anim_name: String, force: bool = false) -> void:
 		"Walk":
 			speed = 1.35
 	_anim_player.play(anim_name, 0.10, speed)
-
-
-## --- Dodgeable Glowing 3D Quartz Shard Projectile ---
-class _QuartzBolt3D extends Node3D:
-	var dir: Vector3 = Vector3.FORWARD
-	var target_player: Player3D
-	var speed: float = 10.8
-	var damage: float = 15.0
-	var _age: float = 0.0
-	var _shard: MeshInstance3D
-
-	func _ready() -> void:
-		rotation.y = atan2(dir.x, dir.z)
-		_shard = MeshInstance3D.new()
-		var prism := PrismMesh.new()
-		prism.size = Vector3(0.24, 0.78, 0.24)
-		_shard.mesh = prism
-		_shard.rotation_degrees.x = 90.0
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.75, 0.98, 1.0)
-		mat.emission_enabled = true
-		mat.emission = Color(0.26, 0.92, 1.0)
-		mat.emission_energy_multiplier = 4.2
-		_shard.material_override = mat
-		add_child(_shard)
-
-		var light := OmniLight3D.new()
-		light.light_color = Color(0.28, 0.92, 1.0)
-		light.light_energy = 2.6
-		light.omni_range = 4.5
-		add_child(light)
-
-	func _process(delta: float) -> void:
-		_age += delta
-		if _age >= 2.1:
-			queue_free()
-			return
-		position += dir * speed * delta
-		_shard.rotate_y(delta * 10.0)
-
-		if target_player != null and is_instance_valid(target_player):
-			var d := Vector2(target_player.global_position.x - global_position.x, target_player.global_position.z - global_position.z).length()
-			if d <= 0.72:
-				CombatVFX3D.spawn_hit_burst(get_parent(), global_position, Color(0.32, 0.94, 1.0), false)
-				target_player.take_damage(damage)
-				queue_free()
-				return
