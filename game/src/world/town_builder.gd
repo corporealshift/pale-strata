@@ -306,12 +306,12 @@ static func build() -> StratumFloor:
 	ench_st.setup("enchanter", "Sera's Smithy · Forge & Tonics", "ENCHANT / TONICS", Color(1.0, 0.68, 0.34), 2.6, 3.4)
 	floor_map.add_child(ench_st)
 	floor_map.extra_interactables.append(ench_st)
-	_place_npc(floor_map, npc_kit, "NPC_SeraSmith", smithy_pos + Vector3(2.45, 0.0, 1.05), 88.0, "smith", 0.7)
+	_place_npc(floor_map, npc_kit, "NPC_SeraSmith", smithy_pos + Vector3(2.45, 0.0, 1.05), 90.0, "smith", 0.7)
 	_place_npc(floor_map, npc_kit, "NPC_Miner", smithy_pos + Vector3(4.5, 0.0, -2.7), 115.0, "idle", 1.8)
-	# Rich Smithy Courtyard clutter: hero anvil station right at Sera's forge bay, grindstone, bellows, weapon rack, woodshed & crates!
+	# Rich Smithy Courtyard clutter: hero anvil aligned at exact 0.78m hammer-strike distance right in front of Sera!
 	if clutter_kit != null:
 		for sclut in [
-			["SmithyAnvilStation", Vector3(-14.65, 0.0, 2.25), 14.0, 0.68],
+			["SmithyAnvilStation", smithy_pos + Vector3(3.23, 0.0, 1.05), 90.0, 0.62],
 			["SmithyGrindstone", Vector3(-12.2, 0.0, -1.2), -34.0, 0.65],
 			["SmithyBellows", Vector3(-16.2, 0.0, 5.8), 78.0, 0.72],
 			["SmithyWeaponRack", Vector3(-12.0, 0.0, 4.6), 76.0, 0.78],
@@ -426,45 +426,47 @@ static func build() -> StratumFloor:
 
 	# =========================================================================
 	# 5. SOUTH QUARTER — TAVERN, APOTHECARY & FRONTIER RESIDENTIAL HOMES!
+	#    Oriented toward the default SE isometric camera so every mullioned facade,
+	#    awning, porch, tavern patio & herb counter is proudly visible on approach!
 	# =========================================================================
 	if town_kit != null:
-		# "The Sunken Flask" 2-story Tavern & Innkeeper
-		var tav_pos := Vector3(-13.2, 0.0, 14.4)
-		_place_kit(floor_map, town_kit, "TavernInn", tav_pos, 174.0)
-		_add_box_blocker(floor_map, tav_pos, Vector3(7.6, 4.2, 5.4))
-		_add_light(floor_map, tav_pos + Vector3(0.6, 2.6, -3.8), Color(1.0, 0.68, 0.28), 3.4, 12.0)
+		# "The Sunken Flask" 2-story Tavern & Innkeeper — facing EAST (+X) onto the South Commons!
+		var tav_pos := Vector3(-18.6, 0.0, 14.8)
+		_place_kit(floor_map, town_kit, "TavernInn", tav_pos, 86.0)
+		_add_box_blocker(floor_map, tav_pos, Vector3(5.6, 4.2, 7.6))
+		_add_light(floor_map, tav_pos + Vector3(3.8, 2.6, 0.2), Color(1.0, 0.68, 0.28), 3.4, 12.0)
 		var t_smoke := WorldParticles.create_chimney_smoke()
-		t_smoke.position = tav_pos + Vector3(-2.8, 7.6, -1.4)
+		t_smoke.position = tav_pos + Vector3(-1.4, 7.6, -3.0)
 		floor_map.add_child(t_smoke)
-		_place_npc(floor_map, npc_kit, "NPC_Innkeeper", tav_pos + Vector3(0.8, 0.0, -3.6), 174.0, "idle", 0.5)
+		_place_npc(floor_map, npc_kit, "NPC_Innkeeper", tav_pos + Vector3(3.7, 0.0, -0.3), 86.0, "idle", 0.5)
 		var inn_st := CampStation3D.new()
-		inn_st.position = tav_pos + Vector3(0.8, 0.0, -4.2)
+		inn_st.position = tav_pos + Vector3(4.4, 0.0, -0.3)
 		inn_st.setup("innkeeper", "The Sunken Flask · Innkeeper", "REST & HEAR NEWS", Color(1.0, 0.78, 0.40), 2.5, 3.2)
 		floor_map.add_child(inn_st)
 		floor_map.extra_interactables.append(inn_st)
 
-		# Mira's Apothecary Shop & Herbalist
-		var apoth_pos := Vector3(12.2, 0.0, 14.4)
-		_place_kit(floor_map, town_kit, "ApothecaryHouse", apoth_pos, -166.0)
+		# Mira's Apothecary Shop & Herbalist — facing SOUTH-EAST (+Z) directly toward the camera!
+		var apoth_pos := Vector3(11.4, 0.0, 12.0)
+		_place_kit(floor_map, town_kit, "ApothecaryHouse", apoth_pos, 14.0)
 		_add_box_blocker(floor_map, apoth_pos, Vector3(5.2, 3.6, 4.6))
-		_add_light(floor_map, apoth_pos + Vector3(-0.8, 2.2, -3.2), Color(0.38, 0.92, 0.86), 2.8, 10.0)
+		_add_light(floor_map, apoth_pos + Vector3(0.8, 2.2, 3.4), Color(0.38, 0.92, 0.86), 2.8, 10.0)
 		var a_smoke := WorldParticles.create_chimney_smoke()
-		a_smoke.position = apoth_pos + Vector3(1.6, 5.0, -1.0)
+		a_smoke.position = apoth_pos + Vector3(-1.6, 5.0, -1.2)
 		floor_map.add_child(a_smoke)
-		_place_npc(floor_map, npc_kit, "NPC_Herbalist", apoth_pos + Vector3(-0.8, 0.0, -3.4), -160.0, "archivist", 1.4)
+		_place_npc(floor_map, npc_kit, "NPC_Herbalist", apoth_pos + Vector3(0.6, 0.0, 3.4), 16.0, "archivist", 1.4)
 		var herb_st := CampStation3D.new()
-		herb_st.position = apoth_pos + Vector3(-0.8, 0.0, -4.0)
+		herb_st.position = apoth_pos + Vector3(0.6, 0.0, 4.0)
 		herb_st.setup("enchanter", "Mira · Apothecary", "BUY TONICS / IMBUE", Color(0.46, 0.94, 0.84), 2.4, 3.1)
 		floor_map.add_child(herb_st)
 		floor_map.extra_interactables.append(herb_st)
 
 		# FRONTIER RESIDENTIAL HOMES QUARTER — 6 Distinct Inhabited Town Homes!
 		var homes: Array[Array] = [
-			["TownHouseTwoStory", Vector3(-24.0, 0.0, 13.8), 112.0, Vector3(6.2, 4.5, 5.0), 6.9, "NPC_Townswoman", Vector3(3.6, 0.0, -1.2)],
-			["LimestoneCottage", Vector3(-22.2, 0.0, 22.2), 166.0, Vector3(5.6, 3.6, 4.6), 4.8, "", Vector3.ZERO],
-			["CraftsmanHome", Vector3(-6.2, 0.0, 22.0), 180.0, Vector3(6.8, 3.8, 5.0), 5.2, "NPC_Townsman", Vector3(-0.6, 0.0, -3.5)],
-			["TownHouseTwoStory", Vector3(4.8, 0.0, 22.0), -176.0, Vector3(6.2, 4.5, 5.0), 6.9, "NPC_Townswoman", Vector3(-1.0, 0.0, -3.6)],
-			["LimestoneCottage", Vector3(15.2, 0.0, 22.2), -168.0, Vector3(5.6, 3.6, 4.6), 4.8, "", Vector3.ZERO],
+			["TownHouseTwoStory", Vector3(-24.0, 0.0, 22.8), 72.0, Vector3(5.4, 4.5, 6.2), 6.9, "NPC_Townswoman", Vector3(3.6, 0.0, 0.8)],
+			["LimestoneCottage", Vector3(-12.4, 0.0, 23.0), 18.0, Vector3(5.6, 3.6, 4.6), 4.8, "", Vector3.ZERO],
+			["CraftsmanHome", Vector3(-4.2, 0.0, 22.6), 8.0, Vector3(6.8, 3.8, 5.0), 5.2, "NPC_Townsman", Vector3(-0.4, 0.0, 3.4)],
+			["TownHouseTwoStory", Vector3(5.4, 0.0, 22.6), -12.0, Vector3(6.2, 4.5, 5.0), 6.9, "NPC_Townswoman", Vector3(-0.8, 0.0, 3.4)],
+			["LimestoneCottage", Vector3(15.6, 0.0, 22.6), -18.0, Vector3(5.6, 3.6, 4.6), 4.8, "", Vector3.ZERO],
 			["CraftsmanHome", Vector3(25.2, 0.0, 15.8), -114.0, Vector3(6.8, 3.8, 5.0), 5.2, "NPC_Townsman", Vector3(-3.8, 0.0, -1.4)],
 		]
 		for hi in range(homes.size()):
@@ -473,7 +475,7 @@ static func build() -> StratumFloor:
 			var hyaw: float = float(hspec[2])
 			_place_kit(floor_map, town_kit, String(hspec[0]), hpos, hyaw)
 			_add_box_blocker(floor_map, hpos, hspec[3] as Vector3)
-			_add_light(floor_map, hpos + Vector3(0.0, 2.2, -3.0 if hpos.z > 18.0 else 0.0), Color(1.0, 0.72, 0.34), 1.8, 8.5)
+			_add_light(floor_map, hpos + Vector3(0.0, 2.2, 2.8 if hpos.z > 18.0 else 0.0), Color(1.0, 0.72, 0.34), 1.8, 8.5)
 			var h_smoke := WorldParticles.create_chimney_smoke()
 			h_smoke.position = hpos + Vector3(0.0, float(hspec[4]), 0.0)
 			floor_map.add_child(h_smoke)
@@ -481,26 +483,26 @@ static func build() -> StratumFloor:
 			if not res_npc.is_empty():
 				_place_npc(floor_map, npc_kit, res_npc, hpos + (hspec[6] as Vector3), hyaw, "idle", 0.7 * float(hi + 1))
 
-		# Lived-in Tavern Patio, Apothecary Herb Garden & Residential Lane Clutter!
+		# Lived-in Tavern East Patio, Apothecary Herb Garden & Residential Lane Clutter!
 		if clutter_kit != null:
 			for hclut in [
-				["TavernTableSet", Vector3(-9.0, 0.0, 8.8), 168.0, 0.95],
-				["TavernTableSet", Vector3(-16.6, 0.0, 9.2), 182.0, 0.95],
-				["AleKegCradle", Vector3(-18.2, 0.0, 12.8), 85.0, 0.75],
-				["StoneFlowerPlanter", Vector3(8.6, 0.0, 12.4), 165.0, 0.65],
-				["StoneFlowerPlanter", Vector3(15.6, 0.0, 11.8), -155.0, 0.65],
-				["MarketPotteryStand", Vector3(15.2, 0.0, 14.0), -118.0, 0.80],
-				["FirewoodShelter", Vector3(-18.6, 0.0, 21.0), 168.0, 0.95],
-				["FirewoodShelter", Vector3(9.8, 0.0, 21.4), -172.0, 0.95],
-				["StoneFlowerPlanter", Vector3(-2.4, 0.0, 19.6), 180.0, 0.65],
-				["StoneFlowerPlanter", Vector3(2.4, 0.0, 19.6), 180.0, 0.65],
+				["TavernTableSet", Vector3(-12.2, 0.0, 12.2), 86.0, 0.95],
+				["TavernTableSet", Vector3(-12.0, 0.0, 17.6), 92.0, 0.95],
+				["AleKegCradle", Vector3(-14.8, 0.0, 18.8), 86.0, 0.75],
+				["StoneFlowerPlanter", Vector3(7.6, 0.0, 14.2), 14.0, 0.65],
+				["StoneFlowerPlanter", Vector3(14.8, 0.0, 13.8), 14.0, 0.65],
+				["MarketPotteryStand", Vector3(15.2, 0.0, 11.4), 22.0, 0.80],
+				["FirewoodShelter", Vector3(-17.8, 0.0, 20.6), 72.0, 0.95],
+				["FirewoodShelter", Vector3(10.4, 0.0, 21.8), 8.0, 0.95],
+				["StoneFlowerPlanter", Vector3(-2.4, 0.0, 18.2), 0.0, 0.65],
+				["StoneFlowerPlanter", Vector3(2.4, 0.0, 18.2), 0.0, 0.65],
 				["VillageCrateCluster", Vector3(20.6, 0.0, 15.8), -108.0, 0.85],
 			]:
 				_place_kit(floor_map, clutter_kit, String(hclut[0]), hclut[1] as Vector3, float(hclut[2]))
 				_add_post(floor_map, hclut[1] as Vector3, float(hclut[3]))
 
-	# Warm community campfire in South Commons between Tavern and Main Road
-	var hearth_pos := Vector3(-6.2, 0.0, 12.8)
+	# Warm community campfire in South Commons between Tavern Patio and Main Road
+	var hearth_pos := Vector3(-7.6, 0.0, 13.4)
 	_place_kit(floor_map, s1_kit, "CampfirePit", hearth_pos, 22.0)
 	_add_post(floor_map, hearth_pos, 1.0)
 	_add_light(floor_map, hearth_pos + Vector3(0.0, 1.4, 0.0), Color(1.0, 0.62, 0.24), 2.8, 10.5)

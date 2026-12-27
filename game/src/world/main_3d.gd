@@ -4,6 +4,7 @@ extends Node3D
 ## Dev arguments (after --): --floor=N, --seed=N, --skip-menu, --visual-inspect=DIR.
 
 const FADE_SECONDS: float = 0.28
+const CAM_BASE_OFFSET := Vector3(11.5, 16.5, 14.5)
 const STARTER_TABLETS: Dictionary = {
 	"fissure_snare": Vector3(-2.6, 0.0, 1.8),
 	"fault_line": Vector3(1.6, 0.0, -2.6),
@@ -18,6 +19,10 @@ var _dir_light: DirectionalLight3D
 var _vista_mesh: MeshInstance3D
 var _vista_mat: StandardMaterial3D
 var _shake_amount: float = 0.0
+var _cam_yaw: float = 0.0
+var _cam_target_yaw: float = 0.0
+var _cam_orbit_dir: float = 0.0
+var _rmb_orbiting: bool = false
 var _inspect_mode: bool = false
 var _in_title_menu: bool = false
 var _title_orbit: float = 0.0
@@ -72,6 +77,9 @@ func _ready() -> void:
 	_hud.interact_requested.connect(_on_interact_requested)
 	_hud.travel_requested.connect(func(floor_number: int) -> void: _change_floor(floor_number, floor_number > 0))
 	_hud.title_menu_requested.connect(_open_title_menu)
+	_hud.camera_orbit_changed.connect(func(dir: float) -> void: _cam_orbit_dir = dir)
+	_hud.camera_step_requested.connect(func(deg: float) -> void: _cam_target_yaw += deg_to_rad(deg))
+	_hud.camera_reset_requested.connect(func() -> void: _cam_target_yaw = 0.0)
 
 	_start_menu = StartMenu.new()
 	_start_menu.name = "StartMenu"
@@ -181,10 +189,31 @@ func _on_new_delve(slot: int, start_at_town: bool, class_id: String = "delver") 
 
 
 func _reset_gameplay_camera() -> void:
-	_camera.position = Vector3(11.5, 16.5, 14.5)
+	_cam_yaw = 0.0
+	_cam_target_yaw = 0.0
+	_cam_orbit_dir = 0.0
+	_apply_camera_orbit()
+
+
+func _apply_camera_orbit() -> void:
+	_camera.position = CAM_BASE_OFFSET.rotated(Vector3.UP, _cam_yaw)
 	_camera.look_at(_camera_pivot.global_position + Vector3(0.0, 0.9, 0.0), Vector3.UP)
 	var cam_basis := _camera.global_transform.basis
 	_player.set_camera_basis(cam_basis.x, -cam_basis.z)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _in_title_menu or _inspect_mode:
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_RIGHT:
+			_rmb_orbiting = mb.pressed
+	elif event is InputEventMouseMotion and _rmb_orbiting:
+		var mm := event as InputEventMouseMotion
+		_cam_target_yaw -= mm.relative.x * 0.0085
+		_cam_yaw = _cam_target_yaw
+		_apply_camera_orbit()
 
 
 # --- Floors & Chalkhead Camp ----------------------------------------------------------
@@ -475,25 +504,23 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 	GameState.unspent_stat_points = 3
 	GameState.unspent_perk_points = 1
 
-	# Visual inspection showcasing the fixed Overworld Mountain Stream, Waterfall & Walkable Arched Footbridge!
+	# Visual QA verifying Sera anvil strike contact, Walk knee bend, default-camera Tavern & Apothecary + HUD camera buttons!
 	var shots: Array[Dictionary] = [
 		{
-			"name": "01_overworld_bridge_overview.png", "floor": -1, "mode": "ow_bridge_wide",
-			"class_id": "delver", "rarity": "rare", "vseed": 1104, "tag": "quake",
-			"equip": ["runed_waraxe", "lamp_helm", "shoring_plate", "riveted_grips", "hobnail_boots"],
-			"cam": Vector3(13.0, 14.5, 16.5), "look": Vector3(1.0, 0.4, -1.5),
+			"name": "01_sera_anvil_strike.png", "floor": -2, "mode": "qa_sera_hit",
+			"cam": Vector3(5.2, 3.8, 4.2), "look": Vector3(-0.3, 1.05, 0.0),
 		},
 		{
-			"name": "02_overworld_bridge_closeup.png", "floor": -1, "mode": "ow_bridge_close",
-			"class_id": "delver", "rarity": "rare", "vseed": 1104, "tag": "quake",
-			"equip": ["runed_waraxe", "lamp_helm", "shoring_plate", "riveted_grips", "hobnail_boots"],
-			"cam": Vector3(8.5, 7.2, 9.5), "look": Vector3(0.0, 0.6, 0.0),
+			"name": "02_walk_knee_bend_side.png", "floor": -2, "mode": "qa_walk_knee",
+			"cam": Vector3(4.8, 2.2, 1.4), "look": Vector3(0.0, 0.88, 0.0),
 		},
 		{
-			"name": "03_overworld_aqueduct_waterfall.png", "floor": -1, "mode": "ow_waterfall",
-			"class_id": "surveyor", "rarity": "rare", "vseed": 3307, "tag": "precision",
-			"equip": ["harpoon_bow", "surveyor_tricorne", "padded_vest", "rope_wraps", "shaft_runners"],
-			"cam": Vector3(11.5, 11.5, 13.5), "look": Vector3(0.5, 1.0, -1.0),
+			"name": "03_tavern_default_camera.png", "floor": -2, "mode": "qa_tavern_def",
+			"cam": CAM_BASE_OFFSET, "look": Vector3(0.0, 0.9, 0.0),
+		},
+		{
+			"name": "04_apothecary_default_camera.png", "floor": -2, "mode": "qa_apoth_def",
+			"cam": CAM_BASE_OFFSET, "look": Vector3(0.0, 0.9, 0.0),
 		},
 	]
 
@@ -539,7 +566,29 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 
 		_hud.visible = true
 		var mode := String(s["mode"])
-		if mode == "ow_bridge_wide":
+		if mode == "qa_sera_hit":
+			_player.place_at(Vector3(-8.0, 0.0, 8.0), Vector3(0.0, 0.0, -1.0))
+			_camera_pivot.position = Vector3(-15.35, 0.0, 2.25)
+			for ch in _floor.get_children():
+				if ch is TownNpc3D and ch.position.distance_to(Vector3(-15.75, 0.0, 2.25)) < 1.5:
+					ch.set_process(false)
+					ch.set_anim_for_inspect("Smith", 0.54)
+		elif mode == "qa_walk_knee":
+			_player.place_at(Vector3(-25.0, 0.0, -25.0), Vector3(0.0, 0.0, 1.0))
+			var tp := Vector3(2.8, 0.0, 13.5)
+			_camera_pivot.position = tp
+			for ch in _floor.get_children():
+				if ch is TownNpc3D and ch.position.distance_to(tp) < 1.8:
+					ch.set_process(false)
+					ch.rotation_degrees.y = 0.0
+					ch.set_anim_for_inspect("Walk", 0.30)
+		elif mode == "qa_tavern_def":
+			_player.place_at(Vector3(-11.2, 0.0, 14.6), Vector3(-1.0, 0.0, 0.0))
+			_camera_pivot.position = Vector3(-14.6, 0.0, 14.6)
+		elif mode == "qa_apoth_def":
+			_player.place_at(Vector3(11.4, 0.0, 16.6), Vector3(0.0, 0.0, -1.0))
+			_camera_pivot.position = Vector3(11.4, 0.0, 13.6)
+		elif mode == "ow_bridge_wide":
 			_player.place_at(Vector3(5.74, 0.72, 2.34), Vector3(-0.4, 0.0, -0.9).normalized())
 			_camera_pivot.position = Vector3(8.5, 0.0, 0.5)
 		elif mode == "ow_bridge_close":
@@ -639,6 +688,12 @@ func _process(delta: float) -> void:
 				randf_range(-_shake_amount * 0.5, _shake_amount * 0.5),
 				randf_range(-_shake_amount, _shake_amount)
 			)
+		# Smooth 360° camera rotation (HUD hold/tap buttons, [ / ], or right-mouse drag)
+		if absf(_cam_orbit_dir) > 0.01:
+			_cam_target_yaw += _cam_orbit_dir * delta * 1.85
+		if absf(_cam_yaw - _cam_target_yaw) > 0.001:
+			_cam_yaw = lerpf(_cam_yaw, _cam_target_yaw, minf(1.0, delta * 9.0))
+			_apply_camera_orbit()
 
 
 # --- Atmospheric Lighting (Deep Dark Dungeons vs Twilight Surface Camp) ---------------

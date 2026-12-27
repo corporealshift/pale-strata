@@ -23,8 +23,9 @@ var _wp_idx: int = 0
 var _walk_speed: float = 1.45
 var _pause_timer: float = 0.0
 
-# Forge anvil spark burst synced to Sera's hammer strike frame!
+# Forge anvil spark burst & 3D ringing strike audio synced to Sera's hammer impact!
 var _strike_sparks: GPUParticles3D
+var _strike_sfx: AudioStreamPlayer3D
 var _prev_smith_pos: float = -1.0
 
 
@@ -67,6 +68,7 @@ func setup(npc_mesh: Node3D, base_yaw_deg: float, work_style: String = "idle", p
 				_anim.advance(fmod(absf(_phase) * 0.73, 1.25))
 		if _work_style == "smith":
 			_build_strike_sparks()
+			_build_strike_sfx()
 
 
 func set_patrol_points(points: Array[Vector3], speed: float = 1.45) -> void:
@@ -101,7 +103,7 @@ func _build_strike_sparks() -> void:
 	_strike_sparks.one_shot = true
 	_strike_sparks.explosiveness = 0.92
 	_strike_sparks.emitting = false
-	_strike_sparks.position = Vector3(0.0, 1.04, 0.72)
+	_strike_sparks.position = Vector3(0.0, 1.12, 0.78)
 
 	var pmat := ParticleProcessMaterial.new()
 	pmat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
@@ -127,6 +129,26 @@ func _build_strike_sparks() -> void:
 	mesh.material = mat
 	_strike_sparks.draw_pass_1 = mesh
 	add_child(_strike_sparks)
+
+
+func _build_strike_sfx() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--visual-inspect="):
+			return
+	var wav_path := "res://assets/audio/anvil_strike.wav"
+	if not ResourceLoader.exists(wav_path):
+		return
+	_strike_sfx = AudioStreamPlayer3D.new()
+	_strike_sfx.name = "AnvilStrikeSFX"
+	_strike_sfx.stream = load(wav_path) as AudioStream
+	_strike_sfx.position = Vector3(0.0, 1.12, 0.78)
+	_strike_sfx.unit_size = 4.6
+	_strike_sfx.max_distance = 22.0
+	_strike_sfx.volume_db = -3.0
+	_strike_sfx.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
+	add_child(_strike_sfx)
 
 
 func _process(delta: float) -> void:
@@ -195,14 +217,19 @@ func _process(delta: float) -> void:
 			_play_anim("Walk", walk_rate, 0.20)
 		elif _work_style == "smith" and not player_very_close and _anim.has_animation("Smith"):
 			_play_anim("Smith", 0.96, 0.24)
-			# Sync forge spark bursts cleanly with the heavy hammer blow (~0.56s) and shaping tap (~1.05s)!
+			# Sync forge spark bursts & ringing anvil clang with heavy hammer blow (~0.54s) & shaping tap (~1.04s)!
 			var cur_pos := _anim.current_animation_position
-			if _strike_sparks != null and _prev_smith_pos >= 0.0:
-				var crossed_main := (_prev_smith_pos < 0.56 and cur_pos >= 0.56)
-				var crossed_tap := (_prev_smith_pos < 1.05 and cur_pos >= 1.05)
+			if _prev_smith_pos >= 0.0:
+				var crossed_main := (_prev_smith_pos < 0.54 and cur_pos >= 0.54)
+				var crossed_tap := (_prev_smith_pos < 1.04 and cur_pos >= 1.04)
 				if crossed_main or crossed_tap:
-					_strike_sparks.restart()
-					_strike_sparks.emitting = true
+					if _strike_sparks != null:
+						_strike_sparks.restart()
+						_strike_sparks.emitting = true
+					if _strike_sfx != null:
+						_strike_sfx.volume_db = -2.5 if crossed_main else -7.5
+						_strike_sfx.pitch_scale = randf_range(0.94, 1.03) if crossed_main else randf_range(1.04, 1.12)
+						_strike_sfx.play()
 			_prev_smith_pos = cur_pos
 		else:
 			_prev_smith_pos = -1.0

@@ -32,6 +32,7 @@ const SOUND_FILES: Dictionary = {
 	"colossus_slam": ["colossus_slam.wav"],
 	"acolyte_chant": ["acolyte_chant.wav"],
 	"arbalest_snap": ["arbalest_snap.wav"],
+	"anvil_strike": ["anvil_strike.wav"],
 }
 
 const AMBIENCE_FILES: Dictionary = {

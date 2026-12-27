@@ -6,6 +6,9 @@ class_name MobileHUD
 signal interact_requested
 signal travel_requested(floor_number: int)
 signal title_menu_requested
+signal camera_orbit_changed(dir: float)
+signal camera_step_requested(deg: float)
+signal camera_reset_requested
 
 var player: Node
 
@@ -32,6 +35,12 @@ var _char_btn: Button
 var _menu_btn: Button
 var _level_btn: Button
 var _gear_btn: Button
+var _cam_left_btn: Button
+var _cam_reset_btn: Button
+var _cam_right_btn: Button
+var _cam_hold_touch: int = -1
+var _cam_hold_dir: float = 0.0
+var _cam_hold_time: float = 0.0
 var _last_bag_count: int = 0
 var _modal: CharacterModal
 var _anchor_panel: AnchorPanel
@@ -204,6 +213,35 @@ func _build_ui() -> void:
 	_minimap.offset_top = 122.0
 	_minimap.offset_bottom = 256.0
 	_root.add_child(_minimap)
+
+	# Sleek compact 360° camera-orbit buttons tucked right under the minimap!
+	var cam_box := HBoxContainer.new()
+	cam_box.anchor_left = 1.0
+	cam_box.anchor_right = 1.0
+	cam_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	cam_box.offset_left = -202.0
+	cam_box.offset_right = -24.0
+	cam_box.offset_top = 262.0
+	cam_box.offset_bottom = 296.0
+	cam_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cam_box.add_theme_constant_override("separation", 6)
+	_root.add_child(cam_box)
+
+	_cam_left_btn = _make_flask_button("<", Color(0.68, 0.76, 0.84))
+	_cam_left_btn.custom_minimum_size = Vector2(54.0, 34.0)
+	_cam_left_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cam_box.add_child(_cam_left_btn)
+
+	_cam_reset_btn = _make_flask_button("CAM", Color(0.84, 0.76, 0.56))
+	_cam_reset_btn.custom_minimum_size = Vector2(58.0, 34.0)
+	_cam_reset_btn.add_theme_font_size_override("font_size", 11)
+	_cam_reset_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cam_box.add_child(_cam_reset_btn)
+
+	_cam_right_btn = _make_flask_button(">", Color(0.68, 0.76, 0.84))
+	_cam_right_btn.custom_minimum_size = Vector2(54.0, 34.0)
+	_cam_right_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cam_box.add_child(_cam_right_btn)
 
 	# Top-center transient Skill XP / cast feedback toast
 	_toast_label = Label.new()
@@ -459,7 +497,7 @@ func blocks_touch(canvas_pos: Vector2) -> bool:
 
 
 func _menu_button_at(canvas_pos: Vector2) -> Button:
-	var btns: Array[Button] = [_level_btn, _char_btn, _menu_btn, _gear_btn, _interact_btn]
+	var btns: Array[Button] = [_level_btn, _char_btn, _menu_btn, _gear_btn, _interact_btn, _cam_left_btn, _cam_reset_btn, _cam_right_btn]
 	for tid: String in _tonic_buttons:
 		btns.append(_tonic_buttons[tid])
 	for btn: Button in btns:
@@ -469,6 +507,34 @@ func _menu_button_at(canvas_pos: Vector2) -> Button:
 
 
 func _input(event: InputEvent) -> void:
+	# Support both touchscreen (multi-touch!) and desktop mouse clicks on the camera buttons
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			var hit := _menu_button_at(mb.position)
+			if mb.pressed:
+				if hit == _cam_left_btn:
+					_cam_hold_dir = -1.0
+					_cam_hold_time = 0.0
+					camera_orbit_changed.emit(-1.0)
+					return
+				elif hit == _cam_right_btn:
+					_cam_hold_dir = 1.0
+					_cam_hold_time = 0.0
+					camera_orbit_changed.emit(1.0)
+					return
+				elif hit == _cam_reset_btn:
+					camera_reset_requested.emit()
+					return
+			elif _cam_hold_dir != 0.0 and _cam_hold_touch == -1:
+				var was_tap := _cam_hold_time < 0.22
+				var dir := _cam_hold_dir
+				_cam_hold_dir = 0.0
+				camera_orbit_changed.emit(0.0)
+				if was_tap:
+					camera_step_requested.emit(dir * 45.0)
+				return
+
 	var touch := event as InputEventScreenTouch
 	if touch == null:
 		return
@@ -476,9 +542,27 @@ func _input(event: InputEvent) -> void:
 		if is_instance_valid(_minimap) and _minimap.is_visible_in_tree() and _minimap.get_global_rect().has_point(touch.position):
 			_minimap.toggle_expanded()
 			return
+		var hit_btn := _menu_button_at(touch.position)
+		if hit_btn == _cam_left_btn or hit_btn == _cam_right_btn:
+			_cam_hold_touch = touch.index
+			_cam_hold_dir = -1.0 if hit_btn == _cam_left_btn else 1.0
+			_cam_hold_time = 0.0
+			camera_orbit_changed.emit(_cam_hold_dir)
+			return
+		if hit_btn == _cam_reset_btn:
+			camera_reset_requested.emit()
+			return
 		if _pressed_btn == null:
-			_pressed_btn = _menu_button_at(touch.position)
+			_pressed_btn = hit_btn
 			_pressed_btn_touch = touch.index
+	elif touch.index == _cam_hold_touch:
+		var was_tap := _cam_hold_time < 0.22
+		var dir := _cam_hold_dir
+		_cam_hold_touch = -1
+		_cam_hold_dir = 0.0
+		camera_orbit_changed.emit(0.0)
+		if was_tap:
+			camera_step_requested.emit(dir * 45.0)
 	elif _pressed_btn != null and touch.index == _pressed_btn_touch:
 		var released_on := _menu_button_at(touch.position)
 		var pressed_btn := _pressed_btn
@@ -501,6 +585,8 @@ func _input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if _cam_hold_dir != 0.0:
+		_cam_hold_time += delta
 	if _level_btn.visible:
 		_level_btn.self_modulate = Color.WHITE * (1.0 + 0.25 * sin(_clock * 4.5))
 		_level_btn.self_modulate.a = 1.0
@@ -560,6 +646,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_activate_tonic("piercing_sight")
 		KEY_8:
 			_activate_tonic("grand_elixir")
+		KEY_BRACKETLEFT:
+			camera_step_requested.emit(-45.0)
+		KEY_BRACKETRIGHT:
+			camera_step_requested.emit(45.0)
+		KEY_BACKSPACE:
+			camera_reset_requested.emit()
 
 
 func _trigger_button_keyboard(btn: SkillButton) -> void:
