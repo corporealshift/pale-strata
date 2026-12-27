@@ -1,0 +1,292 @@
+{
+  "schema_version": 1,
+  "rho_hook_note": "Everything here can be generated or rewritten by rho. DelveTracker checks ids, objective types and rewards when it loads this file and reports anything it does not understand.",
+  "ruins": [
+    {
+      "id": "chalk_foundations",
+      "name": "Chalk Foundations",
+      "overworld_station": "ruin_chalk_foundations",
+      "floors": 4,
+      "guaranteed_secrets": ["resonance_conduit"],
+      "secret_count": 3,
+      "lore": "A drowned keep's cellars, or so the first surveyors thought. No keep needs foundations this deep."
+    },
+    {
+      "id": "collapsed_cistern",
+      "name": "Collapsed Cistern",
+      "overworld_station": "ruin_cistern",
+      "floors": 4,
+      "guaranteed_secrets": ["alchemical_basin"],
+      "secret_count": 2,
+      "lore": "The Shelf fell in here one night last spring. The water under it had left long before."
+    }
+  ],
+  "secrets": [
+    {
+      "id": "resonance_conduit",
+      "name": "Resonance Conduit",
+      "color_hex": "#5fe6ff",
+      "summons": "lithic_enchanter",
+      "lore": "Two stone tines, still humming. The note matches the one the town well has made since it ran dry."
+    },
+    {
+      "id": "alchemical_basin",
+      "name": "Alchemical Basin",
+      "color_hex": "#8fe06a",
+      "summons": "tonic_brewer",
+      "lore": "The builders dosed their own water here. The residue still works, though nobody can say on what."
+    },
+    {
+      "id": "structural_ledger",
+      "name": "Structural Ledger",
+      "color_hex": "#ffb454",
+      "summons": "master_mason",
+      "lore": "Load figures cut in rows, floor by floor. The last row counts the weight above. All of it, towns included."
+    },
+    {
+      "id": "ossuary_slab",
+      "name": "Ossuary Slab",
+      "color_hex": "#d6c2ff",
+      "summons": "bone_reader",
+      "lore": "Names, then trades, then a single date shared by everyone on the stone."
+    }
+  ],
+  "objects": [
+    {
+      "id": "crystal_core",
+      "name": "Crystal Core",
+      "prompt": "HARVEST CORE",
+      "done_text": "Crystal core harvested",
+      "color_hex": "#5fe6ff"
+    },
+    {
+      "id": "sluice_vent",
+      "name": "Sealed Sluice Vent",
+      "prompt": "BREAK VENT",
+      "done_text": "Sluice vent broken open",
+      "color_hex": "#8fe06a"
+    },
+    {
+      "id": "survey_plate",
+      "name": "Survey Plate",
+      "prompt": "RECOVER PLATE",
+      "done_text": "Survey plate recovered",
+      "color_hex": "#ffb454"
+    }
+  ],
+  "crew": [
+    {
+      "id": "expedition_lead",
+      "name": "Maren Tolliver",
+      "role": "Expedition Lead",
+      "core": true,
+      "color_hex": "#f2d694",
+      "camp_spot": [-2.6, 2.6],
+      "greeting": "You found the way in. We'll hold the camp; you find out how far down it goes.",
+      "tasks": [
+        {
+          "id": "chart_the_descent",
+          "name": "Chart the Descent",
+          "brief": "The Guild pays for depth, not promises. Get me a reading from the third floor.",
+          "objective": { "type": "reach_floor", "text": "Reach Floor 3", "count": 1, "floors": [3, 3] },
+          "reward": { "gold": 90, "shards": 2 }
+        },
+        {
+          "id": "break_the_warden",
+          "name": "Break the Warden",
+          "brief": "Something at the bottom keeps this ruin shut. Put it down and the site is ours to study.",
+          "objective": { "type": "kill_guardian", "text": "Defeat the Stratum Guardian", "count": 1, "floors": [4, 4] },
+          "reward": { "gold": 200, "shards": 8, "gear": "rare" }
+        }
+      ]
+    },
+    {
+      "id": "field_smith",
+      "name": "Hadda Voss",
+      "role": "Field Smith",
+      "core": true,
+      "color_hex": "#ff9a5c",
+      "camp_spot": [-3.4, -4.6],
+      "greeting": "Husk shell takes an edge better than Guild iron. Don't ask how I know.",
+      "tasks": [
+        {
+          "id": "shell_for_the_forge",
+          "name": "Shell for the Forge",
+          "brief": "Crack open the husks on the lower floors. Their plate is denser down there.",
+          "objective": { "type": "kill", "enemy": "husk", "text": "Break Calcified Husks", "count": 12, "floors": [2, 4] },
+          "reward": { "gold": 60, "shards": 3, "gear": "magic" }
+        }
+      ]
+    },
+    {
+      "id": "merchant",
+      "name": "Tamsin Reed",
+      "role": "Field Quartermaster",
+      "core": true,
+      "color_hex": "#ffd166",
+      "camp_spot": [3.6, -4.8],
+      "greeting": "Every crate I lose on those stairs comes out of somebody's pay. Yours, for instance.",
+      "tasks": [
+        {
+          "id": "clear_the_haul_road",
+          "name": "Clear the Haul Road",
+          "brief": "Stalkers keep taking my porters on Floors 2 and 3. Thin them out.",
+          "objective": { "type": "kill", "enemy": "stalker", "text": "Hunt Chalk Stalkers", "count": 8, "floors": [2, 3] },
+          "reward": { "gold": 140 }
+        }
+      ]
+    },
+    {
+      "id": "lithic_enchanter",
+      "name": "Sera",
+      "role": "Lithic Enchanter",
+      "core": false,
+      "color_hex": "#5fe6ff",
+      "camp_spot": [-5.2, 1.2],
+      "greeting": "The conduit you found is still carrying a signal. I would very much like to know who is sending it.",
+      "tasks": [
+        {
+          "id": "harvest_crystal_cores",
+          "name": "Living Quartz",
+          "brief": "Cut me cores from Floors 2 and 3 while they still ring. Dull ones are only rocks.",
+          "objective": { "type": "object", "object_id": "crystal_core", "text": "Harvest crystal cores", "count": 3, "per_floor": 2, "floors": [2, 3] },
+          "reward": { "gold": 70, "shards": 6 }
+        },
+        {
+          "id": "quiet_the_choir",
+          "name": "Quiet the Choir",
+          "brief": "The spitters are answering the conduit. Silence the ones nearest the bottom.",
+          "objective": { "type": "kill", "enemy": "spitter", "text": "Silence Quartz Spitters", "count": 6, "floors": [3, 4] },
+          "reward": { "shards": 5, "gear": "rare" }
+        }
+      ]
+    },
+    {
+      "id": "tonic_brewer",
+      "name": "Ibbet Marl",
+      "role": "Tonic Brewer",
+      "core": false,
+      "color_hex": "#8fe06a",
+      "camp_spot": [7.6, -0.8],
+      "greeting": "I tasted the basin. Don't look at me like that, someone had to.",
+      "tasks": [
+        {
+          "id": "break_the_sluices",
+          "name": "Break the Sluices",
+          "brief": "The old lines are stoppered with chalk. Open the vents and I can brew with what comes through.",
+          "objective": { "type": "object", "object_id": "sluice_vent", "text": "Break sealed sluice vents", "count": 4, "per_floor": 2, "floors": [2, 4] },
+          "reward": { "gold": 120, "shards": 3 }
+        }
+      ]
+    },
+    {
+      "id": "master_mason",
+      "name": "Corwin Ashlar",
+      "role": "Master Mason",
+      "core": false,
+      "color_hex": "#ffb454",
+      "camp_spot": [-8.0, 6.6],
+      "greeting": "That ledger says this ruin is holding something up. I'd like it to carry on doing so.",
+      "tasks": [
+        {
+          "id": "recover_survey_plates",
+          "name": "The Missing Rows",
+          "brief": "Plates were pulled from the ledger and hidden on the floors below. Bring them back in one piece.",
+          "objective": { "type": "object", "object_id": "survey_plate", "text": "Recover survey plates", "count": 4, "per_floor": 2, "floors": [2, 4] },
+          "reward": { "gold": 110, "shards": 4 }
+        },
+        {
+          "id": "sound_the_footings",
+          "name": "Sound the Footings",
+          "brief": "Stand on the lowest floor and tell me whether it moves.",
+          "objective": { "type": "reach_floor", "text": "Reach Floor 4", "count": 1, "floors": [4, 4] },
+          "reward": { "gold": 100, "gear": "magic" }
+        }
+      ]
+    },
+    {
+      "id": "bone_reader",
+      "name": "Old Wen",
+      "role": "Bone-Reader",
+      "core": false,
+      "color_hex": "#d6c2ff",
+      "camp_spot": [8.4, 5.2],
+      "greeting": "The dead down there are polite enough. It's the ones who forgot they died.",
+      "tasks": [
+        {
+          "id": "put_them_to_rest",
+          "name": "Put Them to Rest",
+          "brief": "The names on the slab are still walking the two lowest floors. End it kindly, or just end it.",
+          "objective": { "type": "kill", "enemy": "any", "text": "Lay the deep dead to rest", "count": 25, "floors": [3, 4] },
+          "reward": { "gold": 120, "shards": 4 }
+        },
+        {
+          "id": "name_the_guardian",
+          "name": "The Last Name",
+          "brief": "One name on the slab was scratched out. I believe it belongs to the Guardian. Bring it down so I can be sure.",
+          "objective": { "type": "kill_guardian", "text": "Fell the Guardian for Wen", "count": 1, "floors": [4, 4] },
+          "reward": { "shards": 8, "gear": "rare" }
+        }
+      ]
+    }
+  ],
+  "acts": [
+    {
+      "id": "act_1",
+      "name": "Act I · The Dry Aqueducts",
+      "summary": "The wells of the Pale Shelf are turning to stone. The Guild wants to know what sits at the other end of the pipes.",
+      "closing": "The aqueducts did not fail. Someone closed them, and now the ground they held up is starting to settle.",
+      "leads": [
+        {
+          "id": "find_the_waterline",
+          "name": "Follow the Waterline",
+          "brief": "The town well hums and gives only chalk. Follow the broken aqueduct north across the Shelf to wherever it goes under.",
+          "objective": { "type": "ruin_discovered", "ruin_id": "chalk_foundations", "text": "Find the ruin north of the dry aqueduct" },
+          "finding": "The line runs into a buried ruin and keeps going down."
+        },
+        {
+          "id": "scout_the_foundations",
+          "name": "First Light Below",
+          "brief": "Nobody goes deeper until Floor 1 is charted. Reach its Stratum Anchor, and look hard at anything the builders left behind.",
+          "objective": { "type": "ruin_scouted", "ruin_id": "chalk_foundations", "text": "Attune the Floor 1 Anchor in Chalk Foundations" },
+          "finding": "Camp is up. What you turned up on Floor 1 decides who the Guild can persuade to join it."
+        },
+        {
+          "id": "silence_the_foundations",
+          "name": "What Holds the Valve",
+          "brief": "The main line is shut from the inside, on the lowest floor, and something is standing guard over it.",
+          "objective": { "type": "guardian_killed", "ruin_id": "chalk_foundations", "text": "Defeat the Guardian of Chalk Foundations" },
+          "finding": "The valve was closed on purpose. The Guardian was put there to keep it closed."
+        },
+        {
+          "id": "find_the_second_line",
+          "name": "The Second Line",
+          "brief": "The valve feeds two pipes. The other one ends under the eastern overlook, where the Shelf fell in.",
+          "objective": { "type": "ruin_scouted", "ruin_id": "collapsed_cistern", "text": "Scout Floor 1 of the Collapsed Cistern" },
+          "finding": "The cistern did not burst. Its supports were let go, one after another."
+        },
+        {
+          "id": "sound_the_cistern",
+          "name": "Subsidence",
+          "brief": "If one cistern can be let go, so can the rest. Reach the bottom and find out what is doing it.",
+          "objective": { "type": "guardian_killed", "ruin_id": "collapsed_cistern", "text": "Defeat the Guardian of the Collapsed Cistern" },
+          "finding": "These ruins are footings. The whole Shelf rests on them, and they have begun to move."
+        }
+      ]
+    },
+    {
+      "id": "act_2",
+      "name": "Act II · The Subsidence",
+      "summary": "Roads crack and towns lean. The Guild races to map the load-bearing strata before they give way.",
+      "closing": "",
+      "leads": []
+    },
+    {
+      "id": "act_3",
+      "name": "Act III · The Ancients' Fate",
+      "summary": "The First Builders sealed these layers against whatever ended them. The answer is at the bottom.",
+      "closing": "",
+      "leads": []
+    }
+  ]
+}

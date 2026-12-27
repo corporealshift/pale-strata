@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "tonics": [
+    {
+      "id": "stone_skin",
+      "name": "Stone-Skin Tonic",
+      "short_label": "STONE",
+      "color_hex": "#d99a56",
+      "duration": 25.0,
+      "gold_cost": 30,
+      "max_stack": 3,
+      "description": "-30% damage taken & +22% Quake damage for 25s",
+      "modifiers": [
+        {"key": "damage_taken_pct", "value": -0.30},
+        {"key": "damage_pct", "skill_tag": "quake", "value": 0.22}
+      ]
+    },
+    {
+      "id": "resonance_surge",
+      "name": "Resonance Surge",
+      "short_label": "SURGE",
+      "color_hex": "#5cd8f5",
+      "duration": 25.0,
+      "gold_cost": 35,
+      "max_stack": 3,
+      "description": "+65% energy regen, +25% Harmonic dmg & -20% cooldowns for 25s",
+      "modifiers": [
+        {"key": "energy_regen_pct", "value": 0.65},
+        {"key": "damage_pct", "skill_tag": "harmonic", "value": 0.25},
+        {"key": "cooldown_pct", "value": -0.20}
+      ]
+    },
+    {
+      "id": "piercing_sight",
+      "name": "Piercing Sight",
+      "short_label": "SIGHT",
+      "color_hex": "#9be070",
+      "duration": 25.0,
+      "gold_cost": 35,
+      "max_stack": 3,
+      "description": "+18% crit chance, +35% crit dmg & +12% move speed for 25s",
+      "modifiers": [
+        {"key": "crit_chance", "value": 0.18},
+        {"key": "crit_damage", "value": 0.35},
+        {"key": "move_speed_pct", "value": 0.12}
+      ]
+    },
+    {
+      "id": "grand_elixir",
+      "name": "Grand Strata Elixir",
+      "short_label": "ELIXIR",
+      "color_hex": "#f5c249",
+      "duration": 45.0,
+      "gold_cost": 999,
+      "max_stack": 3,
+      "description": "Crucible brew: -22% dmg taken, +20% all dmg, +15% crit & +45% energy regen for 45s",
+      "modifiers": [
+        {"key": "damage_taken_pct", "value": -0.22},
+        {"key": "damage_pct", "value": 0.20},
+        {"key": "crit_chance", "value": 0.15},
+        {"key": "energy_regen_pct", "value": 0.45}
+      ]
+    }
+  ]
+}

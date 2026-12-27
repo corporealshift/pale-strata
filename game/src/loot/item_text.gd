@@ -63,6 +63,11 @@ static func totals(item: Dictionary) -> Dictionary:
 	for modifier: Dictionary in item.get("modifiers", []):
 		var id := modifier_id(modifier)
 		result[id] = float(result.get(id, 0.0)) + float(modifier["value"])
+	if item.has("enchantment") and item["enchantment"] is Dictionary:
+		var emod: Dictionary = item["enchantment"].get("modifier", {})
+		if not emod.is_empty():
+			var eid := modifier_id(emod)
+			result[eid] = float(result.get(eid, 0.0)) + float(emod["value"])
 	return result
 
 
@@ -86,10 +91,16 @@ static func salvage_value(item: Dictionary) -> int:
 	return int(DataLoader.rarities_by_id[item["rarity"]]["salvage_shards"])
 
 
-## "Rare Breach Maul  ·  Weapon"
+## "Level 3 Rare Breach Maul  ·  Weapon"
 static func type_line(item: Dictionary) -> String:
-	return "%s %s  ·  %s" % [
+	var base := "Level %d %s %s  ·  %s" % [
+		int(item["item_level"]),
 		DataLoader.rarities_by_id[item["rarity"]]["name"],
 		DataLoader.item_bases_by_id[item["base_id"]]["name"],
 		DataLoader.item_slot_names[item["slot"]],
 	]
+	if String(item.get("slot", "")) == "weapon":
+		base += "\n%s" % String(WeaponProfiles.get_profile(String(item.get("base_id", ""))).get("summary", ""))
+	if item.has("enchantment") and item["enchantment"] is Dictionary:
+		base += "  ·  ✦ %s" % String(item["enchantment"].get("name", "Enchanted"))
+	return base

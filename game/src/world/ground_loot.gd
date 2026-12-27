@@ -5,30 +5,70 @@ class_name GroundLoot
 
 signal message(text: String, color: Color)
 
-const TABLET_DROP_CHANCE: float = 0.35
-## After this many kills in a row without a tablet, the next kill always drops one.
-const TABLET_PITY_KILLS: int = 3
-const ITEM_DROP_CHANCE: float = 0.45
 ## Oldest, lowest-rarity items vanish beyond this, so endless farming stays cheap to draw.
 const MAX_GROUND_ITEMS: int = 24
 const TAP_RADIUS_PX: float = 52.0
 const SPACING: float = 1.5
 
 var player: Node3D
+## The floor drops land on; also sets their item level. Change it through enter_floor().
+var floor_map: StratumFloor
 ## Callable(screen_pos: Vector2) -> bool; true when a HUD control owns that point.
 var is_touch_blocked: Callable
 
 var _pickups: Array[GroundPickup3D] = []
 var _dry_kills: int = 0
+## The "drops" block of strata.json
+var _drops: Dictionary = StratumGenerator.get_config()["drops"]
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+## Whatever was left on the previous floor is gone.
+func enter_floor(new_floor: StratumFloor) -> void:
+	floor_map = new_floor
+	for pickup in _pickups:
+		pickup.queue_free()
+	_pickups.clear()
 
 
 func on_enemy_killed(enemy: Node3D) -> void:
 	var pos := Vector3(enemy.global_position.x, 0.0, enemy.global_position.z)
 	_roll_tablet(pos)
-	if _rng.randf() < ITEM_DROP_CHANCE:
-		# No zone levels until M3, so the arena drops at the character's own level.
-		spawn_item(ItemGenerator.roll(GameState.character_level, _rng), pos)
+	if enemy is StratumGuardian3D:
+		_drop_guardian_hoard(pos)
+		return
+	if EliteModifiers.is_elite(enemy):
+		var roll := _rng.randf()
+		var rar := "unique" if roll < 0.14 else ("rare" if roll < 0.62 else "magic")
+		spawn_item(ItemGenerator.roll(floor_map.item_level + 1, _rng, rar), pos)
+		_drop_gold(pos, "gold")
+		_drop_gold(pos, "gold")
+		return
+	if _rng.randf() < float(_drops["gold_chance"]):
+		_drop_gold(pos, "gold")
+	if _rng.randf() < float(_drops["item_chance"]):
+		spawn_item(ItemGenerator.roll(_roll_item_level(), _rng), pos)
+
+
+## Items land within a level of their floor.
+func _roll_item_level() -> int:
+	return maxi(1, floor_map.item_level + _rng.randi_range(-1, 1))
+
+
+## prefix is "gold" or "guardian_gold": which amounts in strata.json to use.
+func _drop_gold(pos: Vector3, prefix: String) -> void:
+	var amount := _rng.randi_range(int(_drops[prefix + "_min"]), int(_drops[prefix + "_max"]))
+	var pile := GroundGold3D.new()
+	pile.amount = roundi(amount * (1.0 + float(_drops["gold_per_floor"]) * (floor_map.floor_number - 1)))
+	_place(pile, pos)
+
+
+## Guardians always drop one Rare or Relic, two ordinary rolls and a heap of gold.
+func _drop_guardian_hoard(pos: Vector3) -> void:
+	var prize := "unique" if _rng.randf() < float(_drops["guardian_relic_chance"]) else "rare"
+	for rarity: String in [prize, "", ""]:
+		spawn_item(ItemGenerator.roll(floor_map.item_level + 1, _rng, rarity), pos)
+	_drop_gold(pos, "guardian_gold")
 
 
 func spawn_tablet(skill_id: String, pos: Vector3) -> void:
@@ -66,7 +106,7 @@ func _roll_tablet(pos: Vector3) -> void:
 	var skill_id := _pick_tablet_skill()
 	if skill_id.is_empty():
 		return
-	if _dry_kills < TABLET_PITY_KILLS and _rng.randf() >= TABLET_DROP_CHANCE:
+	if _dry_kills < int(_drops["tablet_pity_kills"]) and _rng.randf() >= float(_drops["tablet_chance"]):
 		_dry_kills += 1
 		return
 	_dry_kills = 0
@@ -97,19 +137,15 @@ func _place(pickup: GroundPickup3D, pos: Vector3) -> void:
 	_pickups.append(pickup)
 
 
-## Nudges along X first, which is also safe on the bridge; then across, in the halls only.
+## Nearest spot that is on the floor, out of the props and clear of other labels.
 func _find_clear_spot(pos: Vector3) -> Vector3:
-	var in_hall := absf(pos.x) > 5.0
-	for dz: float in ([0.0, SPACING, -SPACING] if in_hall else [0.0]):
-		for dx: float in [0.0, SPACING, -SPACING, 2.0 * SPACING, -2.0 * SPACING]:
-			var spot := pos + Vector3(dx, 0.0, dz)
-			# Hall drops stay in their hall, clear of the chasm edge and the walls.
-			if in_hall:
-				spot.x = signf(pos.x) * clampf(absf(spot.x), 5.0, 13.0)
-				spot.z = clampf(spot.z, -4.6, 4.6)
-			if _is_clear(spot):
+	for ring in range(5):
+		for step in range(8 if ring > 0 else 1):
+			var offset := Vector3(SPACING * ring, 0.0, 0.0).rotated(Vector3.UP, TAU * step / 8.0)
+			var spot := floor_map.clamp_to_floor(pos + offset, 0.9)
+			if floor_map.is_clear_of_props(spot, 0.4) and _is_clear(spot):
 				return spot
-	return pos
+	return floor_map.clamp_to_floor(pos, 0.9)
 
 
 func _is_clear(spot: Vector3) -> bool:
@@ -137,6 +173,13 @@ func _collect(pickup: GroundPickup3D) -> void:
 		_remove(pickup)
 	else:
 		message.emit("Your bag is full", Color(0.95, 0.45, 0.42))
+
+
+func _physics_process(_delta: float) -> void:
+	for i in range(_pickups.size() - 1, -1, -1):
+		var gold := _pickups[i] as GroundGold3D
+		if gold != null and gold.is_walked_over():
+			_collect(gold)
 
 
 func _remove(pickup: GroundPickup3D) -> void:

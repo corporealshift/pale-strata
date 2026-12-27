@@ -1,68 +1,61 @@
 extends Node3D
-## Milestone 1 True Real-Time 3D Isometric Arena ("Stratum I — Chalk Foundations")
-## Mirrors our locked visual target: weathered limestone pillar hall, broken flagstone
-## bridge spanning an abyssal misty chasm, glowing phosphor-cyan quartz clusters,
-## real-time lantern shadows, drifting subterranean dust, and Calcified Husk combat.
+## Runs Pale Strata: owns the Start Menu, Chalkhead Camp (floor 0), procedural Stratum I
+## descent (floors 1+), darker subterranean lighting, player, camera, HUD, saves, and loot.
+## Dev arguments (after --): --floor=N, --seed=N, --skip-menu, --visual-inspect=DIR.
+
+const FADE_SECONDS: float = 0.28
+const STARTER_TABLETS: Dictionary = {
+	"fissure_snare": Vector3(-2.6, 0.0, 1.8),
+	"fault_line": Vector3(1.6, 0.0, -2.6),
+}
 
 var _player: Player3D
 var _camera: Camera3D
 var _camera_pivot: Node3D
-var _crystal_lights: Array[OmniLight3D] = []
-var _time: float = 0.0
+var _world_env: WorldEnvironment
+var _sky_mat: ProceduralSkyMaterial
+var _dir_light: DirectionalLight3D
+var _vista_mesh: MeshInstance3D
+var _vista_mat: StandardMaterial3D
 var _shake_amount: float = 0.0
 var _inspect_mode: bool = false
+var _in_title_menu: bool = false
+var _title_orbit: float = 0.0
+var _rumor_idx: int = 0
+
 var _hud: MobileHUD
+var _start_menu: StartMenu
 var _fx: CombatFX
 var _loot: GroundLoot
-
-## Test pickups placed near the start: one a new Delver can use, one that needs a stat.
-const STARTER_TABLETS: Dictionary = {
-	"fissure_snare": Vector3(-10.2, 0.0, 1.6),
-	"fault_line": Vector3(-6.2, 0.0, -2.6),
-}
-
-var _flagstone_mat: StandardMaterial3D
-var _pillar_mat: StandardMaterial3D
-var _kit_root: Node3D
+var _floor: StratumFloor
+var _run_seed: int = 0
+var _changing_floor: bool = false
 
 
 func _ready() -> void:
 	_build_environment()
-	_build_materials()
-	_load_kit()
-	_build_arena()
-	if _kit_root != null:
-		_kit_root.free()
-		_kit_root = null
-	_spawn_dust_particles()
 
-	# Spawn animated 3D Delver in the West Ruined Pillar Hall facing East across the bridge
 	_player = Player3D.new()
 	_player.name = "Player3D"
-	_player.spawn_position = Vector3(-7.5, 0.08, 0.0)
-	_player.position = _player.spawn_position
-	_player.facing_dir = Vector3(1.0, 0.0, 0.0)
 	add_child(_player)
 
-	# Isometric 3/4 Diablo II: Resurrected style camera rig (looking NW->SE diagonal so X-bridge spans cleanly across screen!)
+	# Isometric 3/4 camera rig looking from the south-east toward the north-west
 	_camera_pivot = Node3D.new()
-	_camera_pivot.position = _player.position
 	add_child(_camera_pivot)
-
 	_camera = Camera3D.new()
 	_camera.fov = 26.0
 	_camera.near = 0.5
-	_camera.far = 90.0
+	_camera.far = 160.0
 	_camera.position = Vector3(11.5, 16.5, 14.5)
 	_camera_pivot.add_child(_camera)
 	_camera.look_at(_camera_pivot.position + Vector3(0.0, 0.9, 0.0), Vector3.UP)
 	_camera.current = true
+	_spawn_dust_particles()
+	_build_exterior_vista_backdrop()
 
 	var cam_basis := _camera.global_transform.basis
 	_player.set_camera_basis(cam_basis.x, -cam_basis.z)
-	_player.screen_shake_requested.connect(func(strength: float) -> void:
-		_shake_amount = maxf(_shake_amount, strength)
-	)
+	_player.screen_shake_requested.connect(_add_shake)
 
 	_fx = CombatFX.new()
 	_fx.name = "CombatFX"
@@ -70,65 +63,374 @@ func _ready() -> void:
 	_player.hit_landed.connect(_fx.show_damage)
 	_player.hurt.connect(_fx.show_hurt)
 	_player.hitstop_requested.connect(_fx.hitstop)
+	_player.died.connect(_on_player_died)
 
-	_loot = GroundLoot.new()
-	_loot.name = "GroundLoot"
-	_loot.player = _player
-
-	# Spawn mixed Stratum I enemy pack in the East Crypt (bruisers + fast flankers + ranged crystal spitter!)
-	var enemies: Array[Node3D] = []
-	var husk_spawns: Array[Vector3] = [
-		Vector3(6.0, 0.08, 0.0),
-		Vector3(10.4, 0.08, -2.8),
-	]
-	for i in range(husk_spawns.size()):
-		var husk := CalcifiedHusk3D.new()
-		husk.name = "CalcifiedHusk_%d" % i
-		husk.position = husk_spawns[i]
-		husk.target_player = _player
-		add_child(husk)
-		husk.killed.connect(_on_enemy_killed)
-		enemies.append(husk)
-
-	var stalker_spawns: Array[Dictionary] = [
-		{"pos": Vector3(7.6, 0.08, -2.6), "side": -1.0},
-		{"pos": Vector3(7.6, 0.08, 2.6), "side": 1.0},
-	]
-	for i in range(stalker_spawns.size()):
-		var stalker := ChalkStalker3D.new()
-		stalker.name = "ChalkStalker_%d" % i
-		stalker.position = stalker_spawns[i]["pos"]
-		stalker.flank_side = float(stalker_spawns[i]["side"])
-		stalker.target_player = _player
-		add_child(stalker)
-		stalker.killed.connect(_on_enemy_killed)
-		enemies.append(stalker)
-
-	var spitter := QuartzSpitter3D.new()
-	spitter.name = "QuartzSpitter_0"
-	spitter.position = Vector3(10.0, 0.08, 0.6)
-	spitter.target_player = _player
-	add_child(spitter)
-	spitter.killed.connect(_on_enemy_killed)
-	enemies.append(spitter)
-
-	_player.set_enemies(enemies)
-
-	# Attach existing multi-touch Android HUD
 	_hud = MobileHUD.new()
 	_hud.name = "MobileHUD"
 	add_child(_hud)
 	_hud.setup(_player)
+	_hud.interact_requested.connect(_on_interact_requested)
+	_hud.travel_requested.connect(func(floor_number: int) -> void: _change_floor(floor_number, floor_number > 0))
+	_hud.title_menu_requested.connect(_open_title_menu)
+
+	_start_menu = StartMenu.new()
+	_start_menu.name = "StartMenu"
+	_start_menu.continue_requested.connect(_on_continue_save)
+	_start_menu.new_delve_requested.connect(_on_new_delve)
+	add_child(_start_menu)
 
 	# Added after the HUD so it sees taps first and can keep them from the joystick
+	_loot = GroundLoot.new()
+	_loot.name = "GroundLoot"
+	_loot.player = _player
 	_loot.is_touch_blocked = _hud.blocks_touch
 	_loot.message.connect(_hud.show_toast.bind(MobileHUD.ToastPriority.PICKUP))
 	add_child(_loot)
-	for skill_id: String in STARTER_TABLETS:
-		_loot.spawn_tablet(skill_id, STARTER_TABLETS[skill_id])
 
-	_check_visual_inspect_arg()
+	_run_seed = int(_get_arg("--seed", str(randi())))
+	GameState.run_seed = _run_seed
 
+	var has_inspect := _has_arg_prefix("--visual-inspect=")
+	var skip_menu := _has_flag("--skip-menu") or has_inspect or _has_arg_prefix("--floor=")
+	if skip_menu:
+		var start_floor := int(_get_arg("--floor", "1"))
+		_load_floor(clampi(start_floor, -2, 20), false)
+		_start_menu.close()
+		_hud.visible = true
+		_player.locked = false
+	else:
+		# Live 3D Chalkhead Settlement (Frontier Town) backdrop behind the Start Menu!
+		_load_floor(-2, false)
+		_open_title_menu()
+
+	if has_inspect:
+		_check_visual_inspect_arg()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+		if not _in_title_menu and not _inspect_mode:
+			SaveManager.auto_save()
+
+
+func _get_arg(arg_name: String, fallback: String) -> String:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with(arg_name + "="):
+			return arg.substr(arg_name.length() + 1)
+	return fallback
+
+
+func _has_arg_prefix(prefix: String) -> bool:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with(prefix):
+			return true
+	return false
+
+
+func _has_flag(flag: String) -> bool:
+	return OS.get_cmdline_user_args().has(flag)
+
+
+# --- Start Menu & Save/Load Flow ------------------------------------------------------
+
+func _open_title_menu() -> void:
+	_in_title_menu = true
+	_player.locked = true
+	_hud.visible = false
+	_start_menu.open()
+
+
+func _on_continue_save(slot: int) -> void:
+	if not SaveManager.load_slot(slot):
+		return
+	_run_seed = GameState.run_seed
+	_in_title_menu = false
+	_start_menu.close()
+	_hud.visible = true
+	_reset_gameplay_camera()
+	# Always resume at Chalkhead Settlement (Town); walk north to the Pale Shelf or fast-travel at the Guild Waystone!
+	_load_floor(-2, false)
+	_player.locked = false
+	var ck_note := " · Use the Guild Waystone to fast travel" if not GameState.attuned_floors.is_empty() else " · Walk north onto The Pale Shelf"
+	_hud.show_toast("Loaded Slot %d · Chalkhead Town%s" % [slot, ck_note], Color(0.86, 0.90, 0.96), MobileHUD.ToastPriority.LEVEL)
+
+
+func _on_new_delve(slot: int, start_at_town: bool) -> void:
+	GameState.active_save_slot = slot
+	GameState.init_character("delver")
+	_run_seed = randi()
+	GameState.run_seed = _run_seed
+	var target_floor := -2 if start_at_town else 1
+	GameState.current_floor = target_floor
+	SaveManager.save_slot(slot)
+	_in_title_menu = false
+	_start_menu.close()
+	_hud.visible = true
+	_reset_gameplay_camera()
+	_load_floor(target_floor, false)
+	_player.locked = false
+	_hud.show_toast("Chalkhead Settlement · The town wells are calcifying — head north onto The Pale Shelf!", Color(0.95, 0.86, 0.62), MobileHUD.ToastPriority.LEVEL)
+
+
+func _reset_gameplay_camera() -> void:
+	_camera.position = Vector3(11.5, 16.5, 14.5)
+	_camera.look_at(_camera_pivot.global_position + Vector3(0.0, 0.9, 0.0), Vector3.UP)
+	var cam_basis := _camera.global_transform.basis
+	_player.set_camera_basis(cam_basis.x, -cam_basis.z)
+
+
+# --- Floors & Chalkhead Camp ----------------------------------------------------------
+
+func _load_floor(floor_number: int, at_anchor: bool) -> void:
+	if _floor != null:
+		remove_child(_floor)
+		_floor.queue_free()
+	_hud.hide_boss()
+	_hud.set_interaction("")
+	_apply_lighting_for_floor(floor_number)
+	AudioManager.set_environment(floor_number)
+
+	if floor_number == -2:
+		_floor = TownBuilder.build()
+		add_child(_floor)
+		_player.set_enemies([])
+		_loot.enter_floor(_floor)
+		GameState.rest()
+		_player.place_at(Vector3(0.0, 0.08, 8.6), Vector3.FORWARD)
+	elif floor_number == -1:
+		_floor = OverworldBuilder.build(_run_seed, _player)
+		add_child(_floor)
+		for enemy in _floor.enemies:
+			enemy.connect("killed", _on_enemy_killed)
+		_player.set_enemies(_floor.enemies)
+		_loot.enter_floor(_floor)
+		_player.place_at(Vector3(0.0, 0.08, 20.4), Vector3.FORWARD)
+	elif floor_number == 0:
+		_floor = CampBuilder.build()
+		add_child(_floor)
+		_player.set_enemies([])
+		_loot.enter_floor(_floor)
+		GameState.rest()
+		_player.place_at(Vector3(0.0, 0.08, 4.2), Vector3.FORWARD)
+	else:
+		_floor = StratumGenerator.generate(floor_number, _run_seed)
+		add_child(_floor)
+		RuinSecret3D.populate_floor(_floor, GameState.delve, _run_seed)
+		FloorPopulation.populate(_floor, _run_seed, _player)
+		for enemy in _floor.enemies:
+			enemy.connect("killed", _on_enemy_killed)
+		if _floor.guardian != null:
+			_connect_guardian(_floor.guardian)
+		_player.set_enemies(_floor.enemies)
+		_loot.enter_floor(_floor)
+
+		_floor.anchor.set_attuned(GameState.attuned_floors.has(floor_number))
+		if at_anchor and _floor.anchor != null:
+			_player.place_at(_get_anchor_spawn(), Vector3.BACK)
+		else:
+			var start := _floor.get_start_position()
+			_player.place_at(start, _floor.steer_dir(start, _floor.get_room_center(1)))
+		if floor_number == 1:
+			for skill_id: String in STARTER_TABLETS:
+				if not GameState.is_skill_unlocked(skill_id):
+					_loot.spawn_tablet(skill_id, STARTER_TABLETS[skill_id])
+
+	_camera_pivot.position = _player.position
+	GameState.enter_floor(floor_number)
+	_hud.set_floor_map(_floor)
+
+
+func _change_floor(floor_number: int, at_anchor: bool) -> void:
+	if _changing_floor or not _player.is_alive():
+		return
+	_changing_floor = true
+	_player.locked = true
+	AudioManager.play_sfx("skill_guard", 0.05, -6.0)
+	await _hud.fade_to(1.0, FADE_SECONDS)
+	_load_floor(floor_number, at_anchor)
+	if not _in_title_menu and not _inspect_mode:
+		SaveManager.auto_save()
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	_player.locked = false
+	_hud.show_toast(GameState.current_stratum_name, Color(0.84, 0.90, 0.96), MobileHUD.ToastPriority.LEVEL)
+	await _hud.fade_to(0.0, FADE_SECONDS)
+	_changing_floor = false
+
+
+func _get_anchor_spawn() -> Vector3:
+	return _floor.anchor.position + Vector3(0.0, 0.08, 2.0)
+
+
+func _on_interact_requested() -> void:
+	if _changing_floor or not _player.is_alive() or _in_title_menu:
+		return
+	var target := _floor.get_interactable(_player.global_position)
+	if target == null:
+		return
+	if target == _floor.descent:
+		if _floor.descent.is_stratum_end:
+			AudioManager.play_sfx("level_up", 0.02, -3.0)
+			_hud.show_stratum_victory(func() -> void:
+				_change_floor(0, false)
+			)
+		else:
+			_change_floor(_floor.descent.next_floor, false)
+	elif target == _floor.anchor:
+		_use_anchor()
+	elif target is Shrine3D:
+		var res := (target as Shrine3D).activate(self, _loot)
+		if not res.is_empty():
+			_hud.show_toast(String(res["text"]), res["color"], MobileHUD.ToastPriority.LEVEL)
+			SaveManager.auto_save()
+	elif target is TreasureChest3D:
+		var res := (target as TreasureChest3D).open_chest(self, _loot)
+		if not res.is_empty():
+			_hud.show_toast(String(res["text"]), res["color"], MobileHUD.ToastPriority.PICKUP)
+			SaveManager.auto_save()
+	elif target is RuinSecret3D:
+		var res := (target as RuinSecret3D).inspect(self)
+		if not res.is_empty():
+			_hud.show_toast(String(res["text"]), res["color"], MobileHUD.ToastPriority.LEVEL)
+			SaveManager.auto_save()
+	elif target is CampStation3D:
+		_use_camp_station(target as CampStation3D)
+
+
+func _use_camp_station(station: CampStation3D) -> void:
+	match station.station_id:
+		"to_overworld":
+			_change_floor(-1, false)
+		"to_town":
+			_change_floor(-2, false)
+		"ruin_chalk_foundations", "ruin_cistern":
+			var rid := DelveTracker.ruin_for_station(station.station_id)
+			if not rid.is_empty():
+				GameState.delve.current_ruin_id = rid
+				GameState.delve.discover_ruin(rid)
+			if GameState.delve.is_scouted(rid) or (rid == "chalk_foundations" and not GameState.attuned_floors.is_empty()):
+				_change_floor(0, false)
+			else:
+				_hud.show_toast("Scouting Floor 1 — Find secrets & attune the Anchor to deploy the Guild Camp!", Color(0.48, 0.92, 1.0), MobileHUD.ToastPriority.LEVEL)
+				_change_floor(1, false)
+		"town_well":
+			AudioManager.play_sfx("skill_cast_crystal", 0.04, -5.0)
+			_hud.show_toast("The town well is choked with humming chalk-quartz. The cisterns below have failed.", Color(0.46, 0.90, 1.0), MobileHUD.ToastPriority.LEVEL)
+		"survey_board":
+			AudioManager.play_sfx("skill_guard", 0.03, -6.0)
+			_hud.open_survey_board()
+		"expedition_lead":
+			AudioManager.play_sfx("skill_guard", 0.03, -6.0)
+			_hud.open_guild_crew()
+		"camp_descent":
+			if GameState.current_floor == -2 or GameState.attuned_floors.size() > 0:
+				_hud.open_anchor_panel()
+			else:
+				_change_floor(1, false)
+		"enchanter":
+			_hud.open_modal(CharacterModal.Tab.ENCHANT)
+		"crucible":
+			_hud.open_modal(CharacterModal.Tab.CRUCIBLE)
+		"stash":
+			_hud.open_modal(CharacterModal.Tab.STASH)
+		"weapon_rack":
+			if GameState.inventory.equipped.has("weapon"):
+				_hud.show_toast("You already hold a weapon · Spare picks are for fallen Delvers", Color(0.86, 0.82, 0.72), MobileHUD.ToastPriority.PICKUP)
+			else:
+				var spare := ItemGenerator.make_starter_pick()
+				if not spare.is_empty() and GameState.inventory.add(spare):
+					GameState.inventory.equip(int(spare["uid"]))
+					SaveManager.auto_save()
+					AudioManager.play_sfx("skill_guard", 0.06, -5.0)
+					_hud.show_toast("Equipped Spare Survey Pick from the Guild Rack", Color(0.95, 0.84, 0.56), MobileHUD.ToastPriority.PICKUP)
+		"archivist":
+			GameState.rest()
+			SaveManager.auto_save()
+			var rumors: Array = DataLoader.camp_rumors.get("archivist_rumors", [])
+			var line := "Rested & restored."
+			if not rumors.is_empty():
+				line = "Orin: \"%s\"" % String(rumors[_rumor_idx % rumors.size()])
+				_rumor_idx += 1
+			AudioManager.play_sfx("skill_guard", 0.03, -6.0)
+			_hud.show_toast(line, Color(0.95, 0.86, 0.60), MobileHUD.ToastPriority.LEVEL)
+
+
+func _use_anchor() -> void:
+	GameState.rest()
+	if _floor.anchor.attuned:
+		SaveManager.auto_save()
+		_hud.open_anchor_panel()
+		return
+	GameState.attune_floor(_floor.floor_number)
+	_floor.anchor.set_attuned(true)
+	if _floor.floor_number == 1:
+		GameState.delve.record_scout_complete()
+	SaveManager.auto_save()
+	AudioManager.play_sfx("level_up", 0.02, -4.0)
+	CombatVFX3D.spawn_self_pulse(self, _floor.anchor.position, 4.0, StratumAnchor3D.ATTUNED_COLOR)
+	_hud.show_toast(
+		"Checkpoint attuned & saved  ·  Fast-travel here anytime from Camp", StratumAnchor3D.ATTUNED_COLOR, MobileHUD.ToastPriority.LEVEL
+	)
+
+
+## Death penalty: lose all equipped gear & carried backpack, then wake back in Chalkhead Town.
+func _on_player_died() -> void:
+	if _changing_floor or _inspect_mode:
+		return
+	_changing_floor = true
+	_player.locked = true
+	await _hud.fade_to(1.0, FADE_SECONDS * 1.4)
+	var lost := GameState.on_player_died()
+	_load_floor(-2, false)
+	_player.revive_at(Vector3(0.0, 0.08, 6.2), Vector3.FORWARD)
+	SaveManager.auto_save()
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	_player.locked = false
+	var msg := "Awoke in Chalkhead Town · Lost %d carried item%s (Town Stash safe)" % [lost, "" if lost == 1 else "s"]
+	_hud.show_toast(msg, Color(0.96, 0.48, 0.42), MobileHUD.ToastPriority.LEVEL)
+	await _hud.fade_to(0.0, FADE_SECONDS * 1.4)
+	_changing_floor = false
+
+
+func _on_enemy_killed(enemy: Node3D) -> void:
+	_loot.on_enemy_killed(enemy)
+	if _floor != null:
+		GameState.delve.record_kill(DelveTracker.kind_of(enemy), _floor.floor_number)
+
+
+func _connect_guardian(guardian: StratumGuardian3D) -> void:
+	guardian.shake_requested.connect(_add_shake)
+	guardian.health_changed.connect(func(ratio: float) -> void:
+		_hud.show_boss(StratumGuardian3D.DISPLAY_NAME, ratio)
+	)
+	guardian.engaged_changed.connect(func(engaged: bool) -> void:
+		_floor.descent.set_label_visible(not engaged)
+		if not engaged:
+			_hud.hide_boss()
+	)
+	guardian.killed.connect(func(_enemy: Node3D) -> void:
+		_floor.descent.unseal()
+		if _floor.descent.is_stratum_end:
+			GameState.stratum_1_cleared = true
+			SaveManager.auto_save()
+			CombatVFX3D.spawn_self_pulse(self, _floor.descent.position, 6.5, Color(1.0, 0.84, 0.38))
+			_hud.show_toast(
+				"STRATUM I CONQUERED! Claim your hoard & step into the Golden Ascent", Color(1.0, 0.86, 0.44), MobileHUD.ToastPriority.LEVEL
+			)
+		else:
+			SaveManager.auto_save()
+			_hud.show_toast(
+				"The Guardian falls  ·  The descent is open", Color(0.62, 0.93, 1.0), MobileHUD.ToastPriority.LEVEL
+			)
+	)
+
+
+func _add_shake(strength: float) -> void:
+	_shake_amount = maxf(_shake_amount, strength)
+
+
+# --- Visual Inspection Harness --------------------------------------------------------
 
 func _check_visual_inspect_arg() -> void:
 	var out_dir := ""
@@ -144,60 +446,95 @@ func _check_visual_inspect_arg() -> void:
 
 func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 	_inspect_mode = true
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	DirAccess.make_dir_recursive_absolute(out_dir)
+
+	# Give the test character sample items & gold/shards so UI modals & Crucible showcase real data!
+	GameState.gold = 185
+	GameState.inventory.shards = 18
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 99
+	GameState.unspent_stat_points = 3
+	GameState.unspent_perk_points = 1
+
+	# Visual inspection verifying expanded Town (center, NW corner, SE corner) & grounded Overworld!
 	var shots: Array[Dictionary] = [
-		{"name": "01_quartz_spitter_closeup.png", "pivot": Vector3(10.8, 0.08, 0.3), "cam": Vector3(-2.6, 2.0, 3.4), "look": Vector3(0.0, 0.95, 0.0), "hud": false, "node_anim": "QuartzSpitter_0", "anim": "Idle", "seek": 0.4},
-		{"name": "02_chalk_stalker_closeup.png", "pivot": Vector3(7.6, 0.08, 2.6), "cam": Vector3(-2.4, 1.8, 3.0), "look": Vector3(0.0, 0.80, 0.0), "hud": false, "node_anim": "ChalkStalker_1", "anim": "Idle", "seek": 0.4},
-		{"name": "03_cleave_vfx_closeup.png", "pivot": _player.position, "cam": Vector3(-0.8, 4.4, 5.0), "look": Vector3(0.8, 0.85, 0.0), "hud": false, "player_anim": "AttackCleave", "seek": 0.58, "vfx": "cleave"},
-		{"name": "04_slam_vfx_closeup.png", "pivot": _player.position, "cam": Vector3(-0.8, 4.6, 5.4), "look": Vector3(1.1, 0.75, 0.0), "hud": false, "player_anim": "CastSlam", "seek": 0.375, "vfx": "slam"},
-		{"name": "05_mixed_pack_overview.png", "pivot": Vector3(4.5, 0.0, 0.0), "cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 0.9, 0.0), "hud": true, "player_anim": "Idle", "seek": 0.4, "move_player": Vector3(0.5, 0.0, 0.0)},
+		{
+			"name": "01_town_center.png", "floor": -2, "mode": "town_center",
+			"rarity": "rare",
+			"equip": ["runed_waraxe", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
+			"cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 0.9, 0.0),
+		},
+		{
+			"name": "02_town_nw_edge.png", "floor": -2, "mode": "town_nw",
+			"rarity": "rare",
+			"equip": ["runed_waraxe", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
+			"cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 0.9, 0.0),
+		},
+		{
+			"name": "03_town_se_edge.png", "floor": -2, "mode": "town_se",
+			"rarity": "rare",
+			"equip": ["runed_waraxe", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
+			"cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 0.9, 0.0),
+		},
+		{
+			"name": "04_overworld_grounded.png", "floor": -1, "mode": "ow_center",
+			"rarity": "rare",
+			"equip": ["fissure_glaive", "surveyor_tricorne", "archivist_mantle", "crystal_gauntlets", "shaft_runners"],
+			"cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 0.9, 0.0),
+		},
 	]
+
 	for idx in range(shots.size()):
 		if only_shot >= 0 and idx != only_shot:
 			continue
 		var s := shots[idx]
-		_hud.visible = bool(s["hud"])
-		if s.has("move_player"):
-			_player.position = s["move_player"]
-		var p_anim := String(s.get("player_anim", ""))
-		if not p_anim.is_empty():
-			_player.set_physics_process(false)
-			var ap: AnimationPlayer = _player.get("_anim_player")
-			var seek_t := float(s.get("seek", -1.0))
-			if ap != null:
-				ap.stop(true)
-				ap.play(p_anim, 0.0)
-				if seek_t >= 0.0:
-					ap.seek(seek_t, true)
-					ap.pause()
-		var n_name := String(s.get("node_anim", ""))
-		if not n_name.is_empty():
-			var target_n := get_node_or_null(n_name)
-			if target_n != null:
-				target_n.set_physics_process(false)
-				var nap: AnimationPlayer = target_n.get("_anim_player")
-				var seek_t := float(s.get("seek", -1.0))
-				if nap != null:
-					nap.stop(true)
-					nap.play(String(s.get("anim", "Idle")), 0.0)
-					if seek_t >= 0.0:
-						nap.seek(seek_t, true)
-						nap.pause()
-		_camera_pivot.position = s["pivot"]
+		_hud._modal.close()
+		_start_menu.close()
+		_in_title_menu = false
+		_load_floor(int(s["floor"]), false)
+		_player.set_physics_process(false)
+		for e in _floor.enemies:
+			if is_instance_valid(e):
+				e.set_physics_process(false)
+
+		GameState.inventory.clear()
+		var item_rar := String(s.get("rarity", "rare"))
+		for base_id: String in s.get("equip", []):
+			var bdef: Dictionary = DataLoader.item_bases_by_id.get(base_id, {})
+			if bdef.is_empty():
+				continue
+			var fake_item := {
+				"base_id": base_id,
+				"name": String(bdef["name"]),
+				"slot": String(bdef["slot"]),
+				"rarity": item_rar,
+				"item_level": 6,
+				"modifiers": bdef.get("modifiers", []),
+			}
+			GameState.inventory.add(fake_item)
+			GameState.inventory.equip(int(fake_item["uid"]))
+
+		_hud.visible = true
+		var mode := String(s["mode"])
+		if mode == "town_center":
+			_player.place_at(Vector3(0.0, 0.08, 7.0), Vector3.FORWARD)
+			_camera_pivot.position = Vector3(0.0, 0.0, 4.0)
+		elif mode == "town_nw":
+			_player.place_at(Vector3(-20.0, 0.08, -16.5), Vector3.FORWARD)
+			_camera_pivot.position = Vector3(-20.0, 0.0, -16.5)
+		elif mode == "town_se":
+			_player.place_at(Vector3(20.0, 0.08, 16.0), Vector3.FORWARD)
+			_camera_pivot.position = Vector3(20.0, 0.0, 16.0)
+		elif mode == "ow_center":
+			_player.place_at(Vector3(-6.0, 0.08, 2.0), Vector3.FORWARD)
+			_camera_pivot.position = Vector3(-6.0, 0.0, 2.0)
 		_camera.position = s["cam"]
 		_camera.look_at(_camera_pivot.global_position + s["look"], Vector3.UP)
-		# Let Godot finish initial swapchain frames before spawning transient VFX so we capture mid-effect!
-		for _f in range(8):
-			await get_tree().process_frame
-		var vfx_kind := String(s.get("vfx", ""))
-		if vfx_kind == "cleave":
-			CombatVFX3D.spawn_cleave_arc(self, _player.position, Vector3(1.0, 0.0, 0.0), 2.8, Color("#f2a94b"))
-			CombatVFX3D.spawn_hit_burst(self, _player.position + Vector3(1.9, 1.15, 0.0), Color("#f2a94b"), false)
-		elif vfx_kind == "slam":
-			CombatVFX3D.spawn_seismic_slam(self, _player.position, Vector3(1.0, 0.0, 0.0), 4.2, Color("#e87838"))
-		if not vfx_kind.is_empty():
-			for _f2 in range(5):
-				await get_tree().process_frame
+
+		await get_tree().create_timer(0.18, true).timeout
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
 		var img := get_viewport().get_texture().get_image()
 		var path := out_dir.path_join(String(s["name"]))
 		img.save_png(path)
@@ -205,15 +542,18 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 	get_tree().quit()
 
 
-func _on_enemy_killed(enemy: Node3D) -> void:
-	_loot.on_enemy_killed(enemy)
-
-
 func _process(delta: float) -> void:
-	_time += delta
-	for i in range(_crystal_lights.size()):
-		var l := _crystal_lights[i]
-		l.light_energy = 1.9 + sin(_time * 2.4 + float(i) * 1.5) * 0.25
+	if _in_title_menu and not _inspect_mode:
+		_title_orbit += delta * 0.14
+		var r := 18.5
+		_camera_pivot.position = Vector3(0.0, 0.6, -0.5)
+		_camera.position = Vector3(cos(_title_orbit) * r, 13.5, sin(_title_orbit) * r)
+		_camera.look_at(_camera_pivot.global_position, Vector3.UP)
+		return
+
+	if not _changing_floor and _floor != null:
+		var target := _floor.get_interactable(_player.global_position) if _player.is_alive() else null
+		_hud.set_interaction(target.get_prompt() if target != null else "")
 
 	if not _inspect_mode and is_instance_valid(_player) and is_instance_valid(_camera_pivot):
 		var desired := _player.global_position
@@ -227,242 +567,133 @@ func _process(delta: float) -> void:
 			)
 
 
+# --- Atmospheric Lighting (Deep Dark Dungeons vs Twilight Surface Camp) ---------------
+
 func _build_environment() -> void:
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.035, 0.048, 0.072)
+	_sky_mat = ProceduralSkyMaterial.new()
+	_sky_mat.sky_top_color = Color(0.03, 0.05, 0.09)
+	_sky_mat.sky_horizon_color = Color(0.11, 0.17, 0.24)
+	_sky_mat.ground_bottom_color = Color(0.015, 0.025, 0.045)
+	_sky_mat.ground_horizon_color = Color(0.06, 0.10, 0.16)
+	_sky_mat.sky_curve = 0.26
+	var sky := Sky.new()
+	sky.sky_material = _sky_mat
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
 
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.14, 0.20, 0.29)
-	env.ambient_light_energy = 0.52
+	env.ambient_light_color = Color(0.12, 0.17, 0.25)
+	env.ambient_light_energy = 0.16
 
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.12
+	env.tonemap_exposure = 1.02
 
-	# Crisp glow/bloom so warm amber lantern & phosphor-cyan quartz pop
 	env.glow_enabled = true
-	env.glow_intensity = 0.58
+	env.glow_intensity = 0.62
 	env.glow_bloom = 0.22
-	env.glow_hdr_threshold = 1.05
+	env.glow_hdr_threshold = 1.02
 
-	# Deep subterranean chasm mist
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.06, 0.095, 0.14)
-	env.fog_density = 0.016
-	env.fog_height = -1.2
-	env.fog_height_density = 0.48
+	env.fog_light_color = Color(0.04, 0.06, 0.10)
+	env.fog_density = 0.020
+	env.fog_height = -1.6
+	env.fog_height_density = 0.42
 
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
+	_world_env = WorldEnvironment.new()
+	_world_env.environment = env
+	add_child(_world_env)
 
-	# Cool subterranean shaft rim light from upper-left (like our visual target!)
-	var dir_light := DirectionalLight3D.new()
-	dir_light.light_color = Color(0.56, 0.72, 0.92)
-	dir_light.light_energy = 0.42
-	dir_light.shadow_enabled = true
-	dir_light.directional_shadow_max_distance = 36.0
-	dir_light.rotation_degrees = Vector3(-52.0, -32.0, 0.0)
-	add_child(dir_light)
-
-
-func _build_materials() -> void:
-	_flagstone_mat = StandardMaterial3D.new()
-	_flagstone_mat.albedo_texture = load("res://assets/textures/stone_flagstone_albedo.png")
-	_flagstone_mat.normal_enabled = true
-	_flagstone_mat.normal_texture = load("res://assets/textures/stone_flagstone_normal.png")
-	_flagstone_mat.normal_scale = 1.15
-	_flagstone_mat.roughness_texture = load("res://assets/textures/stone_flagstone_roughness.png")
-	_flagstone_mat.roughness = 0.88
-	_flagstone_mat.uv1_triplanar = true
-	_flagstone_mat.uv1_scale = Vector3(0.32, 0.32, 0.32)
-
-	_pillar_mat = StandardMaterial3D.new()
-	_pillar_mat.albedo_texture = load("res://assets/textures/stone_pillar_albedo.png")
-	_pillar_mat.normal_enabled = true
-	_pillar_mat.normal_texture = load("res://assets/textures/stone_pillar_normal.png")
-	_pillar_mat.normal_scale = 1.1
-	_pillar_mat.roughness_texture = load("res://assets/textures/stone_pillar_roughness.png")
-	_pillar_mat.roughness = 0.90
-	_pillar_mat.uv1_triplanar = true
-	_pillar_mat.uv1_scale = Vector3(0.30, 0.30, 0.30)
+	_dir_light = DirectionalLight3D.new()
+	_dir_light.light_color = Color(0.56, 0.72, 0.94)
+	_dir_light.light_energy = 0.18
+	_dir_light.shadow_enabled = true
+	_dir_light.directional_shadow_max_distance = 44.0
+	_dir_light.rotation_degrees = Vector3(-48.0, -34.0, 0.0)
+	add_child(_dir_light)
 
 
-func _load_kit() -> void:
-	var kit_scene: PackedScene = load("res://assets/models/stratum1_kit.glb")
-	if kit_scene != null:
-		_kit_root = kit_scene.instantiate()
-
-
-func _build_arena() -> void:
-	# Clean, non-overlapping floorplan (all walkable tops flush at EXACT Y = 0.0):
-	#   West Pillar Hall:  X in [-14.0, -3.5], Z in [-5.5, +5.5]
-	#   Open Chasm Gap:    X in [-3.5, +3.5] (7.0m deep misty abyss!)
-	#   Stone Bridge:      X in [-3.6, +3.6], Z in [-2.2, +2.2] (flush at Y = 0.0)
-	#   East Crypt Hall:   X in [+3.5, +14.0], Z in [-5.5, +5.5]
-
-	# 1. West Ruined Pillar Hall (Delver start)
-	_add_stone_slab(Vector3(-8.75, -1.5, 0.0), Vector3(10.5, 3.0, 11.0), _flagstone_mat)
-	# Flank chasm cliff skirts ONLY outside the bridge mouth (Z in [-5.5,-2.1] and [+2.1,+5.5])
-	_place_kit_prop("CliffLedge", Vector3(-3.3, -2.6, -3.85), 0.0, false)
-	_place_kit_prop("CliffLedge", Vector3(-3.3, -2.6, 3.85), 0.0, false)
-
-	# 2. Flush Central Stone Bridge spanning the 7.0m chasm (X in [-3.6, +3.6], Z in [-2.2, +2.2])
-	_place_kit_prop("CliffBridge", Vector3(0.0, 0.0, 0.0), 0.0, false)
-	# Exact flush walkable deck collider (top at Y = 0.0)
-	_add_invisible_blocker(Vector3(0.0, -0.5, 0.0), Vector3(7.4, 1.0, 4.4))
-	# Solid bridge parapet curb colliders so characters NEVER clip through the stone rails or fall off!
-	_add_invisible_blocker(Vector3(0.0, 0.85, -2.02), Vector3(7.2, 1.7, 0.56))
-	_add_invisible_blocker(Vector3(0.0, 0.85, 2.02), Vector3(7.2, 1.7, 0.56))
-
-	# 3. East Shadowed Crypt Landing (Calcified Husks emerge here)
-	_add_stone_slab(Vector3(8.75, -1.5, 0.0), Vector3(10.5, 3.0, 11.0), _flagstone_mat)
-	_place_kit_prop("CliffLedge", Vector3(3.3, -2.6, -3.85), 180.0, false)
-	_place_kit_prop("CliffLedge", Vector3(3.3, -2.6, 3.85), 180.0, false)
-
-	# 4. Distant dark chasm floor far below (catches blue-slate fog & abyssal depth)
-	_add_stone_slab(Vector3(0.0, -8.5, 0.0), Vector3(56.0, 1.0, 48.0), _pillar_mat, 0.0, false)
-
-	# 5. Ruined perimeter walls framing West & East halls (low ruined curbs on camera-facing South side so sightline stays open!)
-	_add_stone_slab(Vector3(-14.2, 1.9, 0.0), Vector3(0.9, 4.4, 11.8), _pillar_mat)
-	_add_stone_slab(Vector3(-8.75, 1.9, -5.8), Vector3(11.4, 4.4, 0.9), _pillar_mat)
-	_add_stone_slab(Vector3(-8.75, 0.34, 5.8), Vector3(11.4, 0.68, 0.9), _pillar_mat)
-
-	_add_stone_slab(Vector3(14.2, 1.9, 0.0), Vector3(0.9, 4.4, 11.8), _pillar_mat)
-	_add_stone_slab(Vector3(8.75, 1.9, -5.8), Vector3(11.4, 4.4, 0.9), _pillar_mat)
-	_add_stone_slab(Vector3(8.75, 0.34, 5.8), Vector3(11.4, 0.68, 0.9), _pillar_mat)
-
-	# Exact safety rails along the 4 open chasm flank edges (bridge mouth Z in [-1.75, +1.75] stays 100% open!)
-	_add_invisible_blocker(Vector3(-3.35, 1.0, -3.95), Vector3(0.45, 2.2, 3.8))
-	_add_invisible_blocker(Vector3(-3.35, 1.0, 3.95), Vector3(0.45, 2.2, 3.8))
-	_add_invisible_blocker(Vector3(3.35, 1.0, -3.95), Vector3(0.45, 2.2, 3.8))
-	_add_invisible_blocker(Vector3(3.35, 1.0, 3.95), Vector3(0.45, 2.2, 3.8))
-
-	# 6. Modular Blender Stratum I Kit props: Carved Pillars, Vaulted Arches, Quartz & Braziers
-	for p_pos in [
-		Vector3(-11.8, 0.0, -3.6),
-		Vector3(-11.8, 0.0, 3.6),
-		Vector3(-4.6, 0.0, -4.2),
-		Vector3(-4.6, 0.0, 4.2),
-		Vector3(4.6, 0.0, -4.2),
-		Vector3(4.6, 0.0, 4.2),
-		Vector3(11.8, 0.0, -3.6),
-		Vector3(11.8, 0.0, 3.6),
-	]:
-		_place_kit_prop("CarvedPillar", p_pos, 0.0, true, 0.65)
-
-	# Monumental stone archways framing both ends of the bridge (rotated 90° so opening faces X-bridge!)
-	_place_kit_prop("MegalithArch", Vector3(-4.1, 0.0, 0.0), 90.0, false)
-	_place_kit_prop("MegalithArch", Vector3(4.1, 0.0, 0.0), 90.0, false)
-	for arch_x in [-4.1, 4.1]:
-		for arch_z in [-2.15, 2.15]:
-			_add_invisible_blocker(Vector3(arch_x, 1.5, arch_z), Vector3(1.30, 3.0, 1.30))
-
-	# Glowing phosphor-cyan quartz clusters along chasm ledges and crypt corners
-	for q_pos in [
-		Vector3(-12.2, 0.0, 0.0),
-		Vector3(-4.2, 0.0, -3.4),
-		Vector3(-4.2, 0.0, 3.4),
-		Vector3(4.2, 0.0, -3.4),
-		Vector3(4.2, 0.0, 3.4),
-		Vector3(12.2, 0.0, 0.0),
-	]:
-		_place_crystal_cluster(q_pos)
-
-	# Warm flickering iron braziers framing the West hall entrance toward the bridge
-	for b_pos in [Vector3(-8.2, 0.0, -3.4), Vector3(-8.2, 0.0, 3.4)]:
-		_place_kit_prop("AncientBrazier", b_pos, 0.0, true, 0.45)
-		var bl := OmniLight3D.new()
-		bl.light_color = Color(1.0, 0.62, 0.24)
-		bl.light_energy = 2.8
-		bl.omni_range = 8.5
-		bl.omni_attenuation = 1.4
-		bl.position = b_pos + Vector3(0.0, 1.45, 0.0)
-		add_child(bl)
-
-	# Scattered broken stone rubble
-	for r_data in [
-		[Vector3(-10.4, 0.0, 4.4), 25.0],
-		[Vector3(-6.2, 0.0, -4.4), 110.0],
-		[Vector3(6.8, 0.0, -4.3), -35.0],
-		[Vector3(10.6, 0.0, 4.2), 60.0],
-	]:
-		_place_kit_prop("StoneRubble", r_data[0], r_data[1], false)
-
-
-func _add_stone_slab(pos: Vector3, sz: Vector3, mat: Material, rot_y_deg: float = 0.0, with_col: bool = true) -> void:
-	var body := StaticBody3D.new()
-	body.position = pos
-	body.rotation_degrees.y = rot_y_deg
-	body.collision_layer = 1
-	add_child(body)
-
-	var mi := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = sz
-	mi.mesh = box
-	mi.material_override = mat
-	body.add_child(mi)
-
-	if with_col:
-		var col := CollisionShape3D.new()
-		var shape := BoxShape3D.new()
-		shape.size = sz
-		col.shape = shape
-		body.add_child(col)
-
-
-func _add_invisible_blocker(pos: Vector3, sz: Vector3, rot_y_deg: float = 0.0) -> void:
-	var body := StaticBody3D.new()
-	body.position = pos
-	body.rotation_degrees.y = rot_y_deg
-	body.collision_layer = 1
-	add_child(body)
-	var col := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = sz
-	col.shape = shape
-	body.add_child(col)
-
-
-func _place_kit_prop(node_name: String, pos: Vector3, rot_y_deg: float, add_collider: bool, col_radius: float = 0.6) -> void:
-	if _kit_root == null:
+func _apply_lighting_for_floor(floor_number: int) -> void:
+	if _world_env == null or _dir_light == null:
 		return
-	var src := _kit_root.find_child(node_name, true, false)
-	if src == null:
+	var env := _world_env.environment
+	if floor_number == -2 or floor_number == -1:
+		# Frontier Town & Pale Shelf Overworld: crisp windswept golden-slate plateau daylight!
+		# Continuous horizon ground covers all sides — hide the dungeon chasm backdrop completely!
+		_sky_mat.sky_top_color = Color(0.14, 0.22, 0.34)
+		_sky_mat.sky_horizon_color = Color(0.42, 0.50, 0.58)
+		_sky_mat.ground_horizon_color = Color(0.24, 0.30, 0.38)
+		env.ambient_light_energy = 0.62
+		env.tonemap_exposure = 1.08
+		env.fog_light_color = Color(0.32, 0.38, 0.42)
+		env.fog_density = 0.006
+		_dir_light.light_color = Color(0.96, 0.88, 0.76)
+		_dir_light.light_energy = 0.82
+		if _vista_mesh != null:
+			_vista_mesh.visible = false
+	elif floor_number == 0:
+		# Chalkhead Delve Camp: open-air twilight cliffside outpost lit by campfire & pale dusk sky
+		_sky_mat.sky_top_color = Color(0.08, 0.13, 0.22)
+		_sky_mat.sky_horizon_color = Color(0.24, 0.34, 0.46)
+		_sky_mat.ground_horizon_color = Color(0.14, 0.21, 0.30)
+		env.ambient_light_energy = 0.36
+		env.tonemap_exposure = 1.08
+		env.fog_light_color = Color(0.10, 0.16, 0.23)
+		env.fog_density = 0.011
+		_dir_light.light_color = Color(0.68, 0.78, 0.92)
+		_dir_light.light_energy = 0.44
+		if _vista_mesh != null:
+			_vista_mesh.visible = true
+		_update_vista_backdrop("res://assets/textures/vista_citadel_chasm.jpg", Color(0.76, 0.82, 0.90))
+	else:
+		# Deep Diablo-1 dungeon dread: lantern, braziers, crystals & shrines carve light out of the dark!
+		_sky_mat.sky_top_color = Color(0.025, 0.04, 0.075)
+		_sky_mat.sky_horizon_color = Color(0.09, 0.14, 0.21)
+		_sky_mat.ground_horizon_color = Color(0.05, 0.08, 0.13)
+		env.ambient_light_energy = 0.15
+		env.tonemap_exposure = 0.98
+		env.fog_light_color = Color(0.035, 0.055, 0.09)
+		env.fog_density = 0.018
+		_dir_light.light_color = Color(0.56, 0.72, 0.94)
+		_dir_light.light_energy = 0.17
+		if _vista_mesh != null:
+			_vista_mesh.visible = true
+		var tex_path := "res://assets/textures/vista_cliff_ruins.jpg" if (floor_number % 2 == 1) else "res://assets/textures/vista_citadel_chasm.jpg"
+		_update_vista_backdrop(tex_path, Color(0.46, 0.56, 0.68))
+
+
+## Mounts the atmospheric painted ruined canyon/citadel backdrop outside the castle walls
+## aligned cleanly to the 3/4 isometric sightline so peering through broken windows & breaches
+## reveals sweeping cliffside aqueducts, waterfalls, and abyssal strata mist!
+func _build_exterior_vista_backdrop() -> void:
+	_vista_mesh = MeshInstance3D.new()
+	_vista_mesh.name = "ExteriorVistaBackdrop"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(96.0, 54.0)
+	_vista_mesh.mesh = quad
+
+	_vista_mat = StandardMaterial3D.new()
+	_vista_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_vista_mat.disable_fog = true
+	_vista_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_vista_mat.albedo_color = Color(0.56, 0.66, 0.78)
+	_vista_mesh.material_override = _vista_mat
+	_vista_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# Place far beyond the castle along the camera's NW sightline, facing back toward the camera!
+	_vista_mesh.position = Vector3(-34.0, -34.0, -42.0)
+	_camera_pivot.add_child(_vista_mesh)
+	_vista_mesh.look_at(_camera_pivot.global_position + Vector3(11.5, 16.5, 14.5), Vector3.UP)
+	_vista_mesh.rotate_object_local(Vector3.UP, PI)
+
+
+func _update_vista_backdrop(tex_path: String, tint: Color) -> void:
+	if _vista_mat == null:
 		return
-	var copy := src.duplicate() as Node3D
-	copy.position = pos
-	copy.rotation_degrees.y = rot_y_deg
-	add_child(copy)
-
-	if add_collider:
-		var body := StaticBody3D.new()
-		body.position = pos
-		body.collision_layer = 1
-		add_child(body)
-		var col := CollisionShape3D.new()
-		var cyl := CylinderShape3D.new()
-		cyl.radius = col_radius
-		cyl.height = 3.5
-		col.shape = cyl
-		col.position = Vector3(0.0, 1.75, 0.0)
-		body.add_child(col)
-
-
-func _place_crystal_cluster(pos: Vector3) -> void:
-	_place_kit_prop("QuartzCluster", pos, randf() * 360.0, true, 0.45)
-	var light := OmniLight3D.new()
-	light.light_color = Color(0.26, 0.88, 1.0)
-	light.light_energy = 1.75
-	light.omni_range = 6.2
-	light.omni_attenuation = 1.5
-	light.position = pos + Vector3(0.0, 0.85, 0.0)
-	add_child(light)
-	_crystal_lights.append(light)
-	var haze := CrystalHaze.create_cluster_haze()
-	haze.position = pos + Vector3(0.0, 0.62, 0.0)
-	add_child(haze)
+	var tex := load(tex_path) as Texture2D
+	if tex != null:
+		_vista_mat.albedo_texture = tex
+	_vista_mat.albedo_color = tint
 
 
 func _spawn_dust_particles() -> void:
@@ -470,13 +701,14 @@ func _spawn_dust_particles() -> void:
 	p.amount = 90
 	p.lifetime = 5.5
 	p.position = Vector3(0.0, 1.6, 0.0)
+	p.local_coords = false
 	var pmat := ParticleProcessMaterial.new()
 	pmat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	pmat.emission_box_extents = Vector3(11.0, 2.2, 11.0)
 	pmat.gravity = Vector3(0.0, 0.06, 0.0)
 	pmat.initial_velocity_min = 0.05
 	pmat.initial_velocity_max = 0.18
-	pmat.color = Color(0.84, 0.90, 0.96, 0.42)
+	pmat.color = Color(0.84, 0.90, 0.96, 0.36)
 	p.process_material = pmat
 
 	var quad := QuadMesh.new()
@@ -488,4 +720,4 @@ func _spawn_dust_particles() -> void:
 	qmat.vertex_color_use_as_albedo = true
 	quad.material = qmat
 	p.draw_pass_1 = quad
-	add_child(p)
+	_camera_pivot.add_child(p)

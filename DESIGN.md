@@ -59,19 +59,27 @@ Character level-ups award manual **Stat Points** + **1 Class/Level Perk**:
 
 ---
 
-## 3. World & Descending Strata Structure
+## 3. Campaign Arc, Overworld & Dynamic Delve Loop
 
-- **Open-ish Regional Structure (v1 = Region 1):**
-  - Interconnected D2-style surface zones: **1 Surface Camp + 4–6 handcrafted wilderness zones + 2–3 deep strata ruins** (architected to add new Regions/Acts cleanly).
-- **Handcrafted Surface + Procedural Depths:**
-  - **Surface zones** are handcrafted for deliberate landmarks, eerie atmosphere, and hidden entrances.
-  - **Deep strata** are assembled from **modular handcrafted room chunks & set-pieces** (chokepoints, vaults, shrines, collapsed shafts, secret walls) stitched procedurally.
-- **Deep Multi-Stratum Dungeons:**
-  - Each region hides **1–2 massive multi-stratum descents** (8–12+ floors shifting through distinct geological/civilizational strata, with internal Stratum Anchors/Waypoints) alongside **smaller 2–4 floor side ruins**.
-  - Selected deep routes can loop back up into **hidden or otherwise unreachable surface areas**.
-- **Persistence & Death:**
-  - **Hybrid persistence:** Discovered maps, shortcuts, and Stratum Anchors persist; players can opt into zone/stratum resets for farming.
-  - **Clean mobile death penalty:** Respawn at Surface Camp or last Stratum Anchor, losing a percentage of carried gold/unbanked strata shards (no tedious naked corpse-run), plus an optional **Hardcore** mode toggle.
+### The Archivist Guild Campaign (Grounded Escalating Mystery)
+The **Archivist Guild**—part surveyors, part structural engineers, part ruin-salvagers—anchors the story across three escalating phases rather than classic angels-vs-demons fantasy:
+1. **Act I — The Dry Aqueducts:** Frontier settlements on the arid Pale Shelf survive on deep wells tapped into ancient subterranean cisterns. Those waterlines are calcifying, humming with strange resonance, and spitting up petrified things. The Guild hires delvers to locate surface ruins, open delves, and trace the failing aqueducts.
+2. **Act II — The Subsidence:** Clearing the upper waterworks exposes a much larger crisis: the buried load-bearing masonry beneath the region is actively fracturing and shifting. Trade roads and whole towns begin cracking and collapsing into newly opened strata. Expeditions race to map the foundations and stabilize critical seals across new regions.
+3. **Act III — Solving the Ancients:** Survey plates and buried ledgers reveal that the First Builders didn't simply abandon these layers—they engineered and sealed them to outlast or contain whatever ended them. Stopping the shelf from collapsing means uncovering what actually happened to the ancients in the deepest strata.
+
+### The Four-Stage Expedition Loop
+1. **Frontier Town (Permanent Hub):** Holds the **Archivist Guild Hall** (world survey board & campaign directives), full **Merchant**, **Master Smith**, **Enchanter**, and permanent **Town Stash**. Enchanting, purchasing, and Stash access are strictly Town/Camp-only (never available mid-dungeon).
+2. **Open-ish Overworld Exploration:** Players roam interconnected handcrafted surface zones (*The Pale Shelf* and beyond), fighting surface packs, following geological clues (subsidence cracks, dry aqueducts, weathered markers), and discovering hidden ruin entrances.
+3. **Floor 1 Scout Run (Unlocking the Delve):** Entering a newly discovered ruin begins as a solo scouting run through **Floor 1** to reach its Stratum Anchor and unlock the site. **Secrets uncovered on Floor 1** (behind cracked walls, shrines, survey plates, alchemical basins, resonance conduits, or ossuary markings) determine which Guild specialists deploy to the expedition.
+4. **Delve Camp & Dynamic Archivist Crew:** Unlocking a ruin establishes a **Forward Delve Camp** (e.g., *Chalkhead Camp*) focused on completing that dungeon:
+   - **Core Crew (always deploys):** **Expedition Lead** (delve objectives & world progress), **Field Smith**, and **Merchant / Quartermaster**.
+   - **Variable Guild Specialists (driven by Floor 1 secrets):** e.g., **Lithic Enchanter** (resonance conduits → field enchanting + core-harvest tasks), **Apothecary** (alchemical vats → rare tonics + spore tasks), **Master Mason** (structural ledgers → hidden shortcuts + load-pin tasks), **Bone-Reader** (ossuary markings → elite bounties & monster intel).
+   - Completing the crew's delve tasks and defeating the **Stratum Guardian** at the dungeon's bottom (e.g., **Floor 4 / 4** for Stratum I) finishes the expedition, advances the Guild's investigation, and unlocks new regions and ruins on the overworld.
+
+### Persistence & Extraction Death Stakes
+- **High-Stakes Death Penalty:** Falling in the depths wipes **all carried equipment and backpack inventory** and wakes the player back at **Camp/Town** (never at a mid-dungeon checkpoint). **Town/Camp Stash**, gold, shards, character level, perks, unlocked skills, and attuned fast-travel checkpoints remain safe.
+- **Fast Travel:** Players always resume at Camp/Town and can fast travel from the Descent Gate directly to Floor 1 or any attuned floor checkpoint.
+- **Hybrid Persistence:** Discovered maps, shortcuts, secrets, and Stratum Anchors persist across delves, with optional zone resets for farming.
 
 ---
 

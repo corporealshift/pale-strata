@@ -163,7 +163,8 @@ func refresh() -> void:
 		var usable := item.is_empty() or GameState.get_item_missing_requirements(item).is_empty()
 		_bag_tiles[i].show_item(item, not item.is_empty() and int(item["uid"]) == _selected_uid, usable)
 	_bag_label.text = "Bag  %d / %d" % [inventory.bag.size(), Inventory.BAG_SIZE]
-	_shard_label.text = "Strata shards: %d" % inventory.shards
+	var camp_hint := "   ·   Town/Camp only: Stash / Enchant / Shop" if not GameState.is_safe_hub() else ""
+	_shard_label.text = "Gold: %d    Strata shards: %d%s" % [GameState.gold, inventory.shards, camp_hint]
 
 	var normal_count := inventory.count_rarity("normal")
 	_bulk_btn.disabled = normal_count == 0
@@ -219,7 +220,7 @@ func _build_detail(item: Dictionary, from_bag: bool, missing: String) -> String:
 		if worn.is_empty():
 			lines.append(_tint("Nothing worn in this slot", UiKit.DIM))
 		else:
-			lines.append(_tint("Compared with %s" % worn["name"], UiKit.DIM))
+			lines.append(_tint("Compared with %s (level %d)" % [worn["name"], int(worn["item_level"])], UiKit.DIM))
 			var deltas := ItemText.compare(worn, item)
 			if deltas.is_empty():
 				lines.append("No difference")

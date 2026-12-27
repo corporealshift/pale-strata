@@ -3,6 +3,10 @@ class_name MobileHUD
 ## Landscape two-thumb Android HUD: safe-area aware layout, left virtual stick,
 ## right primary attack + 4 active skills, refillable flasks, and live diagnostics.
 
+signal interact_requested
+signal travel_requested(floor_number: int)
+signal title_menu_requested
+
 var player: Node
 
 var _root: Control
@@ -17,14 +21,26 @@ var _fps_label: Label
 var _toast_label: Label
 var _hp_flask_btn: Button
 var _en_flask_btn: Button
+var _tonic_buttons: Dictionary = {}
+var _buff_strip: Label
+var _minimap: DungeonMinimap
 var _toast_timer: float = 0.0
 var _toast_priority: int = 0
 var _xp_bar: ProgressBar
+var _gold_label: Label
+var _char_btn: Button
 var _menu_btn: Button
 var _level_btn: Button
 var _gear_btn: Button
 var _last_bag_count: int = 0
 var _modal: CharacterModal
+var _anchor_panel: AnchorPanel
+var _quest_tracker: QuestTracker
+var _interact_btn: Button
+var _boss_box: VBoxContainer
+var _boss_name: Label
+var _boss_bar: ProgressBar
+var _fade: ColorRect
 var _pressed_btn: Button
 var _pressed_btn_touch: int = -1
 var _clock: float = 0.0
@@ -47,7 +63,15 @@ func setup(p_player: Node) -> void:
 	GameState.skill_unlocked.connect(_on_skill_unlocked)
 	GameState.loadout_changed.connect(_sync_loadout)
 	GameState.inventory_changed.connect(_sync_inventory)
+	GameState.inventory.equipment_changed.connect(func() -> void:
+		if is_instance_valid(_primary_btn):
+			_primary_btn.refresh_weapon_style()
+	)
 	_sync_inventory()
+	GameState.gold_changed.connect(_sync_gold)
+	_sync_gold()
+	GameState.buffs_changed.connect(_sync_tonics_and_buffs)
+	_sync_tonics_and_buffs()
 	GameState.stats_changed.connect(_sync_stats)
 	GameState.flasks_changed.connect(_sync_flasks)
 	GameState.skill_xp_gained.connect(_on_skill_xp_gained)
@@ -97,6 +121,26 @@ func _build_ui() -> void:
 	_xp_bar.custom_minimum_size.y = 7.0
 	top_left.add_child(_xp_bar)
 
+	_gold_label = UiKit.label("", 15, GroundGold3D.COLOR)
+	top_left.add_child(_gold_label)
+
+	_buff_strip = UiKit.label("", 13, Color(0.55, 0.92, 1.0))
+	top_left.add_child(_buff_strip)
+
+	# Compact Strata Tonic quick-use pills right below top-left vitals
+	var tonic_row := HBoxContainer.new()
+	tonic_row.add_theme_constant_override("separation", 6)
+	top_left.add_child(tonic_row)
+	for tid: String in ["stone_skin", "resonance_surge", "piercing_sight", "grand_elixir"]:
+		var tdef := DataLoader.get_tonic_def(tid)
+		var col := Color(String(tdef.get("color_hex", "#d99a56")))
+		var tb := _make_flask_button(String(tdef.get("short_label", tid)), col)
+		tb.custom_minimum_size = Vector2(78.0, 34.0)
+		tb.add_theme_font_size_override("font_size", 11)
+		tb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tonic_row.add_child(tb)
+		_tonic_buttons[tid] = tb
+
 	# Top-right diagnostics (FPS + touch/desktop hint) for M0 smoke test
 	_fps_label = Label.new()
 	_fps_label.anchor_left = 1.0
@@ -125,19 +169,35 @@ func _build_ui() -> void:
 	_root.add_child(menu_box)
 
 	_level_btn = _make_flask_button("LEVEL UP", Color(1.0, 0.82, 0.36))
-	_level_btn.custom_minimum_size = Vector2(150.0, 52.0)
+	_level_btn.custom_minimum_size = Vector2(138.0, 48.0)
 	_level_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu_box.add_child(_level_btn)
 
-	_menu_btn = _make_flask_button("LOADOUT", Color(0.62, 0.66, 0.72))
-	_menu_btn.custom_minimum_size = Vector2(110.0, 52.0)
+	_char_btn = _make_flask_button("CHAR", Color(0.76, 0.68, 0.52))
+	_char_btn.custom_minimum_size = Vector2(82.0, 48.0)
+	_char_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu_box.add_child(_char_btn)
+
+	_menu_btn = _make_flask_button("SKILLS", Color(0.52, 0.72, 0.82))
+	_menu_btn.custom_minimum_size = Vector2(92.0, 48.0)
 	_menu_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu_box.add_child(_menu_btn)
 
 	_gear_btn = _make_flask_button("GEAR", Color(0.62, 0.66, 0.72))
-	_gear_btn.custom_minimum_size = Vector2(110.0, 52.0)
+	_gear_btn.custom_minimum_size = Vector2(104.0, 48.0)
 	_gear_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu_box.add_child(_gear_btn)
+
+	# Translucent fog-of-war Dungeon Minimap anchored top-right below menu buttons (tap to expand!)
+	_minimap = DungeonMinimap.new()
+	_minimap.anchor_left = 1.0
+	_minimap.anchor_right = 1.0
+	_minimap.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_minimap.offset_left = -202.0
+	_minimap.offset_right = -24.0
+	_minimap.offset_top = 122.0
+	_minimap.offset_bottom = 256.0
+	_root.add_child(_minimap)
 
 	# Top-center transient Skill XP / cast feedback toast
 	_toast_label = Label.new()
@@ -203,8 +263,55 @@ func _build_ui() -> void:
 	)
 	flask_box.add_child(_en_flask_btn)
 
+	# Context button for stairs and anchors, between the two thumbs
+	_interact_btn = _make_flask_button("", Color(1.0, 0.78, 0.38))
+	_interact_btn.anchor_left = 0.5
+	_interact_btn.anchor_right = 0.5
+	_interact_btn.anchor_top = 1.0
+	_interact_btn.anchor_bottom = 1.0
+	_interact_btn.offset_left = -110.0
+	_interact_btn.offset_right = 110.0
+	_interact_btn.offset_top = -168.0
+	_interact_btn.offset_bottom = -104.0
+	_interact_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_interact_btn.visible = false
+	_root.add_child(_interact_btn)
+
+	_boss_box = VBoxContainer.new()
+	_boss_box.anchor_left = 0.36
+	_boss_box.anchor_right = 0.64
+	_boss_box.offset_top = 54.0
+	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_box.visible = false
+	_root.add_child(_boss_box)
+	_boss_name = UiKit.label("", 17, Color(0.62, 0.93, 1.0))
+	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_box.add_child(_boss_name)
+	_boss_bar = _make_bar(Color(0.30, 0.80, 0.92), Color(0.06, 0.09, 0.12, 0.9))
+	_boss_bar.max_value = 1.0
+	_boss_bar.step = 0.0
+	_boss_box.add_child(_boss_bar)
+
+	_fade = ColorRect.new()
+	_fade.color = Color(0.01, 0.015, 0.025)
+	_fade.modulate.a = 0.0
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_fade)
+
+	_anchor_panel = AnchorPanel.new()
+	_anchor_panel.name = "AnchorPanel"
+	_anchor_panel.travel_requested.connect(travel_requested.emit)
+	add_child(_anchor_panel)
+
+	_quest_tracker = QuestTracker.new()
+	_quest_tracker.name = "QuestTracker"
+	_quest_tracker.setup(GameState.delve)
+	add_child(_quest_tracker)
+
 	_modal = CharacterModal.new()
 	_modal.name = "CharacterModal"
+	_modal.title_menu_requested.connect(title_menu_requested.emit)
 	add_child(_modal)
 
 
@@ -268,14 +375,64 @@ func _make_flask_button(text_label: String, tint: Color) -> Button:
 
 
 func open_modal(tab: CharacterModal.Tab) -> void:
-	if _modal.visible:
+	if _modal.visible or _anchor_panel.visible:
 		return
-	# The pause below hides finger lifts from these controls, so let go of them now.
+	_release_touches()
+	_modal.open(tab)
+
+
+func open_anchor_panel() -> void:
+	if _modal.visible or _anchor_panel.visible:
+		return
+	_release_touches()
+	_anchor_panel.open()
+
+
+func set_floor_map(floor_map: StratumFloor) -> void:
+	if is_instance_valid(_minimap):
+		_minimap.set_floor(floor_map, player as Node3D)
+
+
+func open_survey_board() -> void:
+	_release_touches()
+	if is_instance_valid(_quest_tracker):
+		_quest_tracker.open_survey_board()
+
+
+func open_guild_crew() -> void:
+	_release_touches()
+	if is_instance_valid(_quest_tracker):
+		_quest_tracker.open_guild_crew()
+
+
+## Opening a menu pauses the game, which hides finger lifts from these controls.
+func _release_touches() -> void:
 	_joystick.cancel_touch()
 	_primary_btn.cancel_touch()
 	for btn in _skill_buttons:
 		btn.cancel_touch()
-	_modal.open(tab)
+
+
+## Shows the context button with this text, or hides it for "".
+func set_interaction(prompt: String) -> void:
+	_interact_btn.visible = not prompt.is_empty()
+	_interact_btn.text = prompt
+
+
+func show_boss(boss_name: String, health_ratio: float) -> void:
+	_boss_box.visible = true
+	_boss_name.text = boss_name
+	_boss_bar.value = health_ratio
+
+
+func hide_boss() -> void:
+	_boss_box.visible = false
+
+
+func fade_to(alpha: float, seconds: float) -> void:
+	var tween := create_tween()
+	tween.tween_property(_fade, "modulate:a", alpha, seconds)
+	await tween.finished
 
 
 ## True when a HUD control owns this point, so world taps should ignore it.
@@ -288,12 +445,19 @@ func blocks_touch(canvas_pos: Vector2) -> bool:
 	for control: Control in [_hp_flask_btn, _en_flask_btn]:
 		if control.get_global_rect().has_point(canvas_pos):
 			return true
+	if is_instance_valid(_minimap) and _minimap.is_visible_in_tree() and _minimap.get_global_rect().has_point(canvas_pos):
+		return true
+	if is_instance_valid(_quest_tracker) and _quest_tracker.blocks_touch(canvas_pos):
+		return true
 	return _menu_button_at(canvas_pos) != null
 
 
 func _menu_button_at(canvas_pos: Vector2) -> Button:
-	for btn: Button in [_level_btn, _menu_btn, _gear_btn]:
-		if btn.is_visible_in_tree() and btn.get_global_rect().grow(6.0).has_point(canvas_pos):
+	var btns: Array[Button] = [_level_btn, _char_btn, _menu_btn, _gear_btn, _interact_btn]
+	for tid: String in _tonic_buttons:
+		btns.append(_tonic_buttons[tid])
+	for btn: Button in btns:
+		if is_instance_valid(btn) and btn.is_visible_in_tree() and btn.get_global_rect().grow(6.0).has_point(canvas_pos):
 			return btn
 	return null
 
@@ -303,6 +467,9 @@ func _input(event: InputEvent) -> void:
 	if touch == null:
 		return
 	if touch.pressed:
+		if is_instance_valid(_minimap) and _minimap.is_visible_in_tree() and _minimap.get_global_rect().has_point(touch.position):
+			_minimap.toggle_expanded()
+			return
 		if _pressed_btn == null:
 			_pressed_btn = _menu_button_at(touch.position)
 			_pressed_btn_touch = touch.index
@@ -311,9 +478,15 @@ func _input(event: InputEvent) -> void:
 		var pressed_btn := _pressed_btn
 		_pressed_btn = null
 		_pressed_btn_touch = -1
-		if released_on == pressed_btn:
+		if released_on == pressed_btn and pressed_btn == _interact_btn:
+			interact_requested.emit.call_deferred()
+		elif released_on == pressed_btn:
+			for tid: String in _tonic_buttons:
+				if pressed_btn == _tonic_buttons[tid]:
+					_activate_tonic(tid)
+					return
 			var tab := CharacterModal.Tab.LOADOUT
-			if pressed_btn == _level_btn:
+			if pressed_btn == _level_btn or pressed_btn == _char_btn:
 				tab = CharacterModal.Tab.CHARACTER
 			elif pressed_btn == _gear_btn:
 				tab = CharacterModal.Tab.GEAR
@@ -325,7 +498,7 @@ func _process(delta: float) -> void:
 	if _level_btn.visible:
 		_level_btn.self_modulate = Color.WHITE * (1.0 + 0.25 * sin(_clock * 4.5))
 		_level_btn.self_modulate.a = 1.0
-	_fps_label.text = "%d FPS · %s\nM2A 3D Isometric" % [
+	_fps_label.text = "%d FPS · %s\nM3 Stratum Descent" % [
 		Engine.get_frames_per_second(),
 		RenderingServer.get_current_rendering_method().to_upper(),
 	]
@@ -361,12 +534,26 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			GameState.use_health_flask()
 		KEY_E:
 			GameState.use_energy_flask()
+		KEY_X:
+			if _interact_btn.visible:
+				interact_requested.emit()
 		KEY_C:
 			open_modal(CharacterModal.Tab.CHARACTER)
 		KEY_L:
 			open_modal(CharacterModal.Tab.LOADOUT)
 		KEY_I:
 			open_modal(CharacterModal.Tab.GEAR)
+		KEY_M:
+			if is_instance_valid(_minimap):
+				_minimap.toggle_expanded()
+		KEY_5:
+			_activate_tonic("stone_skin")
+		KEY_6:
+			_activate_tonic("resonance_surge")
+		KEY_7:
+			_activate_tonic("piercing_sight")
+		KEY_8:
+			_activate_tonic("grand_elixir")
 
 
 func _trigger_button_keyboard(btn: SkillButton) -> void:
@@ -409,6 +596,32 @@ func _sync_inventory() -> void:
 	if bag.size() > _last_bag_count and not get_tree().paused:
 		show_toast("Found %s" % bag.back()["name"], ItemText.rarity_color(bag.back()), ToastPriority.PICKUP)
 	_last_bag_count = bag.size()
+
+
+func _sync_gold() -> void:
+	_gold_label.text = "%dg · %d Shards" % [GameState.gold, GameState.inventory.shards]
+
+
+func _activate_tonic(tonic_id: String) -> void:
+	if GameState.use_tonic(tonic_id):
+		var tdef := DataLoader.get_tonic_def(tonic_id)
+		AudioManager.play_sfx("skill_guard", 0.06, -4.0)
+		show_toast("Drank %s!" % String(tdef.get("name", tonic_id)), Color(String(tdef.get("color_hex", "#ffffff"))), ToastPriority.PICKUP)
+
+
+func _sync_tonics_and_buffs() -> void:
+	for tid: String in _tonic_buttons:
+		var btn: Button = _tonic_buttons[tid]
+		var count := GameState.get_tonic_count(tid)
+		var tdef := DataLoader.get_tonic_def(tid)
+		btn.visible = count > 0
+		btn.text = "%s %d" % [String(tdef.get("short_label", tid)), count]
+	if is_instance_valid(_buff_strip):
+		var parts: PackedStringArray = []
+		for b: Dictionary in GameState.active_buffs:
+			parts.append("%s %ds" % [String(b["label"]), ceili(float(b["remaining"]))])
+		_buff_strip.text = "  ·  ".join(parts)
+		_buff_strip.visible = not parts.is_empty()
 
 
 func _sync_loadout() -> void:
@@ -458,4 +671,62 @@ func show_toast(message: String, accent: Color, priority: int = ToastPriority.CO
 	_toast_label.text = message
 	_toast_label.add_theme_color_override("font_color", accent)
 	_toast_label.modulate.a = 1.0
-	_toast_timer = 2.6
+	_toast_timer = 3.2
+
+
+## Displays the Stratum I completion summary overlay when ascending out of Floor 4.
+func show_stratum_victory(on_return: Callable) -> void:
+	var overlay := Control.new()
+	overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(overlay)
+
+	var dim := ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.02, 0.025, 0.04, 0.80)
+	overlay.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(580.0, 0.0)
+	var style := UiKit.box(Color(0.07, 0.08, 0.11, 0.97), Color(0.95, 0.78, 0.36), 2, 12)
+	style.set_content_margin_all(28.0)
+	panel.add_theme_stylebox_override("panel", style)
+	center.add_child(panel)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 14)
+	panel.add_child(col)
+
+	var title := UiKit.label("STRATUM I CONQUERED", 32, Color(1.0, 0.86, 0.44))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(title)
+
+	var sub := UiKit.label("Chalk Foundations · Floors 1–4 Cleared", 16, Color(0.58, 0.88, 0.98))
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(sub)
+
+	var body := UiKit.label(
+		"The Stratum Guardian lies shattered in the pale dark.\n\n"
+		+ "Delver Level %d  ·  %d Gold  ·  %d Shards\n" % [GameState.character_level, GameState.gold, GameState.inventory.shards]
+		+ "Stash your relics at Chalkhead Camp before the next expedition.\n"
+		+ "Stratum II — Copper Root awaits below.",
+		15, Color(0.86, 0.84, 0.78)
+	)
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(body)
+
+	var btn := UiKit.button("RETURN TO CHALKHEAD CAMP", Vector2(0.0, 62.0), 17)
+	UiKit.set_highlight(btn, true)
+	btn.pressed.connect(func() -> void:
+		get_tree().paused = false
+		overlay.queue_free()
+		on_return.call()
+	)
+	col.add_child(btn)
+	get_tree().paused = true

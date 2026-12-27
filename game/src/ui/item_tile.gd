@@ -14,8 +14,20 @@ const ICONS: Dictionary = {
 	"talisman": [[Vector2(.28, .16), Vector2(.50, .42), Vector2(.72, .16)], [Vector2(.50, .42), Vector2(.68, .62), Vector2(.50, .86), Vector2(.32, .62), Vector2(.50, .42)]],
 }
 
+const WEAPON_ICONS: Dictionary = {
+	"survey_pick": [[Vector2(.22, .86), Vector2(.66, .34)], [Vector2(.44, .18), Vector2(.70, .30), Vector2(.86, .56)]],
+	"breach_maul": [[Vector2(.22, .86), Vector2(.62, .42)], [Vector2(.46, .20), Vector2(.78, .50), Vector2(.86, .38), Vector2(.56, .12), Vector2(.46, .20)]],
+	"tuning_stave": [[Vector2(.24, .86), Vector2(.56, .48)], [Vector2(.48, .22), Vector2(.56, .48), Vector2(.80, .38)], [Vector2(.64, .16), Vector2(.76, .28), Vector2(.64, .38), Vector2(.54, .28), Vector2(.64, .16)]],
+	"harpoon_bow": [[Vector2(.24, .78), Vector2(.78, .24)], [Vector2(.28, .24), Vector2(.54, .34), Vector2(.66, .50), Vector2(.76, .74)], [Vector2(.28, .24), Vector2(.34, .68), Vector2(.76, .74)]],
+	"monolith_hammer": [[Vector2(.22, .86), Vector2(.58, .46)], [Vector2(.38, .24), Vector2(.66, .14), Vector2(.88, .40), Vector2(.68, .62), Vector2(.38, .24)]],
+	"fissure_glaive": [[Vector2(.18, .88), Vector2(.70, .36)], [Vector2(.56, .20), Vector2(.86, .16), Vector2(.82, .48), Vector2(.64, .38)]],
+	"runed_waraxe": [[Vector2(.22, .86), Vector2(.72, .32)], [Vector2(.46, .18), Vector2(.66, .34), Vector2(.42, .44), Vector2(.46, .18)], [Vector2(.76, .42), Vector2(.62, .34), Vector2(.86, .56), Vector2(.76, .42)]],
+}
+
 var _slot: String = ""
+var _base_id: String = ""
 var _icon_color: Color = Color.TRANSPARENT
+var _level: int = 0
 
 
 func _init() -> void:
@@ -28,7 +40,9 @@ func show_item(item: Dictionary, selected: bool, usable: bool, empty_slot: Strin
 	var fill := Color(0.10, 0.11, 0.14)
 	var border := Color(0.22, 0.24, 0.29)
 	_slot = String(item.get("slot", empty_slot))
+	_base_id = String(item.get("base_id", ""))
 	_icon_color = Color(0.30, 0.32, 0.38)
+	_level = int(item.get("item_level", 0))
 	if not item.is_empty():
 		_icon_color = ItemText.rarity_color(item)
 		border = _icon_color.darkened(0.35)
@@ -41,8 +55,14 @@ func show_item(item: Dictionary, selected: bool, usable: bool, empty_slot: Strin
 
 
 func _draw() -> void:
-	for line: Array in ICONS.get(_slot, []):
+	var lines: Array = WEAPON_ICONS.get(_base_id, ICONS.get(_slot, [])) if _slot == "weapon" and not _base_id.is_empty() else ICONS.get(_slot, [])
+	for line: Array in lines:
 		var points := PackedVector2Array()
 		for point: Vector2 in line:
 			points.append(point * size)
 		draw_polyline(points, _icon_color, 3.0, true)
+	if _level > 0:
+		draw_string(
+			get_theme_default_font(), Vector2(0.0, size.y - 7.0), str(_level),
+			HORIZONTAL_ALIGNMENT_RIGHT, size.x - 8.0, 15, UiKit.TEXT
+		)

@@ -29,7 +29,7 @@ func _ready() -> void:
 		beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		beam_mat.albedo_color = Color(color.r * 1.6, color.g * 1.6, color.b * 1.6, 0.38)
 		_add_box(self, Vector3(0.07, 3.4, 0.07), Vector3(0.0, 1.7, 0.0), beam_mat)
-	_add_label(String(item["name"]), color)
+	_add_label("%s  ·  Lv %d" % [item["name"], int(item["item_level"])], color)
 
 
 func try_collect() -> bool:

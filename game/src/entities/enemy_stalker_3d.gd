@@ -8,18 +8,23 @@ signal killed(enemy: Node3D)
 
 enum State { IDLE, FLANK, WINDUP, RECOVER, HITSTUN, DEAD }
 
-const MOVE_SPEED: float = 4.45
-const AGGRO_RANGE: float = 11.5
-const ATTACK_RANGE: float = 1.95
-const MAX_HP: float = 62.0
+const MOVE_SPEED: float = 4.85
+const AGGRO_RANGE: float = 12.5
+const ATTACK_RANGE: float = 2.05
+const MAX_HP: float = 68.0
 const GRAVITY: float = 22.0
 const XP_REWARD: int = 30
 const STALKER_SCALE: float = 0.88
 
 var target_player: Player3D
 var home_position: Vector3 = Vector3.ZERO
+## Set by the spawner before the enemy enters the tree. Without a map it walks straight.
+var floor_map: StratumFloor
+var hp_mult: float = 1.0
+var damage_mult: float = 1.0
 var flank_side: float = 1.0
 
+var _max_hp: float = MAX_HP
 var _hp: float = MAX_HP
 var _state: State = State.IDLE
 var _state_timer: float = 0.0
@@ -39,8 +44,10 @@ var _flash_timer: float = 0.0
 
 func _ready() -> void:
 	home_position = global_position
+	_max_hp = MAX_HP * hp_mult
+	_hp = _max_hp
 	collision_layer = 4
-	collision_mask = 1
+	collision_mask = StratumFloor.CHARACTER_MASK
 
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -150,12 +157,12 @@ func _physics_process(delta: float) -> void:
 		match _state:
 			State.IDLE:
 				_play_anim("Idle")
-				if dist <= AGGRO_RANGE:
+				if dist <= AGGRO_RANGE and _can_notice_player():
 					_state = State.FLANK
 			State.FLANK:
 				if dist <= ATTACK_RANGE:
 					_state = State.WINDUP
-					_state_timer = 0.44
+					_state_timer = 0.38
 					_attack_dealt = false
 					_telegraph_mesh.visible = true
 					_face_dir(dir, 1.0)
@@ -164,9 +171,13 @@ func _physics_process(delta: float) -> void:
 					_state = State.IDLE
 				else:
 					# Dart in along a subtle curved flanking arc when at mid-range
-					var perp := Vector3(-dir.z, 0.0, dir.x) * flank_side
+					var walk_dir := _walk_dir(dir)
+					var perp := Vector3(-walk_dir.z, 0.0, walk_dir.x) * flank_side
 					var flank_weight := clampf((dist - 2.2) / 5.0, 0.0, 0.36)
-					var chase_dir := (dir + perp * flank_weight).normalized()
+					# No curving on the way to a bridge, or it would miss the opening
+					if floor_map != null and floor_map.hops_between(global_position, target_player.global_position) > 0:
+						flank_weight = 0.0
+					var chase_dir := (walk_dir + perp * flank_weight).normalized()
 					move_vec = chase_dir * MOVE_SPEED
 					_face_dir(chase_dir, minf(1.0, delta * 12.0))
 					_play_anim("Run")
@@ -179,11 +190,11 @@ func _physics_process(delta: float) -> void:
 					AudioManager.play_sfx("stalker_lunge", 0.10, -4.5, 120)
 					if dist <= ATTACK_RANGE + 0.55:
 						CombatVFX3D.spawn_hit_burst(get_parent(), target_player.global_position + Vector3(0.0, 1.1, 0.0), Color(1.0, 0.68, 0.28), false)
-						target_player.take_damage(12.0)
+						target_player.take_damage(12.0 * damage_mult)
 				if _state_timer <= 0.0:
 					_telegraph_mesh.visible = false
 					_state = State.RECOVER
-					_state_timer = 0.38
+					_state_timer = 0.28
 					_play_anim("Idle")
 			State.RECOVER:
 				_state_timer -= delta
@@ -233,37 +244,27 @@ func _die() -> void:
 	_telegraph_mesh.visible = false
 	_hp_bar_bg.visible = false
 	_hp_bar_fill.visible = false
-	_eye_light.light_energy = 0.15
+	_eye_light.visible = false
 	collision_layer = 0
 	_play_anim("Death", true)
 	AudioManager.play_sfx("enemy_death", 0.12, -3.0, 120)
 	killed.emit(self)
 	GameState.register_kill(XP_REWARD)
 
-	if GameState.health_flask_charges < GameState.health_flask_max:
-		GameState.health_flask_charges += 1
-		GameState.flasks_changed.emit()
 
-	get_tree().create_timer(6.0, false).timeout.connect(_respawn)
+## Enemies only notice the player in their own room or across one bridge.
+func _can_notice_player() -> bool:
+	return floor_map == null or floor_map.is_linked(global_position, target_player.global_position)
 
 
-func _respawn() -> void:
-	global_position = home_position
-	_hp = MAX_HP
-	_state = State.IDLE
-	_knockback_vel = Vector3.ZERO
-	_eye_light.light_energy = 0.95
-	collision_layer = 4
-	_hp_bar_bg.visible = true
-	_hp_bar_fill.visible = true
-	_update_hp_bar()
-	_play_anim("Idle", true)
+func _walk_dir(direct: Vector3) -> Vector3:
+	return direct if floor_map == null else floor_map.steer_dir(global_position, target_player.global_position)
 
 
 func _update_hp_bar() -> void:
-	var ratio := clampf(_hp / MAX_HP, 0.0, 1.0)
+	var ratio := clampf(_hp / _max_hp, 0.0, 1.0)
 	_hp_bar_fill.scale.x = maxf(0.01, ratio)
-	var show_bar := _hp < MAX_HP and _hp > 0.0
+	var show_bar := _hp < _max_hp and _hp > 0.0
 	_hp_bar_bg.visible = show_bar
 	_hp_bar_fill.visible = show_bar
 

@@ -12,6 +12,9 @@ var rare_names: Dictionary = {}
 var item_bases_by_id: Dictionary = {}
 var uniques_by_id: Dictionary = {}
 var affixes_by_id: Dictionary = {}
+var enchantments_by_id: Dictionary = {}
+var tonics_by_id: Dictionary = {}
+var camp_rumors: Dictionary = {}
 
 ## Every modifier key the simulation understands. Generated content (rho) that uses
 ## anything else is reported at load instead of silently doing nothing.
@@ -52,6 +55,20 @@ func reload_all() -> void:
 		perks_by_id[String(entry["id"])] = entry
 	_validate_perks()
 
+	enchantments_by_id.clear()
+	var ench_doc := _load_json("res://data/enchantments.json")
+	for entry in ench_doc.get("enchantments", []):
+		enchantments_by_id[String(entry["id"])] = entry
+		_validate_modifiers(String(entry["id"]), [entry.get("modifier", {})])
+
+	tonics_by_id.clear()
+	var tonic_doc := _load_json("res://data/tonics.json")
+	for entry in tonic_doc.get("tonics", []):
+		tonics_by_id[String(entry["id"])] = entry
+		_validate_modifiers(String(entry["id"]), entry.get("modifiers", []))
+
+	camp_rumors = _load_json("res://data/camp_rumors.json")
+
 
 func get_class_def(class_id: String) -> Dictionary:
 	return classes_by_id.get(class_id, {})
@@ -65,8 +82,23 @@ func get_region_def(region_id: String) -> Dictionary:
 	return regions_by_id.get(region_id, {})
 
 
+func get_stratum_def(region_id: String, stratum_id: String) -> Dictionary:
+	for stratum: Dictionary in get_region_def(region_id).get("strata", []):
+		if stratum["id"] == stratum_id:
+			return stratum
+	return {}
+
+
 func get_perk_def(perk_id: String) -> Dictionary:
 	return perks_by_id.get(perk_id, {})
+
+
+func get_enchantment_def(ench_id: String) -> Dictionary:
+	return enchantments_by_id.get(ench_id, {})
+
+
+func get_tonic_def(tonic_id: String) -> Dictionary:
+	return tonics_by_id.get(tonic_id, {})
 
 
 func _validate_perks() -> void:

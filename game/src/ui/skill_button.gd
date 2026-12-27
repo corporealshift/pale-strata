@@ -36,7 +36,18 @@ func configure(p_skill_id: String, p_primary: bool = false) -> void:
 	var sdef := DataLoader.get_skill_def(skill_id)
 	_label = String(sdef.get("short_label", skill_id.to_upper().substr(0, 5)))
 	_accent = Color(String(sdef.get("color_hex", "#f2a94b")))
+	if is_primary:
+		refresh_weapon_style()
 	refresh_xp()
+	queue_redraw()
+
+
+func refresh_weapon_style() -> void:
+	if not is_primary:
+		return
+	var wprof := WeaponProfiles.get_active_profile()
+	_label = String(wprof.get("label", "CLEAVE"))
+	_accent = Color(String(wprof.get("color_hex", "#f2a94b")))
 	queue_redraw()
 
 

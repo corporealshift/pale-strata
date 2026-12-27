@@ -15,18 +15,18 @@
       "tiers": [
         {
           "min_level": 1,
-          "min": 1,
-          "max": 3
+          "min": 4,
+          "max": 8
         },
         {
-          "min_level": 4,
-          "min": 3,
-          "max": 6
+          "min_level": 3,
+          "min": 8,
+          "max": 15
         },
         {
-          "min_level": 8,
-          "min": 6,
-          "max": 10
+          "min_level": 6,
+          "min": 15,
+          "max": 24
         }
       ]
     },
@@ -45,13 +45,13 @@
       "tiers": [
         {
           "min_level": 1,
-          "min": 0.05,
-          "max": 0.1
+          "min": 0.12,
+          "max": 0.22
         },
         {
-          "min_level": 5,
-          "min": 0.1,
-          "max": 0.18
+          "min_level": 4,
+          "min": 0.22,
+          "max": 0.36
         }
       ],
       "skill_tag": "quake"
@@ -71,13 +71,13 @@
       "tiers": [
         {
           "min_level": 1,
-          "min": 0.05,
-          "max": 0.1
+          "min": 0.12,
+          "max": 0.22
         },
         {
-          "min_level": 5,
-          "min": 0.1,
-          "max": 0.18
+          "min_level": 4,
+          "min": 0.22,
+          "max": 0.36
         }
       ],
       "skill_tag": "harmonic"
@@ -96,13 +96,13 @@
       "tiers": [
         {
           "min_level": 1,
-          "min": 0.05,
-          "max": 0.1
+          "min": 0.12,
+          "max": 0.22
         },
         {
-          "min_level": 5,
-          "min": 0.1,
-          "max": 0.18
+          "min_level": 4,
+          "min": 0.22,
+          "max": 0.36
         }
       ],
       "skill_tag": "physical"
@@ -124,18 +124,18 @@
       "tiers": [
         {
           "min_level": 1,
-          "min": 6,
-          "max": 12
+          "min": 16,
+          "max": 28
         },
         {
-          "min_level": 4,
-          "min": 12,
-          "max": 22
+          "min_level": 3,
+          "min": 28,
+          "max": 48
         },
         {
-          "min_level": 8,
-          "min": 22,
-          "max": 36
+          "min_level": 6,
+          "min": 48,
+          "max": 76
         }
       ]
     },
@@ -154,13 +154,13 @@
       "tiers": [
         {
           "min_level": 1,
-          "min": 4,
-          "max": 9
+          "min": 10,
+          "max": 20
         },
         {
           "min_level": 4,
-          "min": 9,
-          "max": 16
+          "min": 20,
+          "max": 36
         }
       ]
     },
@@ -179,13 +179,13 @@
       "tiers": [
         {
           "min_level": 1,
-          "min": -0.03,
-          "max": -0.01
+          "min": -0.08,
+          "max": -0.04
         },
         {
-          "min_level": 5,
-          "min": -0.05,
-          "max": -0.03
+          "min_level": 4,
+          "min": -0.14,
+          "max": -0.08
         }
       ]
     },
@@ -202,13 +202,13 @@
       "tiers": [
         {
           "min_level": 1,
-          "min": 0.03,
-          "max": 0.06
+          "min": 0.08,
+          "max": 0.14
         },
         {
-          "min_level": 5,
-          "min": 0.06,
-          "max": 0.1
+          "min_level": 4,
+          "min": 0.14,
+          "max": 0.22
         }
       ]
     },
@@ -274,13 +274,13 @@
       "tiers": [
         {
           "min_level": 1,
-          "min": 1,
-          "max": 2
-        },
-        {
-          "min_level": 5,
           "min": 2,
           "max": 4
+        },
+        {
+          "min_level": 4,
+          "min": 4,
+          "max": 7
         }
       ]
     },
@@ -300,13 +300,13 @@
       "tiers": [
         {
           "min_level": 1,
-          "min": 1,
-          "max": 2
-        },
-        {
-          "min_level": 5,
           "min": 2,
           "max": 4
+        },
+        {
+          "min_level": 4,
+          "min": 4,
+          "max": 7
         }
       ]
     },
@@ -325,13 +325,13 @@
       "tiers": [
         {
           "min_level": 1,
-          "min": 1,
-          "max": 2
-        },
-        {
-          "min_level": 5,
           "min": 2,
           "max": 4
+        },
+        {
+          "min_level": 4,
+          "min": 4,
+          "max": 7
         }
       ]
     },
@@ -351,13 +351,13 @@
       "tiers": [
         {
           "min_level": 1,
-          "min": 1,
-          "max": 2
-        },
-        {
-          "min_level": 5,
           "min": 2,
           "max": 4
+        },
+        {
+          "min_level": 4,
+          "min": 4,
+          "max": 7
         }
       ]
     },
@@ -377,13 +377,13 @@
       "tiers": [
         {
           "min_level": 1,
-          "min": 0.01,
-          "max": 0.03
+          "min": 0.03,
+          "max": 0.06
         },
         {
-          "min_level": 5,
-          "min": 0.03,
-          "max": 0.05
+          "min_level": 4,
+          "min": 0.06,
+          "max": 0.1
         }
       ]
     },
@@ -401,13 +401,13 @@
       "tiers": [
         {
           "min_level": 2,
-          "min": 0.08,
-          "max": 0.15
+          "min": 0.18,
+          "max": 0.32
         },
         {
-          "min_level": 6,
-          "min": 0.15,
-          "max": 0.28
+          "min_level": 5,
+          "min": 0.32,
+          "max": 0.52
         }
       ]
     },
@@ -427,13 +427,13 @@
       "tiers": [
         {
           "min_level": 2,
-          "min": -0.04,
-          "max": -0.02
+          "min": -0.09,
+          "max": -0.05
         },
         {
-          "min_level": 6,
-          "min": -0.07,
-          "max": -0.04
+          "min_level": 5,
+          "min": -0.15,
+          "max": -0.09
         }
       ]
     },
@@ -450,9 +450,9 @@
       "step": 1,
       "tiers": [
         {
-          "min_level": 3,
-          "min": 1,
-          "max": 2
+          "min_level": 2,
+          "min": 3,
+          "max": 6
         }
       ]
     },
@@ -470,13 +470,13 @@
       "tiers": [
         {
           "min_level": 1,
-          "min": 2,
-          "max": 4
+          "min": 6,
+          "max": 12
         },
         {
-          "min_level": 5,
-          "min": 4,
-          "max": 8
+          "min_level": 4,
+          "min": 12,
+          "max": 22
         }
       ]
     },
@@ -495,13 +495,13 @@
       "tiers": [
         {
           "min_level": 1,
-          "min": 0.04,
-          "max": 0.09
+          "min": 0.12,
+          "max": 0.22
         },
         {
-          "min_level": 5,
-          "min": 0.09,
-          "max": 0.16
+          "min_level": 4,
+          "min": 0.22,
+          "max": 0.36
         }
       ]
     }

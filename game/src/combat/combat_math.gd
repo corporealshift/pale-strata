@@ -5,28 +5,28 @@ extends RefCounted
 
 ## A stat of 10 is neutral; each point above or below shifts damage by 4%.
 const NEUTRAL_STAT: float = 10.0
-const DAMAGE_PER_STAT: float = 0.04
+const DAMAGE_PER_STAT: float = 0.055
 const DAMAGE_PER_SKILL_RANK: float = 0.18
 const DAMAGE_VARIANCE: float = 0.08
-const BASE_CRIT_MULTIPLIER: float = 1.6
-const MAX_CRIT_CHANCE: float = 0.6
+const BASE_CRIT_MULTIPLIER: float = 1.65
+const MAX_CRIT_CHANCE: float = 0.65
 const MIN_COOLDOWN_MULTIPLIER: float = 0.4
 
 
 static func max_health(grit: int) -> float:
-	return 65.0 + 5.0 * grit
+	return 50.0 + 7.0 * grit
 
 
 static func max_energy(resonance: int) -> float:
-	return 45.0 + 3.0 * resonance
+	return 40.0 + 4.0 * resonance
 
 
 static func energy_regen(resonance: int) -> float:
-	return 4.5 + 0.2 * resonance
+	return 4.5 + 0.25 * resonance
 
 
 static func crit_chance(dexterity: int) -> float:
-	return 0.02 + 0.006 * dexterity
+	return 0.02 + 0.008 * dexterity
 
 
 static func stat_damage_multiplier(scaling: Dictionary, stats: Dictionary) -> float:

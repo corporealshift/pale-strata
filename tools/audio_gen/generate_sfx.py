@@ -64,7 +64,11 @@ def make_cavern_ir(dur: float = 0.85, decay: float = 4.2, seed: int = 901) -> np
 CAVERN_IR = make_cavern_ir()
 
 
-def add_reverb(sig: np.ndarray, wet: float = 0.26, tail_s: float = 0.45) -> np.ndarray:
+def add_reverb(sig: np.ndarray, wet: float = 0.0, tail_s: float = 0.05) -> np.ndarray:
+    """Keep combat/skill SFX dry at asset level so Godot's live AudioEffectReverb bus
+    applies cavernous echo ONLY inside underground dungeons and stays crisp outdoors!"""
+    if wet <= 0.001:
+        return sig
     pad = int(SR * tail_s)
     padded = np.concatenate([sig, np.zeros(pad)])
     n_fft = 1 << (len(padded) + len(CAVERN_IR) - 1).bit_length()
@@ -148,7 +152,7 @@ def gen_swing_heavy() -> np.ndarray:
     env = np.sin(np.pi * np.clip(t / dur, 0.0, 1.0)) ** 1.35
     iron = modal_ping(dur, [(165.0, 0.14, 12.0), (412.0, 0.09, 18.0)], phase_seed=102) * env
     y = whoosh * env * 0.95 + iron * 0.35
-    return fade_edges(soft_clip(add_reverb(y, wet=0.18, tail_s=0.22), drive=1.25, peak=0.82))
+    return fade_edges(soft_clip(y, drive=1.25, peak=0.82))
 
 
 def gen_hit_stone(seed: int, pitch_mul: float = 1.0) -> np.ndarray:
@@ -166,7 +170,7 @@ def gen_hit_stone(seed: int, pitch_mul: float = 1.0) -> np.ndarray:
     # Tiny secondary bone/gravel crunch 32ms later
     crunch = np.roll(fft_filter(pink_noise(n, seed + 5), lo=900.0, hi=5200.0) * np.exp(-t * 42.0), int(0.032 * SR)) * 0.45
     y = thump + crack + stone * 0.55 + crunch
-    return fade_edges(soft_clip(add_reverb(y, wet=0.22, tail_s=0.26), drive=1.65, peak=0.90))
+    return fade_edges(soft_clip(y, drive=1.65, peak=0.90))
 
 
 def gen_hit_crit() -> np.ndarray:
@@ -181,7 +185,7 @@ def gen_hit_crit() -> np.ndarray:
         (2140.0, 0.16, 14.0),
     ], phase_seed=212)
     y = base * 0.9 + shatter + ring * 0.6
-    return fade_edges(soft_clip(add_reverb(y, wet=0.30, tail_s=0.35), drive=1.55, peak=0.92))
+    return fade_edges(soft_clip(y, drive=1.55, peak=0.92))
 
 
 def gen_seismic_slam() -> np.ndarray:
@@ -204,7 +208,7 @@ def gen_seismic_slam() -> np.ndarray:
         end = min(n, idx + len(cl))
         debris[idx:end] += cl[: end - idx] * g.uniform(0.25, 0.65)
     y = boom + crack + rumble + debris * 0.55
-    return fade_edges(soft_clip(add_reverb(y, wet=0.36, tail_s=0.65), drive=1.75, peak=0.95))
+    return fade_edges(soft_clip(y, drive=1.75, peak=0.95))
 
 
 def gen_skill_guard() -> np.ndarray:
@@ -218,7 +222,7 @@ def gen_skill_guard() -> np.ndarray:
         (659.25, 0.18, 8.0),   # E5
         (1188.0, 0.12, 11.0),  # metallic overtone
     ], phase_seed=310) * (1.0 - np.exp(-t * 60.0))
-    return fade_edges(soft_clip(add_reverb(thud + bell, wet=0.34, tail_s=0.45), drive=1.25, peak=0.85))
+    return fade_edges(soft_clip(thud + bell, drive=1.25, peak=0.85))
 
 
 def gen_skill_cast_crystal() -> np.ndarray:
@@ -232,7 +236,7 @@ def gen_skill_cast_crystal() -> np.ndarray:
         (1318.5, 0.22, 8.5),
         (2349.3, 0.14, 11.0),
     ], phase_seed=321) * (1.0 - np.exp(-t * 45.0))
-    return fade_edges(soft_clip(add_reverb(whoosh + chime, wet=0.35, tail_s=0.42), drive=1.2, peak=0.85))
+    return fade_edges(soft_clip(whoosh + chime, drive=1.2, peak=0.85))
 
 
 def gen_skill_dash() -> np.ndarray:
@@ -242,7 +246,7 @@ def gen_skill_dash() -> np.ndarray:
     whoosh = swept_noise(dur, 1600.0, 320.0, 0.50, seed=330)
     gravel = fft_filter(pink_noise(n, 331), lo=1200.0, hi=5500.0) * np.exp(-t * 16.0) * 0.55
     env = np.sin(np.pi * np.clip(t / dur, 0.0, 1.0)) ** 0.9
-    return fade_edges(soft_clip(add_reverb((whoosh + gravel) * env, wet=0.20, tail_s=0.20), drive=1.3, peak=0.80))
+    return fade_edges(soft_clip((whoosh + gravel) * env, drive=1.3, peak=0.80))
 
 
 def gen_player_hurt() -> np.ndarray:
@@ -252,7 +256,7 @@ def gen_player_hurt() -> np.ndarray:
     thud = pitch_drop_thump(dur, 160.0, 48.0, 15.0) * 0.95
     plate = modal_ping(dur, [(320.0, 0.35, 16.0), (615.0, 0.25, 22.0), (1120.0, 0.15, 28.0)], phase_seed=340)
     grit = fft_filter(pink_noise(n, 341), lo=400.0, hi=2600.0) * np.exp(-t * 28.0) * 0.6
-    return fade_edges(soft_clip(add_reverb(thud + plate * 0.55 + grit, wet=0.20, tail_s=0.22), drive=1.5, peak=0.86))
+    return fade_edges(soft_clip(thud + plate * 0.55 + grit, drive=1.5, peak=0.86))
 
 
 def gen_footstep(seed: int, pitch_mul: float = 1.0) -> np.ndarray:
@@ -262,7 +266,7 @@ def gen_footstep(seed: int, pitch_mul: float = 1.0) -> np.ndarray:
     tap = pitch_drop_thump(dur, 150.0 * pitch_mul, 60.0, 38.0) * 0.55
     grit = fft_filter(pink_noise(n, seed), lo=600.0, hi=3200.0) * np.exp(-t * 52.0) * 0.60
     clink = modal_ping(dur, [(420.0 * pitch_mul, 0.14, 48.0), (890.0 * pitch_mul, 0.08, 60.0)], seed + 2)
-    return fade_edges(soft_clip(add_reverb(tap + grit + clink, wet=0.16, tail_s=0.12), drive=1.2, peak=0.62))
+    return fade_edges(soft_clip(tap + grit + clink, drive=1.2, peak=0.62))
 
 
 # --- 2. Enemy SFX ---
@@ -275,7 +279,7 @@ def gen_husk_swipe() -> np.ndarray:
     scrape = fft_filter(pink_noise(n, 402), lo=1800.0, hi=5400.0) * np.exp(-t * 14.0) * 0.50
     hollow = modal_ping(dur, [(190.0, 0.24, 10.0), (310.0, 0.16, 13.0)], phase_seed=403)
     env = np.sin(np.pi * np.clip(t / dur, 0.0, 1.0)) ** 1.1
-    return fade_edges(soft_clip(add_reverb((slash + scrape) * env + hollow * 0.4, wet=0.28, tail_s=0.28), drive=1.4, peak=0.82))
+    return fade_edges(soft_clip((slash + scrape) * env + hollow * 0.4, drive=1.4, peak=0.82))
 
 
 def gen_husk_creak() -> np.ndarray:
@@ -292,7 +296,7 @@ def gen_husk_creak() -> np.ndarray:
             clicks[idx : idx + 60] += g.standard_normal(60) * np.exp(-np.arange(60) / 14.0)
     creak = fft_filter(clicks, lo=380.0, hi=2600.0, order=2.5)
     body = modal_ping(dur, [(295.0, 0.22, 18.0), (540.0, 0.18, 22.0), (880.0, 0.12, 28.0)], phase_seed=411)
-    return fade_edges(soft_clip(add_reverb(creak * 1.1 + body * 0.35, wet=0.22, tail_s=0.20), drive=1.3, peak=0.68))
+    return fade_edges(soft_clip(creak * 1.1 + body * 0.35, drive=1.3, peak=0.68))
 
 
 def gen_stalker_lunge() -> np.ndarray:
@@ -302,7 +306,7 @@ def gen_stalker_lunge() -> np.ndarray:
     hiss = swept_noise(dur, 2600.0, 680.0, 0.38, seed=420)
     rip = fft_filter(pink_noise(n, 421), lo=1500.0, hi=6200.0) * np.exp(-t * 20.0) * 0.75
     env = np.sin(np.pi * np.clip(t / dur, 0.0, 1.0)) ** 0.9
-    return fade_edges(soft_clip(add_reverb((hiss * 0.8 + rip) * env, wet=0.22, tail_s=0.20), drive=1.4, peak=0.80))
+    return fade_edges(soft_clip((hiss * 0.8 + rip) * env, drive=1.4, peak=0.80))
 
 
 def gen_spitter_charge() -> np.ndarray:
@@ -317,7 +321,7 @@ def gen_spitter_charge() -> np.ndarray:
     env = (t / dur) ** 1.4 * np.exp(-np.maximum(0.0, t - dur * 0.88) * 30.0)
     y = (np.sin(ph1) * 0.55 + np.sin(ph2) * 0.32) * env
     air = swept_noise(dur, 600.0, 2800.0, 0.35, seed=430) * env * 0.35
-    return fade_edges(soft_clip(add_reverb(y + air, wet=0.32, tail_s=0.30), drive=1.15, peak=0.72))
+    return fade_edges(soft_clip(y + air, drive=1.15, peak=0.72))
 
 
 def gen_spitter_fire() -> np.ndarray:
@@ -330,7 +334,7 @@ def gen_spitter_fire() -> np.ndarray:
         (2890.0, 0.22, 26.0),
     ], phase_seed=435)
     zip_n = swept_noise(dur, 2400.0, 480.0, 0.42, seed=436) * np.exp(-t * 14.0) * 0.65
-    return fade_edges(soft_clip(add_reverb(snap + zip_n, wet=0.28, tail_s=0.26), drive=1.35, peak=0.84))
+    return fade_edges(soft_clip(snap + zip_n, drive=1.35, peak=0.84))
 
 
 def gen_enemy_death() -> np.ndarray:
@@ -349,7 +353,7 @@ def gen_enemy_death() -> np.ndarray:
         piece = modal_ping(0.09, [(f, 0.35, 36.0), (f * 1.62, 0.22, 48.0)], int(g.integers(1, 999)))
         end = min(n, idx + len(piece))
         clatter[idx:end] += piece[: end - idx] * g.uniform(0.22, 0.65)
-    return fade_edges(soft_clip(add_reverb(collapse + dust + clatter * 0.75, wet=0.34, tail_s=0.45), drive=1.45, peak=0.88))
+    return fade_edges(soft_clip(collapse + dust + clatter * 0.75, drive=1.45, peak=0.88))
 
 
 # --- 3. RPG Feedback & Subterranean Ambience ---
@@ -460,6 +464,81 @@ def gen_ambience_stratum1() -> np.ndarray:
     return soft_clip(out, drive=1.05, peak=0.58)
 
 
+def _loop_crossfade(raw: np.ndarray, loop_s: float, xfade_s: float, peak: float = 0.50) -> np.ndarray:
+    n_loop = int(SR * loop_s)
+    n_xf = int(SR * xfade_s)
+    out = raw[:n_loop].copy()
+    u = np.linspace(0.0, 1.0, n_xf)
+    out[:n_xf] = out[:n_xf] * np.sin(u * math.pi * 0.5) + raw[n_loop : n_loop + n_xf] * np.cos(u * math.pi * 0.5)
+    return soft_clip(out, drive=1.05, peak=peak)
+
+
+def gen_ambience_overworld() -> np.ndarray:
+    """14-second crisp open-air Pale Shelf plateau breeze & dry rustling steppe grass (zero cave drips!)."""
+    loop_s, xfade_s = 14.0, 2.5
+    n_tot = int(SR * (loop_s + xfade_s))
+    t = np.arange(n_tot) / SR
+
+    # 1. Open airy highland breeze (mid-band sweeping gusts, clean & bright)
+    gust_lfo = 0.52 + 0.34 * np.sin(math.tau * t / 7.0) + 0.14 * np.cos(math.tau * t / 3.5)
+    breeze_mid = fft_filter(pink_noise(n_tot, 701), lo=220.0, hi=1450.0, order=2.0) * gust_lfo * 0.55
+    breeze_air = fft_filter(pink_noise(n_tot, 702), lo=1200.0, hi=4200.0, order=2.0) * (gust_lfo ** 1.6) * 0.24
+
+    # 2. Gentle dry steppe grass & cypress foliage rustle bursts
+    g = rng(703)
+    rustle = np.zeros(n_tot)
+    for r_time in [1.1, 3.6, 6.4, 9.2, 12.1, 14.6]:
+        dur_r = g.uniform(0.9, 1.8)
+        rn = int(dur_r * SR)
+        idx = int(r_time * SR)
+        if idx + rn < n_tot:
+            rt = np.arange(rn) / SR
+            env = np.sin(np.pi * np.clip(rt / dur_r, 0.0, 1.0)) ** 1.5
+            r_sig = fft_filter(pink_noise(rn, int(g.integers(1, 9999))), lo=2000.0, hi=6800.0, order=2.2) * env
+            rustle[idx : idx + rn] += r_sig * 0.22
+
+    # 3. Very faint distant canyon wind-whistle (high airy overtone, subtle outdoor depth)
+    whistle = (
+        0.025 * np.sin(math.tau * 520.0 * t + 1.8 * np.sin(math.tau * t / 7.0))
+        * np.clip(np.sin(math.tau * t / 14.0 - 0.8), 0.0, 1.0) ** 2.0
+    )
+
+    return _loop_crossfade(breeze_mid + breeze_air + rustle + whistle, loop_s, xfade_s, peak=0.46)
+
+
+def gen_ambience_town() -> np.ndarray:
+    """14-second peaceful Chalkhead Settlement ambience: gentle warm breeze, hearth/forge crackle & soft village stillness."""
+    loop_s, xfade_s = 14.0, 2.5
+    n_tot = int(SR * (loop_s + xfade_s))
+    t = np.arange(n_tot) / SR
+
+    # 1. Mild sheltered courtyard breeze
+    breeze = fft_filter(pink_noise(n_tot, 801), lo=180.0, hi=1100.0, order=2.0) * (0.55 + 0.25 * np.sin(math.tau * t / 7.0)) * 0.34
+
+    # 2. Warm crackling hearth & forge embers
+    g = rng(802)
+    fire_bed = fft_filter(pink_noise(n_tot, 803), lo=90.0, hi=520.0, order=2.0) * 0.24
+    crackles = np.zeros(n_tot)
+    for _ in range(42):
+        idx = int(g.uniform(0.1, loop_s + xfade_s - 0.1) * SR)
+        cn = int(g.uniform(0.008, 0.024) * SR)
+        if idx + cn < n_tot:
+            ct = np.arange(cn) / SR
+            pop = g.standard_normal(cn) * np.exp(-ct * g.uniform(140.0, 320.0))
+            pop = fft_filter(pop, lo=1600.0, hi=7200.0, order=2.0)
+            crackles[idx : idx + cn] += pop * g.uniform(0.12, 0.32)
+
+    # 3. Occasional distant soft wooden wind-chime / town stillness harmonic (warm major-pentatonic)
+    chimes = np.zeros(n_tot)
+    for c_time, f0 in [(2.4, 587.33), (6.9, 659.25), (11.2, 880.00)]:
+        idx = int(c_time * SR)
+        ch = modal_ping(1.4, [(f0, 0.055, 2.4), (f0 * 2.01, 0.025, 3.6)], phase_seed=int(f0))
+        end = min(n_tot, idx + len(ch))
+        chimes[idx:end] += ch[: end - idx]
+
+    return _loop_crossfade(breeze + fire_bed + crackles + chimes, loop_s, xfade_s, peak=0.42)
+
+
 def main() -> None:
     clips = {
         "swing_heavy.wav": gen_swing_heavy(),
@@ -484,6 +563,8 @@ def main() -> None:
         "tablet_pickup.wav": gen_tablet_pickup(),
         "level_up.wav": gen_level_up(),
         "ambience_stratum1.wav": gen_ambience_stratum1(),
+        "ambience_overworld.wav": gen_ambience_overworld(),
+        "ambience_town.wav": gen_ambience_town(),
     }
     total_bytes = 0
     for fname, audio in clips.items():

@@ -9,17 +9,215 @@
       "strata": [
         {
           "id": "chalk_foundations",
-          "depth_range": [1, 4],
+          "depth_range": [
+            1,
+            4
+          ],
           "name": "Stratum I — Chalk Foundations",
           "ambient_hex": "#161b26",
-          "lore_tags": ["limestone", "collapsed_cisterns", "first_builders"]
+          "lore_tags": [
+            "limestone",
+            "collapsed_cisterns",
+            "first_builders"
+          ],
+          "dungeon": {
+            "main_rooms": 5,
+            "main_rooms_per_floor": 1,
+            "max_main_rooms": 8,
+            "side_rooms": 1,
+            "max_side_rooms": 3,
+            "guardian_every": 4,
+            "guardian_id": "stratum_guardian",
+            "enemy_hp_per_floor": 0.42,
+            "extra_enemies_per_floor": 1,
+            "max_enemies_per_room": 7,
+            "item_level_base": 1,
+            "item_level_per_floor": 2,
+            "room_kinds": [
+              {
+                "id": "pillar_hall",
+                "weight": 4,
+                "pillars": 4,
+                "quartz": 1,
+                "braziers": 0,
+                "rubble": 1
+              },
+              {
+                "id": "crystal_grotto",
+                "weight": 3,
+                "pillars": 1,
+                "quartz": 3,
+                "braziers": 0,
+                "rubble": 2
+              },
+              {
+                "id": "brazier_vault",
+                "weight": 3,
+                "pillars": 2,
+                "quartz": 0,
+                "braziers": 2,
+                "rubble": 1
+              },
+              {
+                "id": "collapsed_cistern",
+                "weight": 2,
+                "pillars": 1,
+                "quartz": 1,
+                "braziers": 0,
+                "rubble": 5
+              }
+            ],
+            "packs": [
+              {
+                "id": "husk_vigil",
+                "min_floor": 1,
+                "weight": 4,
+                "members": [
+                  "husk",
+                  "husk"
+                ]
+              },
+              {
+                "id": "stalker_pair",
+                "min_floor": 1,
+                "weight": 3,
+                "members": [
+                  "stalker",
+                  "stalker"
+                ]
+              },
+              {
+                "id": "guarded_spitter",
+                "min_floor": 1,
+                "weight": 3,
+                "members": [
+                  "husk",
+                  "spitter"
+                ]
+              },
+              {
+                "id": "mixed_hunt",
+                "min_floor": 1,
+                "weight": 2,
+                "members": [
+                  "husk",
+                  "stalker",
+                  "spitter"
+                ]
+              },
+              {
+                "id": "crossfire",
+                "min_floor": 2,
+                "weight": 2,
+                "members": [
+                  "spitter",
+                  "spitter",
+                  "stalker"
+                ]
+              },
+              {
+                "id": "swarm",
+                "min_floor": 2,
+                "weight": 2,
+                "members": [
+                  "stalker",
+                  "stalker",
+                  "stalker",
+                  "husk"
+                ]
+              },
+              {
+                "id": "arbalest_skirmish",
+                "min_floor": 1,
+                "weight": 3,
+                "members": [
+                  "husk",
+                  "arbalest",
+                  "stalker"
+                ]
+              },
+              {
+                "id": "acolyte_choir",
+                "min_floor": 1,
+                "weight": 3,
+                "members": [
+                  "husk",
+                  "acolyte",
+                  "spitter"
+                ]
+              },
+              {
+                "id": "dredger_vanguard",
+                "min_floor": 2,
+                "weight": 3,
+                "members": [
+                  "dredger",
+                  "arbalest",
+                  "stalker"
+                ]
+              },
+              {
+                "id": "sanctum_guard",
+                "min_floor": 2,
+                "weight": 3,
+                "members": [
+                  "dredger",
+                  "acolyte",
+                  "arbalest"
+                ]
+              },
+              {
+                "id": "colossus_breach",
+                "min_floor": 3,
+                "weight": 3,
+                "members": [
+                  "colossus",
+                  "acolyte",
+                  "spitter"
+                ]
+              },
+              {
+                "id": "deep_phalanx",
+                "min_floor": 3,
+                "weight": 3,
+                "members": [
+                  "colossus",
+                  "dredger",
+                  "arbalest"
+                ]
+              }
+            ],
+            "enemy_hp_base": 1.45,
+            "enemy_damage_base": 2.05,
+            "enemy_damage_per_floor": 0.30,
+            "extra_enemies_base": 1,
+            "drops": {
+              "item_chance": 0.26,
+              "tablet_chance": 0.14,
+              "tablet_pity_kills": 10,
+              "guardian_relic_chance": 0.55,
+              "gold_chance": 0.68,
+              "gold_min": 6,
+              "gold_max": 14,
+              "gold_per_floor": 0.55,
+              "guardian_gold_min": 90,
+              "guardian_gold_max": 140
+            }
+          }
         },
         {
           "id": "copper_root",
-          "depth_range": [5, 8],
+          "depth_range": [
+            5,
+            8
+          ],
           "name": "Stratum II — Copper Root",
           "ambient_hex": "#111c1e",
-          "lore_tags": ["oxidized_aqueducts", "phosphor_fungus", "sluice_machinery"]
+          "lore_tags": [
+            "oxidized_aqueducts",
+            "phosphor_fungus",
+            "sluice_machinery"
+          ]
         }
       ]
     }

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "camp_name": "Chalkhead Camp",
+  "rho_hook_note": "Structured rumor and NPC dialogue table ready for future local rho LLM generation.",
+  "archivist_rumors": [
+    "The Calcified Husks shrug off slender bolts — shatter their joints with heavy Quake strikes.",
+    "Quartz Spitters drink in harmonic pulses like rain. Smash them directly with iron and stone.",
+    "Chalk Stalkers dart past slow ground slams, but Harmonic surges and Precision bolts tear right through them.",
+    "Listen near the old fortress walls: hairline cracks with pale light peeking through hide forgotten chambers.",
+    "The first builders sealed shrines beneath the chalk. Some mend the weary; Blood-Chalk altars demand a tithe.",
+    "Four layers down waits the Stratum Guardian. Its outer shell blunts iron, but Resonance cracks its core."
+  ],
+  "enchanter_lines": [
+    "Bring me broken strata shards from salvaged gear. Stone remembers the shape of power.",
+    "A tonic before a Guardian chamber has saved more delvers than a thicker breastplate."
+  ]
+}

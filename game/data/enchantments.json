@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "enchantments": [
+    {
+      "id": "quake_tempered",
+      "name": "Quake-Tempered",
+      "shard_cost": 4,
+      "gold_cost": 25,
+      "slots": ["weapon", "gloves", "talisman"],
+      "description": "+18% Quake skill damage",
+      "modifier": {"key": "damage_pct", "skill_tag": "quake", "value": 0.18}
+    },
+    {
+      "id": "harmonic_edge",
+      "name": "Harmonic Edge",
+      "shard_cost": 4,
+      "gold_cost": 25,
+      "slots": ["weapon", "gloves", "talisman"],
+      "description": "+18% Harmonic skill damage",
+      "modifier": {"key": "damage_pct", "skill_tag": "harmonic", "value": 0.18}
+    },
+    {
+      "id": "keen_sight",
+      "name": "Keen Sight",
+      "shard_cost": 4,
+      "gold_cost": 25,
+      "slots": ["weapon", "helm", "gloves", "talisman"],
+      "description": "+5% Critical chance",
+      "modifier": {"key": "crit_chance", "value": 0.05}
+    },
+    {
+      "id": "siphoning_vein",
+      "name": "Siphoning Vein",
+      "shard_cost": 6,
+      "gold_cost": 40,
+      "slots": ["weapon", "gloves", "talisman"],
+      "description": "+3 Health on every hit",
+      "modifier": {"key": "health_on_hit", "value": 3.0}
+    },
+    {
+      "id": "calcite_ward",
+      "name": "Calcite Ward",
+      "shard_cost": 3,
+      "gold_cost": 20,
+      "slots": ["chest", "helm", "boots", "talisman"],
+      "description": "+28 Maximum health",
+      "modifier": {"key": "max_health", "value": 28.0}
+    },
+    {
+      "id": "deep_conduit",
+      "name": "Deep Conduit",
+      "shard_cost": 3,
+      "gold_cost": 20,
+      "slots": ["chest", "helm", "talisman"],
+      "description": "+25% Energy regeneration",
+      "modifier": {"key": "energy_regen_pct", "value": 0.25}
+    },
+    {
+      "id": "fleet_chalk",
+      "name": "Fleet Chalk",
+      "shard_cost": 4,
+      "gold_cost": 25,
+      "slots": ["boots", "gloves", "talisman"],
+      "description": "+10% Movement speed",
+      "modifier": {"key": "move_speed_pct", "value": 0.10}
+    },
+    {
+      "id": "quickened_pulse",
+      "name": "Quickened Pulse",
+      "shard_cost": 6,
+      "gold_cost": 45,
+      "slots": ["helm", "chest", "talisman"],
+      "description": "-12% Skill cooldowns",
+      "modifier": {"key": "cooldown_pct", "value": -0.12}
+    }
+  ]
+}

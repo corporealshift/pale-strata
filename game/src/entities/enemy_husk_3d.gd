@@ -2,23 +2,28 @@ extends CharacterBody3D
 class_name CalcifiedHusk3D
 ## First Stratum I enemy: Calcified Husk with Blender skeletal animations,
 ## glowing phosphor-cyan ribcage light, tactical D1 attack wind-up telegraph,
-## knockback, hit flash, and death/respawn loop.
+## knockback, hit flash, and death.
 
-signal killed(enemy: CalcifiedHusk3D)
+signal killed(enemy: Node3D)
 
 enum State { IDLE, CHASE, WINDUP, RECOVER, HITSTUN, DEAD }
 
-const MOVE_SPEED: float = 2.75
-const AGGRO_RANGE: float = 10.5
-const ATTACK_RANGE: float = 2.40
-const MAX_HP: float = 105.0
+const MOVE_SPEED: float = 3.05
+const AGGRO_RANGE: float = 12.0
+const ATTACK_RANGE: float = 2.45
+const MAX_HP: float = 112.0
 const GRAVITY: float = 22.0
 const XP_REWARD: int = 35
 const HUSK_SCALE: float = 1.32
 
 var target_player: Player3D
 var home_position: Vector3 = Vector3.ZERO
+## Set by the spawner before the enemy enters the tree. Without a map it walks straight.
+var floor_map: StratumFloor
+var hp_mult: float = 1.0
+var damage_mult: float = 1.0
 
+var _max_hp: float = MAX_HP
 var _hp: float = MAX_HP
 var _state: State = State.IDLE
 var _state_timer: float = 0.0
@@ -40,8 +45,10 @@ var _flash_timer: float = 0.0
 
 func _ready() -> void:
 	home_position = global_position
+	_max_hp = MAX_HP * hp_mult
+	_hp = _max_hp
 	collision_layer = 4
-	collision_mask = 1
+	collision_mask = StratumFloor.CHARACTER_MASK
 
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -157,7 +164,7 @@ func _physics_process(delta: float) -> void:
 		match _state:
 			State.IDLE:
 				_play_anim("Idle")
-				if dist <= AGGRO_RANGE:
+				if dist <= AGGRO_RANGE and _can_notice_player():
 					_state = State.CHASE
 			State.CHASE:
 				if dist <= ATTACK_RANGE:
@@ -172,8 +179,9 @@ func _physics_process(delta: float) -> void:
 				else:
 					_play_anim("Walk")
 					var stride_mult := _calc_walk_stride_mult()
-					move_vec = dir * MOVE_SPEED * stride_mult
-					_face_dir(dir, minf(1.0, delta * 9.0))
+					var walk_dir := _walk_dir(dir)
+					move_vec = walk_dir * MOVE_SPEED * stride_mult
+					_face_dir(walk_dir, minf(1.0, delta * 9.0))
 			State.WINDUP:
 				_state_timer -= delta
 				# Strike lands cleanly at the apex of the wide Claw Swipe (0.34s into windup)
@@ -184,11 +192,11 @@ func _physics_process(delta: float) -> void:
 					AudioManager.play_sfx("husk_swipe", 0.08, -4.0, 120)
 					if dist <= ATTACK_RANGE + 0.65:
 						CombatVFX3D.spawn_hit_burst(get_parent(), target_player.global_position + Vector3(0.0, 1.2, 0.0), Color(0.28, 0.92, 1.0), false)
-						target_player.take_damage(18.0)
+						target_player.take_damage(18.0 * damage_mult)
 				if _state_timer <= 0.0:
 					_telegraph_mesh.visible = false
 					_state = State.RECOVER
-					_state_timer = 0.55
+					_state_timer = 0.42
 					_play_anim("Idle")
 			State.RECOVER:
 				_state_timer -= delta
@@ -240,7 +248,7 @@ func _die() -> void:
 	_telegraph_mesh.visible = false
 	_hp_bar_bg.visible = false
 	_hp_bar_fill.visible = false
-	_glow_light.light_energy = 0.20
+	_glow_light.visible = false
 	if _haze_particles != null:
 		_haze_particles.emitting = false
 	collision_layer = 0
@@ -249,34 +257,20 @@ func _die() -> void:
 	killed.emit(self)
 	GameState.register_kill(XP_REWARD)
 
-	# Recharge 1 flask pip on kill (clean M1 sustain loop)
-	if GameState.health_flask_charges < GameState.health_flask_max:
-		GameState.health_flask_charges += 1
-		GameState.flasks_changed.emit()
 
-	# Respawn fresh Husk after 6.5s so Kyle can keep testing combat
-	get_tree().create_timer(6.5, false).timeout.connect(_respawn)
+## Enemies only notice the player in their own room or across one bridge.
+func _can_notice_player() -> bool:
+	return floor_map == null or floor_map.is_linked(global_position, target_player.global_position)
 
 
-func _respawn() -> void:
-	global_position = home_position
-	_hp = MAX_HP
-	_state = State.IDLE
-	_knockback_vel = Vector3.ZERO
-	_glow_light.light_energy = 1.35
-	if _haze_particles != null:
-		_haze_particles.emitting = true
-	collision_layer = 4
-	_hp_bar_bg.visible = true
-	_hp_bar_fill.visible = true
-	_update_hp_bar()
-	_play_anim("Idle", true)
+func _walk_dir(direct: Vector3) -> Vector3:
+	return direct if floor_map == null else floor_map.steer_dir(global_position, target_player.global_position)
 
 
 func _update_hp_bar() -> void:
-	var ratio := clampf(_hp / MAX_HP, 0.0, 1.0)
+	var ratio := clampf(_hp / _max_hp, 0.0, 1.0)
 	_hp_bar_fill.scale.x = maxf(0.01, ratio)
-	var show_bar := _hp < MAX_HP and _hp > 0.0
+	var show_bar := _hp < _max_hp and _hp > 0.0
 	_hp_bar_bg.visible = show_bar
 	_hp_bar_fill.visible = show_bar
 

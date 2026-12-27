@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pale Strata — Dev Log</title>
+<style>
+  body { background: #14171c; color: #e8e6e0; font-family: system-ui, -apple-system, sans-serif; margin: 24px auto; max-width: 1120px; padding: 0 16px; line-height: 1.5; }
+  h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: 0.02em; }
+  .sub { color: #9ea7b4; margin: 0 0 28px; font-size: 16px; }
+  h2 { margin: 44px 0 10px; font-size: 21px; border-bottom: 1px solid #2a303a; padding-bottom: 6px; color: #dce4ee; }
+  p { color: #c7ccd4; max-width: 72ch; margin: 0 0 18px; }
+  .date { margin: 52px 0 -28px; color: #9ea7b4; font-size: 15px; }
+  figure { margin: 0 0 28px; }
+  figcaption { font-size: 15px; margin-bottom: 6px; color: #f0d890; }
+  img { max-width: 100%; height: auto; display: block; cursor: zoom-in; border: 1px solid #303742; border-radius: 3px; }
+  #lb { display: none; position: fixed; inset: 0; background: rgba(10, 12, 16, 0.92); align-items: center; justify-content: center; padding: 20px; z-index: 99; cursor: zoom-out; }
+  #lb.open { display: flex; }
+  #lb img { max-width: 96vw; max-height: 94vh; cursor: zoom-out; border-color: #556070; }
+</style>
+</head>
+<body>
+<h1>Pale Strata</h1>
+<p class="sub">Android isometric 3D action-RPG in Godot 4.7 (Forward Mobile Vulkan) &mdash; descending through ancient geological strata.</p>
+
+<p class="date">December 26, 2026</p>
+
+<h2>A World Above the Dungeon</h2>
+<p>The game now starts in a town. Chalkhead&rsquo;s wells are turning to stone, and the road north leads onto the Pale Shelf: five connected areas with roaming monster packs, dry aqueducts and two ruins to find. Both areas are still being built.</p>
+
+<figure>
+  <figcaption>Chalkhead Settlement &mdash; Archivist Orin, the Survey Board and Sera&rsquo;s forge</figcaption>
+  <img src="09-chalkhead-town.png?v=1798341421" loading="lazy" alt="Chalkhead town square">
+</figure>
+
+<figure>
+  <figcaption>The Pale Shelf &mdash; an elite Verdigris Dredger guards the way into Chalk Foundations</figcaption>
+  <img src="10-pale-shelf-overworld.png?v=1798341421" loading="lazy" alt="Overworld fight outside Chalk Foundations">
+</figure>
+
+<figure>
+  <figcaption>Collapsed Cistern &mdash; the second ruin, out on the eastern edge of the shelf</figcaption>
+  <img src="11-collapsed-cistern.png?v=1798341421" loading="lazy" alt="Overworld fight outside the Collapsed Cistern">
+</figure>
+
+<h2>Scout First, Then Bring the Guild</h2>
+<p>The first trip into a ruin is a solo scouting run. Light the Floor 1 Anchor and the Archivist Guild sets up camp at the entrance. Secrets found on Floor 1 decide which specialists join the crew, and each one brings tasks for the deeper floors. An on-screen tracker follows them, and rewards are claimed back at camp.</p>
+
+<figure>
+  <figcaption>Resonance Conduit &mdash; a Floor 1 secret that brings Sera, the Lithic Enchanter, to camp</figcaption>
+  <img src="12-resonance-conduit.png?v=1798341421" loading="lazy" alt="Resonance Conduit secret on Floor 1">
+</figure>
+
+<figure>
+  <figcaption>Delve camp &mdash; crew, stash, crucible and spare gear on the cliff edge</figcaption>
+  <img src="13-delve-camp.png?v=1798341421" loading="lazy" alt="Chalkhead delve camp">
+</figure>
+
+<figure>
+  <figcaption>Guild crew &mdash; who has joined, what they want done and what it pays</figcaption>
+  <img src="14-guild-crew.png?v=1798341421" loading="lazy" alt="Guild crew task panel">
+</figure>
+
+<h2>New Monsters, Elites and a Boss</h2>
+<p>Four new monsters join the original three: the anchor-swinging Verdigris Dredger, the molten Shale Colossus, the Chalk Acolyte that heals its allies, and the Marrow Arbalest, a sniper that shows its aim line before it fires. Some packs are now led by a tougher elite that always drops magic gear or better. Floor 4 ends with the Stratum Guardian, a three-phase fight where every attack is marked on the ground before it lands.</p>
+
+<figure>
+  <figcaption>Floor 3 &mdash; Dredger, elite Shale Colossus, Acolyte and Arbalest, with the Arbalest&rsquo;s aim line crossing the room</figcaption>
+  <img src="15-new-monsters.png?v=1798341421" loading="lazy" alt="Four new monsters on Floor 3">
+</figure>
+
+<figure>
+  <figcaption>Stratum Guardian &mdash; the red circle fills as the slam comes down</figcaption>
+  <img src="16-stratum-guardian.png?v=1798341421" loading="lazy" alt="Stratum Guardian boss fight">
+</figure>
+
+<h2>Higher Stakes, Better Gear</h2>
+<p>Enemies hit harder and drop gold, loot is rarer, and items now have levels. Dying costs everything you&rsquo;re wearing and carrying, but the stash is safe. Shards and gold pay for enchanting, and the new Lithic Crucible can level up one item, fuse two, or melt three into something new. Weapons and armor now show on the character, and there are three save slots.</p>
+
+<figure>
+  <figcaption>Lithic Crucible &mdash; fusing two items into a level 6 rare that keeps the best of both</figcaption>
+  <img src="17-lithic-crucible.png?v=1798341421" loading="lazy" alt="Lithic Crucible fusion screen">
+</figure>
+
+<p class="date">December 25, 2026</p>
+
+<h2>Stratum I: Chalk Foundations &mdash; First Playable</h2>
+<p>Procedural ruined cliffside castle floors, real-time touch combat, three sculpted enemies, procedural sound, and M2/M3 loot &amp; descent loop running on Android.</p>
+
+<figure>
+  <figcaption>Gatehouse entry courtyard &mdash; open cloister arches, leaking aqueduct spouts, cobwebs, weapon rack, and mobile HUD</figcaption>
+  <img src="01-gatehouse-ruins.png?v=1798256100" loading="lazy" alt="Gatehouse entry ruins">
+</figure>
+
+<figure>
+  <figcaption>Seismic Slam &mdash; overhead pick-hammer strike erupting limestone spires and shockwave rubble into a mixed pack</figcaption>
+  <img src="02-combat-seismic-slam.png?v=1798256100" loading="lazy" alt="Seismic Slam combat">
+</figure>
+
+<figure>
+  <figcaption>Rending Cleave &mdash; close-quarters arc slash against a Calcified Husk, Chalk Stalker, and Quartz Spitter</figcaption>
+  <img src="03-combat-cleave.png?v=1798256100" loading="lazy" alt="Rending Cleave combat">
+</figure>
+
+<h2>Enemies of Stratum I</h2>
+<p>Sculpted via local Hunyuan3D-2.1 and rigged with custom animations.</p>
+
+<figure>
+  <figcaption>Close-up &mdash; towering Calcified Husk (phosphor-cyan crystal haze), ranged Quartz Spitter, and lunging Chalk Stalker beside a breakable barrel</figcaption>
+  <img src="04-enemies-closeup.png?v=1798256100" loading="lazy" alt="Stratum I enemies close-up">
+</figure>
+
+<h2>Ruined Castle Architecture &amp; Room Variety</h2>
+<p>Eight room themes connected by iron-portcullis archways and chasm bridges, with open broken walls looking out onto misty exterior ruins.</p>
+
+<figure>
+  <figcaption>Crystalline Incursion &mdash; giant faceted phosphor-cyan crystal formations, shifted stone sarcophagus, cobwebs, waterfalls, and outer ruins beyond the breach</figcaption>
+  <img src="05-crystalline-incursion.png?v=1798256100" loading="lazy" alt="Crystalline incursion room">
+</figure>
+
+<figure>
+  <figcaption>Cathedral Nave &mdash; dark-slate aisle runner, ruined oak bookshelf, broken pews, shattered overhead vault ribs, and Stratum Anchor</figcaption>
+  <img src="07-cathedral-nave.png?v=1798256100" loading="lazy" alt="Cathedral nave room">
+</figure>
+
+<figure>
+  <figcaption>Overgrown Cloister &mdash; twin-arched arcade open to the canyon mist, ivy drapery, mossy soil patches, and iron portcullis</figcaption>
+  <img src="06-overgrown-cloister.png?v=1798256100" loading="lazy" alt="Overgrown cloister room">
+</figure>
+
+<figure>
+  <figcaption>Multi-wing floor overview &mdash; contiguous ruined halls, chasm bridge, leaking waterfalls, crystal clusters, and distant cliffside keeps</figcaption>
+  <img src="08-castle-overview.png?v=1798256100" loading="lazy" alt="Wide castle overview">
+</figure>
+
+<div id="lb"><img alt=""></div>
+<script>
+const lb = document.getElementById('lb'), lbi = lb.querySelector('img');
+document.querySelectorAll('figure img').forEach(img => {
+  img.addEventListener('click', () => { lbi.src = img.src; lbi.alt = img.alt; lb.classList.add('open'); });
+});
+lb.addEventListener('click', () => lb.classList.remove('open'));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
+</script>
+</body>
+</html>

@@ -47,20 +47,20 @@ func hitstop(seconds: float) -> void:
 	Engine.time_scale = HITSTOP_SCALE
 
 
-func show_damage(world_pos: Vector3, amount: float, crit: bool, heavy: bool) -> void:
+func show_damage(world_pos: Vector3, amount: float, crit: bool, heavy: bool, affinity_tag: String = "") -> void:
 	var style := Style.NORMAL
 	if crit:
 		style = Style.CRIT
 	elif heavy:
 		style = Style.HEAVY
-	_spawn_number(world_pos, amount, style)
+	_spawn_number(world_pos, amount, style, affinity_tag)
 
 
 func show_hurt(world_pos: Vector3, amount: float) -> void:
-	_spawn_number(world_pos, amount, Style.HURT)
+	_spawn_number(world_pos, amount, Style.HURT, "")
 
 
-func _spawn_number(world_pos: Vector3, amount: float, style: Style) -> void:
+func _spawn_number(world_pos: Vector3, amount: float, style: Style, affinity_tag: String = "") -> void:
 	var i := _next
 	_next = (_next + 1) % POOL_SIZE
 	var label := _pool[i]
@@ -81,6 +81,17 @@ func _spawn_number(world_pos: Vector3, amount: float, style: Style) -> void:
 		Style.HURT:
 			label.text = "-" + label.text
 			color = Color(1.0, 0.36, 0.34)
+	if affinity_tag == "WEAK":
+		label.text += " WEAK"
+		if style == Style.NORMAL:
+			color = Color(1.0, 0.78, 0.32)
+			label.font_size = 56
+			_base_scales[i] = 1.10
+	elif affinity_tag == "RESIST":
+		label.text += " RESIST"
+		color = Color(0.62, 0.68, 0.78)
+		label.font_size = 38
+		_base_scales[i] = 0.88
 	label.modulate = color
 	label.outline_modulate = Color(0.05, 0.04, 0.05, 1.0)
 	label.global_position = world_pos + Vector3(randf_range(-0.2, 0.2), randf_range(0.0, 0.3), 0.0)
