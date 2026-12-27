@@ -158,6 +158,175 @@ def make_rod(name, p0, p1, r0, r1, segments, mat):
     return obj
 
 
+def make_mullioned_window(prefix, w, h, loc, face="-y", mat_glass=None, mat_frame=None, mat_sill=None, mat_shutter=None):
+    """High-fidelity architectural window: recessed glowing glass, dark timber perimeter frame,
+    crossed mullions, protruding carved limestone sill & lintel, and optional paired shutters."""
+    x, y, z = loc
+    out = []
+    if face in ("-y", "+y"):
+        sgn = -1.0 if face == "-y" else 1.0
+        # Recessed glowing glass pane
+        out.append(make_box_at(f"{prefix}_Gl", (w - 0.12, 0.08, h - 0.12), loc=(x, y + sgn * 0.02, z), bevel=0.01, mat=mat_glass))
+        # Dark oak perimeter frame (top, bot, left, right)
+        out.append(make_box_at(f"{prefix}_FrL", (0.10, 0.18, h + 0.04), loc=(x - w * 0.5, y + sgn * 0.05, z), bevel=0.015, mat=mat_frame))
+        out.append(make_box_at(f"{prefix}_FrR", (0.10, 0.18, h + 0.04), loc=(x + w * 0.5, y + sgn * 0.05, z), bevel=0.015, mat=mat_frame))
+        out.append(make_box_at(f"{prefix}_FrT", (w + 0.12, 0.18, 0.10), loc=(x, y + sgn * 0.05, z + h * 0.5), bevel=0.015, mat=mat_frame))
+        out.append(make_box_at(f"{prefix}_FrB", (w + 0.12, 0.18, 0.10), loc=(x, y + sgn * 0.05, z - h * 0.5), bevel=0.015, mat=mat_frame))
+        # Crossed timber mullions (vertical + horizontal muntins)
+        out.append(make_box_at(f"{prefix}_MulV", (0.06, 0.14, h - 0.04), loc=(x, y + sgn * 0.06, z), bevel=0.01, mat=mat_frame))
+        out.append(make_box_at(f"{prefix}_MulH", (w - 0.04, 0.14, 0.06), loc=(x, y + sgn * 0.06, z + h * 0.06), bevel=0.01, mat=mat_frame))
+        # Protruding carved limestone sill & lintel
+        if mat_sill is not None:
+            out.append(make_box_at(f"{prefix}_Sill", (w + 0.28, 0.28, 0.14), loc=(x, y + sgn * 0.11, z - h * 0.5 - 0.08), bevel=0.02, mat=mat_sill))
+            out.append(make_box_at(f"{prefix}_Lint", (w + 0.26, 0.24, 0.15), loc=(x, y + sgn * 0.09, z + h * 0.5 + 0.09), bevel=0.02, mat=mat_sill))
+        # Optional paired louvered wooden shutters flanking the frame
+        if mat_shutter is not None:
+            sw = max(0.28, w * 0.34)
+            out.append(make_box_at(f"{prefix}_ShL", (sw, 0.09, h + 0.02), loc=(x - w * 0.5 - sw * 0.55, y + sgn * 0.08, z), rot_deg=(0, 0, sgn * 10.0), bevel=0.015, mat=mat_shutter))
+            out.append(make_box_at(f"{prefix}_ShR", (sw, 0.09, h + 0.02), loc=(x + w * 0.5 + sw * 0.55, y + sgn * 0.08, z), rot_deg=(0, 0, -sgn * 10.0), bevel=0.015, mat=mat_shutter))
+    else:
+        sgn = -1.0 if face == "-x" else 1.0
+        out.append(make_box_at(f"{prefix}_Gl", (0.08, w - 0.12, h - 0.12), loc=(x + sgn * 0.02, y, z), bevel=0.01, mat=mat_glass))
+        out.append(make_box_at(f"{prefix}_FrL", (0.18, 0.10, h + 0.04), loc=(x + sgn * 0.05, y - w * 0.5, z), bevel=0.015, mat=mat_frame))
+        out.append(make_box_at(f"{prefix}_FrR", (0.18, 0.10, h + 0.04), loc=(x + sgn * 0.05, y + w * 0.5, z), bevel=0.015, mat=mat_frame))
+        out.append(make_box_at(f"{prefix}_FrT", (0.18, w + 0.12, 0.10), loc=(x + sgn * 0.05, y, z + h * 0.5), bevel=0.015, mat=mat_frame))
+        out.append(make_box_at(f"{prefix}_FrB", (0.18, w + 0.12, 0.10), loc=(x + sgn * 0.05, y, z - h * 0.5), bevel=0.015, mat=mat_frame))
+        out.append(make_box_at(f"{prefix}_MulV", (0.14, 0.06, h - 0.04), loc=(x + sgn * 0.06, y, z), bevel=0.01, mat=mat_frame))
+        out.append(make_box_at(f"{prefix}_MulH", (0.14, w - 0.04, 0.06), loc=(x + sgn * 0.06, y, z + h * 0.06), bevel=0.01, mat=mat_frame))
+        if mat_sill is not None:
+            out.append(make_box_at(f"{prefix}_Sill", (0.28, w + 0.28, 0.14), loc=(x + sgn * 0.11, y, z - h * 0.5 - 0.08), bevel=0.02, mat=mat_sill))
+            out.append(make_box_at(f"{prefix}_Lint", (0.24, w + 0.26, 0.15), loc=(x + sgn * 0.09, y, z + h * 0.5 + 0.09), bevel=0.02, mat=mat_sill))
+    return out
+
+
+def make_framed_door(prefix, w, h, loc, mat_door, mat_frame, mat_iron, mat_stone, mat_brass):
+    """Recessed heavy timber doorway with carved stone surround, threshold step, iron hinge straps & brass pull."""
+    x, y, z = loc  # z = center height of door
+    z_bot = z - h * 0.5
+    return [
+        # Threshold step
+        make_box_at(f"{prefix}_Step", (w + 0.55, 0.72, 0.18), loc=(x, y - 0.28, max(0.09, z_bot + 0.06)), bevel=0.03, mat=mat_stone),
+        # Carved surround posts + heavy lintel beam
+        make_box_at(f"{prefix}_JambL", (0.20, 0.26, h + 0.12), loc=(x - w * 0.5 - 0.08, y - 0.04, z + 0.04), bevel=0.02, mat=mat_frame),
+        make_box_at(f"{prefix}_JambR", (0.20, 0.26, h + 0.12), loc=(x + w * 0.5 + 0.08, y - 0.04, z + 0.04), bevel=0.02, mat=mat_frame),
+        make_box_at(f"{prefix}_Head", (w + 0.44, 0.30, 0.22), loc=(x, y - 0.06, z + h * 0.5 + 0.12), bevel=0.025, mat=mat_frame),
+        # Recessed heavy plank door leaf
+        make_box_at(f"{prefix}_Leaf", (w, 0.14, h), loc=(x, y - 0.01, z), bevel=0.02, mat=mat_door),
+        # Vertical center seam & twin forged iron hinge straps
+        make_box_at(f"{prefix}_Hinge1", (w * 0.72, 0.04, 0.09), loc=(x - w * 0.10, y - 0.09, z + h * 0.24), bevel=0.008, mat=mat_iron),
+        make_box_at(f"{prefix}_Hinge2", (w * 0.72, 0.04, 0.09), loc=(x - w * 0.10, y - 0.09, z - h * 0.24), bevel=0.008, mat=mat_iron),
+        # Brass door ring handle
+        make_rod(f"{prefix}_Handle", (x + w * 0.32, y - 0.10, z - 0.06), (x + w * 0.32, y - 0.16, z - 0.06), 0.065, 0.065, 8, mat_brass),
+    ]
+
+
+def make_draped_canopy(name, width, depth, thickness=0.06, sag=0.14, valance_drop=0.34,
+                       loc=(0, 0, 0), rot_deg=(0, 0, 0), mat=None):
+    """Subdivided softly-sagging cloth canopy with a scalloped hanging valance skirt along the -Y front edge!"""
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    nx, ny = 8, 5
+    top_g, bot_g = [], []
+    for iy in range(ny + 1):
+        ty = iy / ny
+        y = (ty - 0.5) * depth
+        rt, rb = [], []
+        for ix in range(nx + 1):
+            tx = ix / nx
+            x = (tx - 0.5) * width
+            # Natural cloth catenary sag between support poles + soft fabric ripples
+            z_sag = -sag * math.sin(math.pi * tx) * math.sin(math.pi * ty) - 0.025 * math.sin(tx * math.pi * 4.0)
+            rt.append(bm.verts.new((x, y, z_sag + thickness * 0.5)))
+            rb.append(bm.verts.new((x, y, z_sag - thickness * 0.5)))
+        top_g.append(rt)
+        bot_g.append(rb)
+    for iy in range(ny):
+        for ix in range(nx):
+            bm.faces.new((top_g[iy][ix], top_g[iy][ix + 1], top_g[iy + 1][ix + 1], top_g[iy + 1][ix]))
+            bm.faces.new((bot_g[iy][ix + 1], bot_g[iy][ix], bot_g[iy + 1][ix], bot_g[iy + 1][ix + 1]))
+    for ix in range(nx):
+        bm.faces.new((bot_g[0][ix], bot_g[0][ix + 1], top_g[0][ix + 1], top_g[0][ix]))
+        bm.faces.new((top_g[ny][ix], top_g[ny][ix + 1], bot_g[ny][ix + 1], bot_g[ny][ix]))
+    for iy in range(ny):
+        bm.faces.new((top_g[iy][0], bot_g[iy][0], bot_g[iy + 1][0], top_g[iy + 1][0]))
+        bm.faces.new((bot_g[iy][nx], top_g[iy][nx], top_g[iy + 1][nx], bot_g[iy + 1][nx]))
+
+    # Scalloped 3D-thick hanging valance along front edge (iy = 0, y = -depth*0.5)
+    if valance_drop > 0.02:
+        val_tf, val_bf, val_tb, val_bb = [], [], [], []
+        for ix in range(nx + 1):
+            tx = ix / nx
+            x = (tx - 0.5) * width
+            scallop = valance_drop * (0.72 + 0.28 * abs(math.sin(tx * math.pi * 2.0)))
+            y0 = -depth * 0.5
+            z0 = top_g[0][ix].co.z
+            val_tf.append(bm.verts.new((x, y0 - 0.035, z0)))
+            val_bf.append(bm.verts.new((x, y0 - 0.055, z0 - scallop)))
+            val_tb.append(bm.verts.new((x, y0 + 0.005, z0)))
+            val_bb.append(bm.verts.new((x, y0 - 0.015, z0 - scallop)))
+        for ix in range(nx):
+            bm.faces.new((val_tf[ix], val_bf[ix], val_bf[ix + 1], val_tf[ix + 1]))
+            bm.faces.new((val_tb[ix + 1], val_bb[ix + 1], val_bb[ix], val_tb[ix]))
+            bm.faces.new((val_bf[ix], val_bb[ix], val_bb[ix + 1], val_bf[ix + 1]))
+        bm.faces.new((val_tb[0], val_bb[0], val_bf[0], val_tf[0]))
+        bm.faces.new((val_tf[nx], val_bf[nx], val_bb[nx], val_tb[nx]))
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    obj = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(obj)
+    if mat is not None:
+        obj.data.materials.append(mat)
+    for p in obj.data.polygons:
+        p.use_smooth = True
+    _box_uv(obj, scale=0.6)
+    obj.location = Vector(loc)
+    obj.rotation_euler = Euler((math.radians(rot_deg[0]), math.radians(rot_deg[1]), math.radians(rot_deg[2])), "XYZ")
+    return obj
+
+
+def make_corner_quoins(prefix, hw, hd, z_bot, z_top, mat, loc=(0, 0)):
+    """Staggered carved limestone corner quoins giving masonry buildings authentic depth."""
+    ox, oy = loc
+    out = []
+    n_courses = max(3, int((z_top - z_bot) / 0.52))
+    step = (z_top - z_bot) / n_courses
+    for ci in range(n_courses):
+        zc = z_bot + (ci + 0.5) * step
+        wide = (ci % 2 == 0)
+        sx = 0.52 if wide else 0.34
+        sy = 0.34 if wide else 0.52
+        for sx_sgn in (-1.0, 1.0):
+            for sy_sgn in (-1.0, 1.0):
+                out.append(make_box_at(
+                    f"{prefix}_Q_{ci}_{int(sx_sgn)}_{int(sy_sgn)}",
+                    (sx, sy, step * 0.84),
+                    loc=(ox + sx_sgn * (hw - sx * 0.42), oy + sy_sgn * (hd - sy * 0.42), zc),
+                    bevel=0.02,
+                    mat=mat,
+                ))
+    return out
+
+
+def make_eave_brackets(prefix, width, depth, eave_z, mat, count=5, loc=(0, 0)):
+    """Exposed timber rafter-tail brackets along the front (-Y) and back (+Y) eaves."""
+    ox, oy = loc
+    out = []
+    for i in range(count):
+        tx = (i / max(1, count - 1)) - 0.5
+        x = ox + tx * (width - 0.6)
+        for sgn in (-1.0, 1.0):
+            out.append(make_box_at(
+                f"{prefix}_Brk_{i}_{int(sgn)}",
+                (0.16, 0.46, 0.24),
+                loc=(x, oy + sgn * (depth * 0.5 + 0.16), eave_z - 0.16),
+                bevel=0.015,
+                mat=mat,
+            ))
+    return out
+
+
 _IMG_CACHE = {}
 
 
@@ -297,28 +466,42 @@ def build_town_buildings():
         # Glowing cyan Archivist crest medallion cleanly centered on the front pediment!
         make_rod("GH_CrestRing", (0, -4.32, 5.60), (0, -4.40, 5.60), 0.46, 0.46, 12, mat_brass),
         make_rod("GH_CrestGem", (0, -4.38, 5.60), (0, -4.46, 5.60), 0.28, 0.14, 6, mat_cyan),
-        # Grand double doors + brass trim
-        make_box_at("GH_DoorFrame", (2.2, 0.30, 3.05), loc=(0, -2.98, 2.0), bevel=0.04, mat=mat_limestone),
-        make_box_at("GH_Door", (1.75, 0.20, 2.75), loc=(0, -3.04, 1.86), bevel=0.03, mat=mat_door),
-        make_box_at("GH_DoorBar", (0.10, 0.24, 2.75), loc=(0, -3.08, 1.86), bevel=0.01, mat=mat_brass),
-        # Tall warm mullioned library windows (2 tiers front + sides)
-        make_box_at("GH_WinFL1", (1.1, 0.16, 1.65), loc=(-3.75, -2.98, 1.75), bevel=0.02, mat=mat_warm),
-        make_box_at("GH_WinFR1", (1.1, 0.16, 1.65), loc=(3.75, -2.98, 1.75), bevel=0.02, mat=mat_warm),
-        make_box_at("GH_WinFL2", (1.1, 0.16, 1.55), loc=(-3.75, -2.98, 4.05), bevel=0.02, mat=mat_warm),
-        make_box_at("GH_WinFR2", (1.1, 0.16, 1.55), loc=(3.75, -2.98, 4.05), bevel=0.02, mat=mat_warm),
-        make_box_at("GH_WinSL1", (0.16, 1.15, 1.65), loc=(-4.92, -0.8, 3.95), bevel=0.02, mat=mat_warm),
-        make_box_at("GH_WinSL2", (0.16, 1.15, 1.65), loc=(-4.92, 1.2, 3.95), bevel=0.02, mat=mat_warm),
-        make_box_at("GH_WinSR1", (0.16, 1.15, 1.65), loc=(4.92, -0.8, 3.95), bevel=0.02, mat=mat_warm),
-        make_box_at("GH_WinSR2", (0.16, 1.15, 1.65), loc=(4.92, 1.2, 3.95), bevel=0.02, mat=mat_warm),
-        # Flanking blue-and-gold Archivist Guild banners on portico columns!
-        make_box_at("GH_BanL", (0.72, 0.10, 2.4), loc=(-2.65, -4.04, 2.95), bevel=0.02, mat=mat_canvas_blue),
-        make_box_at("GH_BanLG", (0.76, 0.12, 0.22), loc=(-2.65, -4.05, 4.10), bevel=0.01, mat=mat_brass),
-        make_box_at("GH_BanR", (0.72, 0.10, 2.4), loc=(2.65, -4.04, 2.95), bevel=0.02, mat=mat_canvas_blue),
-        make_box_at("GH_BanRG", (0.76, 0.12, 0.22), loc=(2.65, -4.05, 4.10), bevel=0.01, mat=mat_brass),
+        # Grand carved double doors (open stone surround so oak leaves & brass strip stand proud!)
+        make_box_at("GH_DoorJambL", (0.28, 0.36, 3.15), loc=(-1.05, -2.98, 2.02), bevel=0.04, mat=mat_limestone),
+        make_box_at("GH_DoorJambR", (0.28, 0.36, 3.15), loc=(1.05, -2.98, 2.02), bevel=0.04, mat=mat_limestone),
+        make_box_at("GH_DoorLintel", (2.46, 0.40, 0.32), loc=(0, -3.00, 3.48), bevel=0.04, mat=mat_limestone),
+        make_box_at("GH_Door", (1.84, 0.18, 2.86), loc=(0, -3.04, 1.91), bevel=0.03, mat=mat_door),
+        make_box_at("GH_DoorBar", (0.10, 0.06, 2.84), loc=(0, -3.14, 1.91), bevel=0.01, mat=mat_brass),
+        make_box_at("GH_DoorH1", (1.68, 0.05, 0.10), loc=(0, -3.14, 2.62), bevel=0.01, mat=mat_iron),
+        make_box_at("GH_DoorH2", (1.68, 0.05, 0.10), loc=(0, -3.14, 1.24), bevel=0.01, mat=mat_iron),
+        make_rod("GH_RingL", (-0.28, -3.15, 1.80), (-0.28, -3.22, 1.80), 0.075, 0.075, 8, mat_brass),
+        make_rod("GH_RingR", (0.28, -3.15, 1.80), (0.28, -3.22, 1.80), 0.075, 0.075, 8, mat_brass),
+        # Sculpted royal-indigo & gold Archivist Guild banners hanging cleanly from portico columns!
+        make_box_at("GH_BanL", (0.74, 0.08, 2.38), loc=(-2.65, -4.06, 2.95), bevel=0.02, mat=mat_canvas_blue),
+        make_box_at("GH_BanLTrim", (0.78, 0.09, 0.18), loc=(-2.65, -4.07, 1.84), bevel=0.01, mat=mat_canvas_gold),
+        make_box_at("GH_BanLCrst", (0.22, 0.10, 0.72), loc=(-2.65, -4.08, 3.05), bevel=0.02, mat=mat_canvas_gold),
+        make_box_at("GH_BanLG", (0.86, 0.14, 0.18), loc=(-2.65, -4.06, 4.14), bevel=0.01, mat=mat_brass),
+        make_box_at("GH_BanR", (0.74, 0.08, 2.38), loc=(2.65, -4.06, 2.95), bevel=0.02, mat=mat_canvas_blue),
+        make_box_at("GH_BanRTrim", (0.78, 0.09, 0.18), loc=(2.65, -4.07, 1.84), bevel=0.01, mat=mat_canvas_gold),
+        make_box_at("GH_BanRCrst", (0.22, 0.10, 0.72), loc=(2.65, -4.08, 3.05), bevel=0.02, mat=mat_canvas_gold),
+        make_box_at("GH_BanRG", (0.86, 0.14, 0.18), loc=(2.65, -4.06, 4.14), bevel=0.01, mat=mat_brass),
         # Corner pilasters
         make_box_at("GH_Pil1", (0.55, 0.55, 5.2), loc=(-4.85, -2.90, 2.95), bevel=0.04, mat=mat_limestone),
         make_box_at("GH_Pil2", (0.55, 0.55, 5.2), loc=(4.85, -2.90, 2.95), bevel=0.04, mat=mat_limestone),
     ]
+    # Tall warm mullioned library windows with carved sills & cross-muntins (2 tiers front + sides!)
+    for wname, wx, wy, wz, wh, wface in [
+        ("GH_WFL1", -3.75, -2.96, 1.75, 1.65, "-y"),
+        ("GH_WFR1", 3.75, -2.96, 1.75, 1.65, "-y"),
+        ("GH_WFL2", -3.75, -2.96, 4.08, 1.55, "-y"),
+        ("GH_WFR2", 3.75, -2.96, 4.08, 1.55, "-y"),
+        ("GH_WSL1", -4.92, -0.8, 3.95, 1.65, "-x"),
+        ("GH_WSL2", -4.92, 1.2, 3.95, 1.65, "-x"),
+        ("GH_WSR1", 4.92, -0.8, 3.95, 1.65, "+x"),
+        ("GH_WSR2", 4.92, 1.2, 3.95, 1.65, "+x"),
+    ]:
+        parts += make_mullioned_window(wname, 1.12, wh, (wx, wy, wz), face=wface, mat_glass=mat_warm, mat_frame=mat_wood, mat_sill=mat_limestone)
+    parts += make_eave_brackets("GH", 9.8, 6.2, 5.55, mat_limestone, count=7, loc=(0, 0.15))
     parts += make_pitched_roof("GH", 9.8, 6.2, eave_z=5.55, ridge_h=1.95, overhang=0.55, roof_mat=mat_slate, gable_mat=mat_stone, ridge_mat=mat_brass, axis="x", loc=(0, 0.15, 0))
     o = join_objects("ArchivistGuildHall", parts)
     o.location = Vector((0.0, 0.0, 0.0))
@@ -349,12 +532,7 @@ def build_town_buildings():
         make_box_at("BS_Chim1", (1.80, 1.70, 2.8), loc=(-2.05, 1.35, 4.75), bevel=0.06, mat=mat_soot_stone),
         make_box_at("BS_Chim2", (1.35, 1.35, 2.3), loc=(-2.05, 1.35, 6.95), bevel=0.05, mat=mat_brick),
         make_box_at("BS_ChimCap", (1.68, 1.68, 0.28), loc=(-2.05, 1.35, 8.15), bevel=0.03, mat=mat_soot_stone),
-        # PROMINENT Open-Patio Blacksmith Anvil on stout oak stump + glowing red-hot iron bar!
-        make_rod("BS_Stump", (-0.95, -2.35, 0.2), (-0.95, -2.35, 0.92), 0.48, 0.44, 10, mat_wood),
-        make_box_at("BS_AnvilBase", (0.82, 0.48, 0.24), loc=(-0.95, -2.35, 1.00), bevel=0.03, mat=mat_iron),
-        make_box_at("BS_AnvilTop", (1.32, 0.52, 0.30), loc=(-0.82, -2.35, 1.26), bevel=0.04, mat=mat_steel),
-        make_rod("BS_AnvilHorn", (-0.22, -2.35, 1.28), (0.38, -2.35, 1.30), 0.16, 0.04, 8, mat_steel),
-        make_box_at("BS_HotBar", (0.62, 0.16, 0.10), loc=(-0.92, -2.35, 1.44), bevel=0.02, mat=mat_ember),
+        # (Hero anvil is placed cleanly on the open front patio via SmithyAnvilStation in village_clutter.glb!)
         # Open-Patio Wooden Water-Quenching Trough (clearly visible turquoise water!)
         make_box_at("BS_Trough", (1.50, 0.85, 0.72), loc=(1.35, -2.45, 0.54), bevel=0.04, mat=mat_plank),
         make_box_at("BS_Water", (1.28, 0.65, 0.12), loc=(1.35, -2.45, 0.86), bevel=0.01, mat=mat_water),
@@ -399,13 +577,18 @@ def build_town_buildings():
         make_rod("MP_P4", (-3.8, 2.2, 0.6), (-3.8, 2.2, 3.55), 0.16, 0.15, 6, mat_wood),
         make_rod("MP_P5", (0.0, 2.2, 0.6), (0.0, 2.2, 3.55), 0.16, 0.15, 6, mat_wood),
         make_rod("MP_P6", (3.8, 2.2, 0.6), (3.8, 2.2, 3.55), 0.16, 0.15, 6, mat_wood),
-        # Perimeter eaves beams + striped market valance
+        # Perimeter eaves beams + sculpted scalloped striped market valance!
         make_box_at("MP_BeamF", (8.2, 0.26, 0.26), loc=(0, -2.2, 3.45), bevel=0.03, mat=mat_wood),
         make_box_at("MP_BeamB", (8.2, 0.26, 0.26), loc=(0, 2.2, 3.45), bevel=0.03, mat=mat_wood),
-        make_box_at("MP_Val1", (2.05, 0.12, 0.42), loc=(-2.8, -2.35, 3.12), bevel=0.02, mat=mat_canvas_red),
-        make_box_at("MP_Val2", (2.05, 0.12, 0.42), loc=(-0.9, -2.35, 3.12), bevel=0.02, mat=mat_canvas_cream),
-        make_box_at("MP_Val3", (2.05, 0.12, 0.42), loc=(0.9, -2.35, 3.12), bevel=0.02, mat=mat_canvas_red),
-        make_box_at("MP_Val4", (2.05, 0.12, 0.42), loc=(2.8, -2.35, 3.12), bevel=0.02, mat=mat_canvas_cream),
+        make_draped_canopy("MP_Val1", 1.98, 0.36, thickness=0.05, sag=0.03, valance_drop=0.42, loc=(-2.85, -2.20, 3.36), mat=mat_canvas_red),
+        make_draped_canopy("MP_Val2", 1.98, 0.36, thickness=0.05, sag=0.03, valance_drop=0.42, loc=(-0.95, -2.20, 3.36), mat=mat_canvas_cream),
+        make_draped_canopy("MP_Val3", 1.98, 0.36, thickness=0.05, sag=0.03, valance_drop=0.42, loc=(0.95, -2.20, 3.36), mat=mat_canvas_red),
+        make_draped_canopy("MP_Val4", 1.98, 0.36, thickness=0.05, sag=0.03, valance_drop=0.42, loc=(2.85, -2.20, 3.36), mat=mat_canvas_cream),
+        # Diagonal knee braces under the timber pavilion eaves
+        make_rod("MP_Br1", (-3.8, -2.2, 2.85), (-3.1, -2.2, 3.45), 0.08, 0.08, 6, mat_wood),
+        make_rod("MP_Br2", (3.8, -2.2, 2.85), (3.1, -2.2, 3.45), 0.08, 0.08, 6, mat_wood),
+        make_rod("MP_Br3", (0.0, -2.2, 2.85), (-0.65, -2.2, 3.45), 0.08, 0.08, 6, mat_wood),
+        make_rod("MP_Br4", (0.0, -2.2, 2.85), (0.65, -2.2, 3.45), 0.08, 0.08, 6, mat_wood),
         # Long merchant trestle tables packed with wares!
         make_box_at("MP_TblL", (3.1, 1.15, 0.96), loc=(-1.95, -0.35, 0.68), bevel=0.03, mat=mat_plank),
         make_box_at("MP_TblR", (3.1, 1.15, 0.96), loc=(1.95, -0.35, 0.68), bevel=0.03, mat=mat_plank),
@@ -432,14 +615,18 @@ def build_town_buildings():
     def _build_stall(name, loc, c1, c2, kind):
         st = [
             make_box_at(f"{name}_Cnt", (3.6, 1.15, 0.96), loc=(0, 0, 0.48), bevel=0.03, mat=mat_plank),
+            make_box_at(f"{name}_CntTop", (3.78, 1.28, 0.10), loc=(0, 0, 0.96), bevel=0.02, mat=mat_wood),
             make_rod(f"{name}_P1", (-1.75, -0.52, 0), (-1.75, -0.52, 2.68), 0.085, 0.085, 6, mat_wood),
             make_rod(f"{name}_P2", (1.75, -0.52, 0), (1.75, -0.52, 2.68), 0.085, 0.085, 6, mat_wood),
             make_rod(f"{name}_P3", (-1.75, 0.92, 0), (-1.75, 0.92, 2.26), 0.085, 0.085, 6, mat_wood),
             make_rod(f"{name}_P4", (1.75, 0.92, 0), (1.75, 0.92, 2.26), 0.085, 0.085, 6, mat_wood),
-            make_box_at(f"{name}_C1", (0.95, 2.15, 0.09), loc=(-1.35, 0.20, 2.48), rot_deg=(-14.0, 0, 0), bevel=0.02, mat=c1),
-            make_box_at(f"{name}_C2", (0.95, 2.15, 0.09), loc=(-0.45, 0.20, 2.48), rot_deg=(-14.0, 0, 0), bevel=0.02, mat=c2),
-            make_box_at(f"{name}_C3", (0.95, 2.15, 0.09), loc=(0.45, 0.20, 2.48), rot_deg=(-14.0, 0, 0), bevel=0.02, mat=c1),
-            make_box_at(f"{name}_C4", (0.95, 2.15, 0.09), loc=(1.35, 0.20, 2.48), rot_deg=(-14.0, 0, 0), bevel=0.02, mat=c2),
+            # Front & back canopy rails + sculpted draped striped cloth awnings w/ scalloped valances!
+            make_box_at(f"{name}_RailF", (3.68, 0.10, 0.10), loc=(0, -0.52, 2.62), bevel=0.015, mat=mat_wood),
+            make_box_at(f"{name}_RailB", (3.68, 0.10, 0.10), loc=(0, 0.92, 2.22), bevel=0.015, mat=mat_wood),
+            make_draped_canopy(f"{name}_C1", 0.96, 2.15, thickness=0.055, sag=0.09, valance_drop=0.34, loc=(-1.35, 0.20, 2.48), rot_deg=(-14.0, 0, 0), mat=c1),
+            make_draped_canopy(f"{name}_C2", 0.96, 2.15, thickness=0.055, sag=0.09, valance_drop=0.34, loc=(-0.45, 0.20, 2.48), rot_deg=(-14.0, 0, 0), mat=c2),
+            make_draped_canopy(f"{name}_C3", 0.96, 2.15, thickness=0.055, sag=0.09, valance_drop=0.34, loc=(0.45, 0.20, 2.48), rot_deg=(-14.0, 0, 0), mat=c1),
+            make_draped_canopy(f"{name}_C4", 0.96, 2.15, thickness=0.055, sag=0.09, valance_drop=0.34, loc=(1.35, 0.20, 2.48), rot_deg=(-14.0, 0, 0), mat=c2),
         ]
         if kind == "produce":
             st += [
@@ -501,16 +688,18 @@ def build_town_buildings():
         make_box_at("TH_V3", (0.20, 5.24, 2.25), loc=(3.10, 0, 3.60), bevel=0.02, mat=mat_wood),
         make_box_at("TH_Chim", (0.95, 0.95, 7.1), loc=(2.2, 1.35, 3.55), bevel=0.04, mat=mat_brick),
         make_box_at("TH_ChimCap", (1.16, 1.16, 0.22), loc=(2.2, 1.35, 7.12), bevel=0.02, mat=mat_soot_stone),
-        make_box_at("TH_Stoop", (1.8, 1.0, 0.26), loc=(-1.0, -2.75, 0.13), bevel=0.03, mat=mat_limestone),
-        make_box_at("TH_Door", (1.15, 0.18, 2.05), loc=(-1.0, -2.32, 1.15), bevel=0.03, mat=mat_door),
-        make_box_at("TH_Win1", (1.25, 0.14, 1.00), loc=(1.3, -2.32, 1.45), bevel=0.02, mat=mat_warm),
-        make_box_at("TH_Win2L", (1.10, 0.14, 1.05), loc=(-1.45, -2.57, 3.65), bevel=0.02, mat=mat_warm),
-        make_box_at("TH_Win2R", (1.10, 0.14, 1.05), loc=(1.45, -2.57, 3.65), bevel=0.02, mat=mat_warm),
-        make_box_at("TH_ShutL", (0.34, 0.16, 1.08), loc=(-2.18, -2.58, 3.65), bevel=0.02, mat=mat_canvas_blue),
-        make_box_at("TH_ShutR", (0.34, 0.16, 1.08), loc=(2.18, -2.58, 3.65), bevel=0.02, mat=mat_canvas_blue),
-        make_box_at("TH_FlBox", (1.35, 0.32, 0.26), loc=(1.3, -2.48, 0.85), bevel=0.02, mat=mat_wood),
-        make_box_at("TH_Flw", (1.22, 0.24, 0.20), loc=(1.3, -2.48, 1.04), bevel=0.04, mat=mat_flower),
+        make_box_at("TH_FlBox", (1.42, 0.34, 0.26), loc=(1.3, -2.52, 0.80), bevel=0.02, mat=mat_wood),
+        make_box_at("TH_Flw", (1.28, 0.26, 0.22), loc=(1.3, -2.52, 1.00), bevel=0.04, mat=mat_flower),
+        # Half-timber diagonal braces under upper overhang
+        make_rod("TH_Diag1", (-3.05, -2.58, 2.55), (-2.25, -2.58, 3.35), 0.07, 0.07, 6, mat_wood),
+        make_rod("TH_Diag2", (3.05, -2.58, 2.55), (2.25, -2.58, 3.35), 0.07, 0.07, 6, mat_wood),
     ]
+    parts += make_framed_door("TH_Door", 1.15, 2.05, (-1.0, -2.30, 1.05), mat_door, mat_wood, mat_iron, mat_limestone, mat_brass)
+    parts += make_mullioned_window("TH_W1", 1.25, 1.02, (1.3, -2.30, 1.48), "-y", mat_warm, mat_wood, mat_limestone)
+    parts += make_mullioned_window("TH_W2L", 1.10, 1.05, (-1.45, -2.55, 3.65), "-y", mat_warm, mat_wood, mat_limestone, mat_canvas_blue)
+    parts += make_mullioned_window("TH_W2R", 1.10, 1.05, (1.45, -2.55, 3.65), "-y", mat_warm, mat_wood, mat_limestone, mat_canvas_blue)
+    parts += make_corner_quoins("TH", 2.90, 2.30, 0.05, 2.40, mat_limestone)
+    parts += make_eave_brackets("TH", 6.3, 5.1, 4.78, mat_wood, count=5)
     parts += make_pitched_roof("TH", 6.3, 5.1, eave_z=4.78, ridge_h=1.75, overhang=0.45, roof_mat=mat_slate, gable_mat=mat_plaster, ridge_mat=mat_wood, axis="x")
     o = join_objects("TownHouseTwoStory", parts)
     o.location = Vector((0.0, 26.0, 0.0))
@@ -520,9 +709,6 @@ def build_town_buildings():
         make_box_at("LC_Body", (5.6, 4.4, 2.75), loc=(0, 0, 1.38), bevel=0.07, mat=mat_limestone),
         make_box_at("LC_Chim", (0.88, 0.88, 5.0), loc=(-2.0, 1.3, 2.50), bevel=0.05, mat=mat_stone),
         make_box_at("LC_ChimCap", (1.08, 1.08, 0.20), loc=(-2.0, 1.3, 5.02), bevel=0.02, mat=mat_soot_stone),
-        make_box_at("LC_Door", (1.15, 0.18, 2.05), loc=(0.0, -2.22, 1.02), bevel=0.03, mat=mat_door),
-        make_box_at("LC_WinL", (1.05, 0.14, 0.95), loc=(-1.7, -2.22, 1.48), bevel=0.02, mat=mat_warm),
-        make_box_at("LC_WinR", (1.05, 0.14, 0.95), loc=(1.7, -2.22, 1.48), bevel=0.02, mat=mat_warm),
         make_box_at("LC_Porch", (3.6, 1.45, 0.16), loc=(0, -2.92, 2.30), rot_deg=(12.0, 0, 0), bevel=0.02, mat=mat_plank),
         make_rod("LC_P1", (-1.65, -3.55, 0), (-1.65, -3.55, 2.18), 0.09, 0.09, 6, mat_wood),
         make_rod("LC_P2", (1.65, -3.55, 0), (1.65, -3.55, 2.18), 0.09, 0.09, 6, mat_wood),
@@ -531,6 +717,11 @@ def build_town_buildings():
         make_rod("LC_Pot", (0.92, -2.55, 0), (0.92, -2.55, 0.48), 0.22, 0.26, 8, mat_terracotta),
         make_rod("LC_Shrub", (0.92, -2.55, 0.44), (0.92, -2.55, 0.88), 0.30, 0.18, 8, mat_herb),
     ]
+    parts += make_framed_door("LC_Door", 1.15, 2.02, (0.0, -2.20, 1.04), mat_door, mat_wood, mat_iron, mat_stone, mat_brass)
+    parts += make_mullioned_window("LC_WL", 1.05, 0.96, (-1.7, -2.20, 1.48), "-y", mat_warm, mat_wood, mat_stone, mat_canvas_green)
+    parts += make_mullioned_window("LC_WR", 1.05, 0.96, (1.7, -2.20, 1.48), "-y", mat_warm, mat_wood, mat_stone, mat_canvas_green)
+    parts += make_corner_quoins("LC", 2.80, 2.20, 0.05, 2.68, mat_stone)
+    parts += make_eave_brackets("LC", 5.6, 4.4, 2.75, mat_wood, count=5)
     parts += make_pitched_roof("LC", 5.6, 4.4, eave_z=2.75, ridge_h=1.45, overhang=0.45, roof_mat=mat_terracotta, gable_mat=mat_limestone, ridge_mat=mat_terracotta, axis="x")
     o = join_objects("LimestoneCottage", parts)
     o.location = Vector((12.0, 26.0, 0.0))
@@ -542,15 +733,14 @@ def build_town_buildings():
         make_box_at("CH_WRoof", (3.0, 4.0, 0.24), loc=(2.65, 0.5, 2.52), rot_deg=(0, 14.0, 0), bevel=0.03, mat=mat_slate),
         make_box_at("CH_Chim", (0.90, 0.90, 5.4), loc=(-2.4, 1.5, 2.70), bevel=0.04, mat=mat_stone),
         make_box_at("CH_ChimCap", (1.10, 1.10, 0.20), loc=(-2.4, 1.5, 5.42), bevel=0.02, mat=mat_soot_stone),
-        make_box_at("CH_Door", (1.10, 0.16, 2.05), loc=(-0.8, -2.42, 1.02), bevel=0.03, mat=mat_door),
-        make_box_at("CH_WinL", (1.10, 0.14, 1.00), loc=(-2.3, -2.42, 1.55), bevel=0.02, mat=mat_warm),
-        make_box_at("CH_WinR", (1.10, 0.14, 1.00), loc=(0.75, -2.42, 1.55), bevel=0.02, mat=mat_warm),
-        make_box_at("CH_Shut1", (0.30, 0.16, 1.04), loc=(-2.95, -2.43, 1.55), bevel=0.02, mat=mat_canvas_green),
-        make_box_at("CH_Shut2", (0.30, 0.16, 1.04), loc=(1.40, -2.43, 1.55), bevel=0.02, mat=mat_canvas_green),
-        make_box_at("CH_Awning", (2.4, 1.25, 0.14), loc=(2.5, -1.65, 2.05), rot_deg=(12.0, 0, 0), bevel=0.02, mat=mat_canvas_ochre),
+        make_draped_canopy("CH_Awning", 2.45, 1.32, thickness=0.05, sag=0.08, valance_drop=0.28, loc=(2.5, -1.65, 2.08), rot_deg=(12.0, 0, 0), mat=mat_canvas_ochre),
         make_rod("CH_Bar1", (2.2, -1.6, 0), (2.2, -1.6, 0.88), 0.32, 0.32, 10, mat_plank),
         make_box_at("CH_Crate", (0.82, 0.65, 0.62), loc=(3.1, -1.55, 0.31), bevel=0.03, mat=mat_wood),
     ]
+    parts += make_framed_door("CH_Door", 1.12, 2.04, (-0.8, -2.40, 1.04), mat_door, mat_wood, mat_iron, mat_limestone, mat_brass)
+    parts += make_mullioned_window("CH_WL", 1.08, 1.00, (-2.3, -2.40, 1.56), "-y", mat_warm, mat_wood, mat_limestone, mat_canvas_green)
+    parts += make_mullioned_window("CH_WR", 1.08, 1.00, (0.75, -2.40, 1.56), "-y", mat_warm, mat_wood, mat_limestone, mat_canvas_green)
+    parts += make_eave_brackets("CH", 5.4, 4.8, 3.05, mat_wood, count=5, loc=(-0.8, 0))
     parts += make_pitched_roof("CH", 5.4, 4.8, eave_z=3.05, ridge_h=1.55, overhang=0.45, roof_mat=mat_terracotta, gable_mat=mat_plaster_warm, ridge_mat=mat_wood, axis="x", loc=(-0.8, 0, 0))
     o = join_objects("CraftsmanHome", parts)
     o.location = Vector((24.0, 26.0, 0.0))
@@ -567,14 +757,11 @@ def build_town_buildings():
         make_box_at("TI_BeamV2", (0.22, 5.94, 2.40), loc=(-1.30, 0, 3.85), bevel=0.02, mat=mat_wood),
         make_box_at("TI_BeamV3", (0.22, 5.94, 2.40), loc=(1.30, 0, 3.85), bevel=0.02, mat=mat_wood),
         make_box_at("TI_BeamV4", (0.22, 5.94, 2.40), loc=(3.92, 0, 3.85), bevel=0.02, mat=mat_wood),
+        # Half-timber diagonal bracing on Tavern facade
+        make_rod("TI_DiagL", (-3.85, -2.92, 2.80), (-3.15, -2.92, 3.55), 0.08, 0.08, 6, mat_wood),
+        make_rod("TI_DiagR", (3.85, -2.92, 2.80), (3.15, -2.92, 3.55), 0.08, 0.08, 6, mat_wood),
         make_box_at("TI_Chim", (1.15, 1.15, 7.8), loc=(3.1, 1.6, 3.90), bevel=0.05, mat=mat_stone),
         make_box_at("TI_ChimCap", (1.38, 1.38, 0.24), loc=(3.1, 1.6, 7.82), bevel=0.03, mat=mat_soot_stone),
-        make_box_at("TI_Door", (1.35, 0.18, 2.2), loc=(0.0, -2.62, 1.10), bevel=0.03, mat=mat_door),
-        make_box_at("TI_WinL1", (1.25, 0.14, 1.05), loc=(-2.2, -2.62, 1.45), bevel=0.02, mat=mat_warm),
-        make_box_at("TI_WinR1", (1.25, 0.14, 1.05), loc=(2.2, -2.62, 1.45), bevel=0.02, mat=mat_warm),
-        make_box_at("TI_WinL2", (1.15, 0.14, 1.05), loc=(-2.6, -2.92, 3.90), bevel=0.02, mat=mat_warm),
-        make_box_at("TI_WinC2", (1.15, 0.14, 1.05), loc=(0.0, -2.92, 3.90), bevel=0.02, mat=mat_warm),
-        make_box_at("TI_WinR2", (1.15, 0.14, 1.05), loc=(2.6, -2.92, 3.90), bevel=0.02, mat=mat_warm),
         make_box_at("TI_PorchRoof", (5.4, 1.80, 0.20), loc=(0, -3.45, 2.42), rot_deg=(10.0, 0, 0), bevel=0.03, mat=mat_plank),
         make_rod("TI_PostL", (-2.4, -4.18, 0), (-2.4, -4.18, 2.30), 0.11, 0.11, 6, mat_wood),
         make_rod("TI_PostR", (2.4, -4.18, 0), (2.4, -4.18, 2.30), 0.11, 0.11, 6, mat_wood),
@@ -584,6 +771,14 @@ def build_town_buildings():
         make_box_at("TI_Sign", (0.92, 0.08, 0.68), loc=(3.1, -4.18, 1.70), bevel=0.02, mat=mat_brass),
         make_box_at("TI_Bench", (1.65, 0.48, 0.46), loc=(1.65, -3.55, 0.23), bevel=0.03, mat=mat_plank),
     ]
+    parts += make_framed_door("TI_Door", 1.35, 2.18, (0.0, -2.60, 1.12), mat_door, mat_wood, mat_iron, mat_limestone, mat_brass)
+    parts += make_mullioned_window("TI_WL1", 1.25, 1.05, (-2.2, -2.60, 1.48), "-y", mat_warm, mat_wood, mat_limestone)
+    parts += make_mullioned_window("TI_WR1", 1.25, 1.05, (2.2, -2.60, 1.48), "-y", mat_warm, mat_wood, mat_limestone)
+    parts += make_mullioned_window("TI_WL2", 1.15, 1.05, (-2.6, -2.90, 3.90), "-y", mat_warm, mat_wood, mat_limestone, mat_canvas_red)
+    parts += make_mullioned_window("TI_WC2", 1.15, 1.05, (0.0, -2.90, 3.90), "-y", mat_warm, mat_wood, mat_limestone, mat_canvas_red)
+    parts += make_mullioned_window("TI_WR2", 1.15, 1.05, (2.6, -2.90, 3.90), "-y", mat_warm, mat_wood, mat_limestone, mat_canvas_red)
+    parts += make_corner_quoins("TI", 3.70, 2.60, 0.05, 2.65, mat_limestone)
+    parts += make_eave_brackets("TI", 8.0, 5.8, 5.08, mat_wood, count=6)
     parts += make_pitched_roof("TI", 8.0, 5.8, eave_z=5.08, ridge_h=1.95, overhang=0.50, roof_mat=mat_slate, gable_mat=mat_plaster, ridge_mat=mat_wood, axis="x")
     o = join_objects("TavernInn", parts)
     o.location = Vector((0.0, 40.0, 0.0))
@@ -593,15 +788,17 @@ def build_town_buildings():
     # =========================================================================
     parts = [
         make_box_at("AP_Base", (5.2, 4.4, 2.9), loc=(0, 0, 1.45), bevel=0.06, mat=mat_stone),
-        make_box_at("AP_Door", (1.1, 0.16, 2.05), loc=(-1.1, -2.22, 1.02), bevel=0.03, mat=mat_door),
-        make_box_at("AP_Win", (1.6, 0.14, 1.05), loc=(1.1, -2.22, 1.55), bevel=0.02, mat=mat_cyan),
         make_box_at("AP_Counter", (2.4, 0.85, 0.95), loc=(1.1, -2.75, 0.48), bevel=0.03, mat=mat_plank),
         make_rod("AP_Flask1", (0.5, -2.75, 0.96), (0.5, -2.75, 1.38), 0.12, 0.05, 8, mat_cyan),
         make_rod("AP_Flask2", (1.0, -2.75, 0.96), (1.0, -2.75, 1.32), 0.11, 0.05, 8, mat_warm),
         make_rod("AP_Flask3", (1.5, -2.75, 0.96), (1.5, -2.75, 1.42), 0.12, 0.05, 8, mat_herb),
-        make_box_at("AP_Awning", (2.8, 1.35, 0.14), loc=(1.1, -2.85, 2.38), rot_deg=(12.0, 0, 0), bevel=0.02, mat=mat_herb),
+        make_draped_canopy("AP_Awning", 2.85, 1.38, thickness=0.05, sag=0.09, valance_drop=0.30, loc=(1.1, -2.85, 2.40), rot_deg=(12.0, 0, 0), mat=mat_herb),
         make_box_at("AP_Chim", (0.88, 0.88, 5.1), loc=(-1.9, 1.4, 2.55), bevel=0.04, mat=mat_stone),
     ]
+    parts += make_framed_door("AP_Door", 1.10, 2.04, (-1.1, -2.20, 1.04), mat_door, mat_wood, mat_iron, mat_limestone, mat_brass)
+    parts += make_mullioned_window("AP_Win", 1.56, 1.05, (1.1, -2.20, 1.56), "-y", mat_cyan, mat_wood, mat_limestone)
+    parts += make_corner_quoins("AP", 2.60, 2.20, 0.05, 2.82, mat_limestone)
+    parts += make_eave_brackets("AP", 5.2, 4.4, 2.90, mat_wood, count=5)
     parts += make_pitched_roof("AP", 5.2, 4.4, eave_z=2.90, ridge_h=1.45, overhang=0.45, roof_mat=mat_terracotta, gable_mat=mat_stone, ridge_mat=mat_wood, axis="x")
     o = join_objects("ApothecaryHouse", parts)
     o.location = Vector((12.0, 40.0, 0.0))
@@ -613,15 +810,16 @@ def build_town_buildings():
         make_box_at("AC_Nave", (5.8, 7.6, 4.2), loc=(0, 0, 2.10), bevel=0.07, mat=mat_stone),
         make_box_at("AC_GableTower", (2.2, 0.65, 2.4), loc=(0, -3.55, 6.70), bevel=0.05, mat=mat_limestone),
         make_rod("AC_Bell", (0, -3.55, 6.15), (0, -3.55, 6.85), 0.36, 0.14, 10, mat_brass),
-        make_box_at("AC_Portal", (1.8, 0.25, 2.75), loc=(0, -3.82, 1.38), bevel=0.04, mat=mat_door),
-        make_box_at("AC_LancetC", (0.75, 0.16, 1.55), loc=(0, -3.82, 3.95), bevel=0.02, mat=mat_cyan),
-        make_box_at("AC_SideW1", (0.16, 0.85, 1.85), loc=(-2.92, -1.6, 2.35), bevel=0.02, mat=mat_warm),
-        make_box_at("AC_SideW2", (0.16, 0.85, 1.85), loc=(-2.92, 1.6, 2.35), bevel=0.02, mat=mat_warm),
-        make_box_at("AC_SideW3", (0.16, 0.85, 1.85), loc=(2.92, -1.6, 2.35), bevel=0.02, mat=mat_warm),
-        make_box_at("AC_SideW4", (0.16, 0.85, 1.85), loc=(2.92, 1.6, 2.35), bevel=0.02, mat=mat_warm),
         make_box_at("AC_But1", (0.55, 0.65, 3.6), loc=(-3.1, 0.0, 1.80), bevel=0.04, mat=mat_limestone),
         make_box_at("AC_But2", (0.55, 0.65, 3.6), loc=(3.1, 0.0, 1.80), bevel=0.04, mat=mat_limestone),
     ]
+    parts += make_framed_door("AC_Door", 1.75, 2.70, (0, -3.80, 1.38), mat_door, mat_limestone, mat_iron, mat_limestone, mat_brass)
+    parts += make_mullioned_window("AC_LanC", 0.85, 1.55, (0, -3.80, 3.95), "-y", mat_cyan, mat_wood, mat_limestone)
+    parts += make_mullioned_window("AC_SW1", 0.90, 1.85, (-2.90, -1.6, 2.35), "-x", mat_warm, mat_wood, mat_limestone)
+    parts += make_mullioned_window("AC_SW2", 0.90, 1.85, (-2.90, 1.6, 2.35), "-x", mat_warm, mat_wood, mat_limestone)
+    parts += make_mullioned_window("AC_SW3", 0.90, 1.85, (2.90, -1.6, 2.35), "+x", mat_warm, mat_wood, mat_limestone)
+    parts += make_mullioned_window("AC_SW4", 0.90, 1.85, (2.90, 1.6, 2.35), "+x", mat_warm, mat_wood, mat_limestone)
+    parts += make_corner_quoins("AC", 2.90, 3.80, 0.05, 4.10, mat_limestone)
     parts += make_pitched_roof("AC", 5.8, 7.6, eave_z=4.20, ridge_h=2.05, overhang=0.45, roof_mat=mat_slate, gable_mat=mat_stone, ridge_mat=mat_brass, axis="y")
     o = join_objects("ArchivistChapel", parts)
     o.location = Vector((24.0, 40.0, 0.0))

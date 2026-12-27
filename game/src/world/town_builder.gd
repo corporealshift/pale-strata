@@ -13,6 +13,7 @@ const OW_KIT := "res://assets/models/overworld_kit.glb"
 const S1_KIT := "res://assets/models/stratum1_kit.glb"
 const NPC_KIT := "res://assets/models/npc_kit.glb"
 const TOWN_KIT := "res://assets/models/town_buildings.glb"
+const CLUTTER_KIT := "res://assets/models/village_clutter.glb"
 
 
 static func build() -> StratumFloor:
@@ -120,6 +121,7 @@ static func build() -> StratumFloor:
 	var s1_kit := (load(S1_KIT) as PackedScene).instantiate()
 	var npc_kit := (load(NPC_KIT) as PackedScene).instantiate()
 	var town_kit := (load(TOWN_KIT) as PackedScene).instantiate() if ResourceLoader.exists(TOWN_KIT) else null
+	var clutter_kit := (load(CLUTTER_KIT) as PackedScene).instantiate() if ResourceLoader.exists(CLUTTER_KIT) else null
 
 	# Weathered stone frontier boundary walls along North & West (leaving North Road open)
 	for nx in [-29.0, -25.0, -21.0, -17.0, -13.0, -9.2, 9.2, 13.0, 17.0, 21.0, 25.0, 29.0]:
@@ -147,11 +149,14 @@ static func build() -> StratumFloor:
 		floor_map.add_child(curb)
 
 	# =========================================================================
-	# 1. CENTRAL WELL PLAZA — Calcified Dry Well (Act I Story Hook)
+	# 1. CENTRAL WELL PLAZA — Coursed Limestone Town Well & Wrought-Iron Lamps
 	# =========================================================================
 	var well_pos := Vector3(0.0, 0.0, 1.0)
-	_place_kit(floor_map, ow_kit, "CalcifiedWell", well_pos, 18.0)
-	_add_post(floor_map, well_pos, 1.60)
+	if clutter_kit != null:
+		_place_kit(floor_map, clutter_kit, "TownWellHero", well_pos, 18.0)
+	else:
+		_place_kit(floor_map, ow_kit, "CalcifiedWell", well_pos, 18.0)
+	_add_post(floor_map, well_pos, 1.65)
 	_add_light(floor_map, well_pos + Vector3(0.0, 1.85, 0.0), Color(0.28, 0.88, 1.0), 3.0, 10.5)
 	var well_st := CampStation3D.new()
 	well_st.position = well_pos + Vector3(0.0, 0.0, 1.8)
@@ -159,10 +164,42 @@ static func build() -> StratumFloor:
 	floor_map.add_child(well_st)
 	floor_map.extra_interactables.append(well_st)
 
-	for lpos in [Vector3(-6.4, 0.0, -4.6), Vector3(6.4, 0.0, -4.6), Vector3(-6.4, 0.0, 6.6), Vector3(6.4, 0.0, 6.6)]:
-		_place_kit(floor_map, s1_kit, "AncientBrazier", lpos, 0.0)
-		_add_post(floor_map, lpos, 0.55)
-		_add_light(floor_map, lpos + Vector3(0.0, 1.7, 0.0), Color(1.0, 0.68, 0.28), 2.2, 9.0)
+	# Ornate wrought-iron village streetlamps framing the Central Well Square!
+	for lamp_spec in [
+		[Vector3(-6.4, 0.0, -4.6), 45.0],
+		[Vector3(6.4, 0.0, -4.6), -45.0],
+		[Vector3(-6.4, 0.0, 6.6), 135.0],
+		[Vector3(6.4, 0.0, 6.6), -135.0],
+	]:
+		var lpos: Vector3 = lamp_spec[0]
+		var lyaw: float = float(lamp_spec[1])
+		if clutter_kit != null:
+			_place_kit(floor_map, clutter_kit, "VillageStreetLamp", lpos, lyaw)
+		else:
+			_place_kit(floor_map, s1_kit, "AncientBrazier", lpos, 0.0)
+		_add_post(floor_map, lpos, 0.45)
+		_add_light(floor_map, lpos + Vector3(0.0, 2.95, 0.0), Color(1.0, 0.72, 0.32), 2.3, 9.5)
+
+	if clutter_kit != null:
+		# Avenue streetlamps & carved stone flower planters framing the plaza approaches
+		for ave_lamp in [
+			[Vector3(-3.8, 0.0, -14.0), 90.0],
+			[Vector3(3.8, 0.0, -14.0), -90.0],
+			[Vector3(-3.8, 0.0, 13.8), 90.0],
+			[Vector3(3.8, 0.0, 13.8), -90.0],
+		]:
+			var ap: Vector3 = ave_lamp[0]
+			_place_kit(floor_map, clutter_kit, "VillageStreetLamp", ap, float(ave_lamp[1]))
+			_add_post(floor_map, ap, 0.40)
+			_add_light(floor_map, ap + Vector3(0.0, 2.95, 0.0), Color(1.0, 0.74, 0.34), 1.9, 8.5)
+		for pl_spec in [
+			[Vector3(-7.6, 0.0, -6.2), 0.0],
+			[Vector3(7.6, 0.0, -6.2), 0.0],
+			[Vector3(-7.6, 0.0, 7.6), 0.0],
+			[Vector3(7.6, 0.0, 7.6), 0.0],
+		]:
+			_place_kit(floor_map, clutter_kit, "StoneFlowerPlanter", pl_spec[0] as Vector3, float(pl_spec[1]))
+			_add_post(floor_map, pl_spec[0] as Vector3, 0.65)
 
 	_place_kit(floor_map, npc_kit, "VillageSignpost", Vector3(-4.5, 0.0, 7.6), 28.0)
 	_add_post(floor_map, Vector3(-4.5, 0.0, 7.6), 0.45)
@@ -198,13 +235,19 @@ static func build() -> StratumFloor:
 	else:
 		_place_kit_scaled(floor_map, ow_kit, "GuildHallBuilding", hall_pos, 18.0, Vector3(1.15, 1.15, 1.15))
 	_add_box_blocker(floor_map, hall_pos, Vector3(10.2, 5.2, 7.2))
-	_add_light(floor_map, hall_pos + Vector3(1.2, 3.4, 5.2), Color(0.55, 0.88, 1.0), 3.2, 13.0)
-	_add_light(floor_map, hall_pos + Vector3(0.0, 9.6, 0.0), Color(0.36, 0.90, 1.0), 2.4, 10.0)
+	_add_light(floor_map, hall_pos + Vector3(0.4, 4.8, 4.2), Color(0.76, 0.88, 1.0), 1.8, 13.0)
+	_add_light(floor_map, hall_pos + Vector3(0.0, 9.6, 0.0), Color(0.36, 0.90, 1.0), 2.2, 10.0)
 	_place_kit(floor_map, npc_kit, "GuildBannerPost", Vector3(-9.4, 0.0, -13.2), 20.0)
 	_place_kit(floor_map, npc_kit, "GuildBannerPost", Vector3(-19.2, 0.0, -10.2), 18.0)
 
 	var board_pos := Vector3(-8.8, 0.0, -9.2)
-	_place_kit(floor_map, ow_kit, "SurveyBoard", board_pos, 26.0)
+	if clutter_kit != null:
+		_place_kit(floor_map, clutter_kit, "SurveyBoardHero", board_pos, 26.0)
+		_place_kit(floor_map, clutter_kit, "StoneFlowerPlanter", Vector3(-18.6, 0.0, -11.6), 18.0)
+		_place_kit(floor_map, clutter_kit, "VillageCrateCluster", Vector3(-8.0, 0.0, -15.2), -24.0)
+		_add_post(floor_map, Vector3(-8.0, 0.0, -15.2), 0.85)
+	else:
+		_place_kit(floor_map, ow_kit, "SurveyBoard", board_pos, 26.0)
 	_add_post(floor_map, board_pos, 0.95)
 	var board_st := CampStation3D.new()
 	board_st.position = board_pos + Vector3(0.6, 0.0, 1.1)
@@ -263,8 +306,20 @@ static func build() -> StratumFloor:
 	ench_st.setup("enchanter", "Sera's Smithy · Forge & Tonics", "ENCHANT / TONICS", Color(1.0, 0.68, 0.34), 2.6, 3.4)
 	floor_map.add_child(ench_st)
 	floor_map.extra_interactables.append(ench_st)
-	_place_npc(floor_map, npc_kit, "NPC_SeraSmith", smithy_pos + Vector3(3.6, 0.0, 1.2), 84.0, "smith", 0.7)
-	_place_npc(floor_map, npc_kit, "NPC_Miner", smithy_pos + Vector3(4.2, 0.0, -2.6), 115.0, "idle", 1.8)
+	_place_npc(floor_map, npc_kit, "NPC_SeraSmith", smithy_pos + Vector3(2.45, 0.0, 1.05), 88.0, "smith", 0.7)
+	_place_npc(floor_map, npc_kit, "NPC_Miner", smithy_pos + Vector3(4.5, 0.0, -2.7), 115.0, "idle", 1.8)
+	# Rich Smithy Courtyard clutter: hero anvil station right at Sera's forge bay, grindstone, bellows, weapon rack, woodshed & crates!
+	if clutter_kit != null:
+		for sclut in [
+			["SmithyAnvilStation", Vector3(-14.65, 0.0, 2.25), 14.0, 0.68],
+			["SmithyGrindstone", Vector3(-12.2, 0.0, -1.2), -34.0, 0.65],
+			["SmithyBellows", Vector3(-16.2, 0.0, 5.8), 78.0, 0.72],
+			["SmithyWeaponRack", Vector3(-12.0, 0.0, 4.6), 76.0, 0.78],
+			["FirewoodShelter", Vector3(-19.2, 0.0, 7.8), 10.0, 0.95],
+			["VillageCrateCluster", Vector3(-20.2, 0.0, -4.8), 42.0, 0.85],
+		]:
+			_place_kit(floor_map, clutter_kit, String(sclut[0]), sclut[1] as Vector3, float(sclut[2]))
+			_add_post(floor_map, sclut[1] as Vector3, float(sclut[3]))
 
 	# Glowing Lithic Crucible right in the Smithy workyard
 	var cruc_pos := Vector3(-13.0, 0.0, 6.8)
@@ -334,6 +389,20 @@ static func build() -> StratumFloor:
 		# Market shoppers browsing the stalls!
 		_place_npc(floor_map, npc_kit, "NPC_Townsman", Vector3(15.2, 0.0, -2.6), -165.0, "idle", 0.4)
 		_place_npc(floor_map, npc_kit, "NPC_Townswoman", Vector3(16.8, 0.0, 4.6), 12.0, "idle", 2.1)
+		# Bustling Market Quarter clutter: spoked handcarts, tiered produce, Greek pottery, draped cloth rack & planters!
+		if clutter_kit != null:
+			for mclut in [
+				["MarketHandcart", Vector3(11.4, 0.0, -1.8), 24.0, 0.95],
+				["MarketHandcart", Vector3(22.6, 0.0, -6.2), -122.0, 0.95],
+				["MarketProduceDisplay", Vector3(16.6, 0.0, -5.4), -10.0, 0.85],
+				["MarketPotteryStand", Vector3(16.8, 0.0, 7.8), 172.0, 0.85],
+				["MarketClothRack", Vector3(21.8, 0.0, 6.0), -68.0, 0.80],
+				["VillageCrateCluster", Vector3(19.4, 0.0, 3.2), -35.0, 0.80],
+				["StoneFlowerPlanter", Vector3(10.2, 0.0, 5.4), 90.0, 0.65],
+				["StoneFlowerPlanter", Vector3(10.2, 0.0, -3.2), 90.0, 0.65],
+			]:
+				_place_kit(floor_map, clutter_kit, String(mclut[0]), mclut[1] as Vector3, float(mclut[2]))
+				_add_post(floor_map, mclut[1] as Vector3, float(mclut[3]))
 
 	# Town Stash & Guild Gear Rack on the inner edge of the Market Square
 	var stash_pos := Vector3(12.2, 0.0, 3.4)
@@ -411,6 +480,24 @@ static func build() -> StratumFloor:
 			var res_npc: String = String(hspec[5])
 			if not res_npc.is_empty():
 				_place_npc(floor_map, npc_kit, res_npc, hpos + (hspec[6] as Vector3), hyaw, "idle", 0.7 * float(hi + 1))
+
+		# Lived-in Tavern Patio, Apothecary Herb Garden & Residential Lane Clutter!
+		if clutter_kit != null:
+			for hclut in [
+				["TavernTableSet", Vector3(-9.0, 0.0, 8.8), 168.0, 0.95],
+				["TavernTableSet", Vector3(-16.6, 0.0, 9.2), 182.0, 0.95],
+				["AleKegCradle", Vector3(-18.2, 0.0, 12.8), 85.0, 0.75],
+				["StoneFlowerPlanter", Vector3(8.6, 0.0, 12.4), 165.0, 0.65],
+				["StoneFlowerPlanter", Vector3(15.6, 0.0, 11.8), -155.0, 0.65],
+				["MarketPotteryStand", Vector3(15.2, 0.0, 14.0), -118.0, 0.80],
+				["FirewoodShelter", Vector3(-18.6, 0.0, 21.0), 168.0, 0.95],
+				["FirewoodShelter", Vector3(9.8, 0.0, 21.4), -172.0, 0.95],
+				["StoneFlowerPlanter", Vector3(-2.4, 0.0, 19.6), 180.0, 0.65],
+				["StoneFlowerPlanter", Vector3(2.4, 0.0, 19.6), 180.0, 0.65],
+				["VillageCrateCluster", Vector3(20.6, 0.0, 15.8), -108.0, 0.85],
+			]:
+				_place_kit(floor_map, clutter_kit, String(hclut[0]), hclut[1] as Vector3, float(hclut[2]))
+				_add_post(floor_map, hclut[1] as Vector3, float(hclut[3]))
 
 	# Warm community campfire in South Commons between Tavern and Main Road
 	var hearth_pos := Vector3(-6.2, 0.0, 12.8)
@@ -567,6 +654,8 @@ static func build() -> StratumFloor:
 	npc_kit.free()
 	if town_kit != null:
 		town_kit.free()
+	if clutter_kit != null:
+		clutter_kit.free()
 	return floor_map
 
 
