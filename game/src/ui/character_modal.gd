@@ -639,7 +639,7 @@ func _refresh_loadout() -> void:
 			nlbl.text = "%s  R%d" % [String(sdef.get("short_label", sid)), int(st["rank"])]
 			nlbl.add_theme_color_override("font_color", col)
 			mlbl.text = "[%s] · %d EN · %.1fs" % [
-				DamageAffinities.get_type_label(dtype), int(sdef.get("energy_cost", 0)), GameState.get_skill_cooldown(sid)
+				DamageAffinities.get_type_label(dtype), roundi(GameState.get_skill_energy_cost(sid)), GameState.get_skill_cooldown(sid)
 			]
 		var bg := Color(0.14, 0.16, 0.22) if is_sel else Color(0.09, 0.105, 0.14)
 		var border := UiKit.GOLD if is_sel else Color(0.25, 0.28, 0.35)
@@ -668,13 +668,14 @@ func _refresh_loadout() -> void:
 		card["name"].add_theme_color_override("font_color", col)
 		card["badge"].text = "[%s]" % DamageAffinities.get_type_label(dtype)
 		card["badge"].add_theme_color_override("font_color", DamageAffinities.get_type_color(dtype))
-		card["detail"].text = "%s  (%d dmg · %d EN · %.1fs CD · %d/%d XP)\n%s" % [
+		card["detail"].text = "%s  (%d dmg · %d EN · %.1fs CD · %d/%d XP)\n%s  ·  %s" % [
 			String(sdef.get("description", "")),
 			roundi(GameState.get_skill_damage(skill_id)),
-			int(sdef.get("energy_cost", 0)),
+			roundi(GameState.get_skill_energy_cost(skill_id)),
 			GameState.get_skill_cooldown(skill_id),
 			int(state["xp"]),
 			int(state["xp_needed"]),
+			GameState.get_skill_affinity_tag(skill_id),
 			DamageAffinities.get_hint(dtype),
 		]
 		var xpb: ProgressBar = card["xp_bar"]

@@ -358,6 +358,33 @@ func get_bonus_skill_ranks(skill_id: String) -> int:
 	return int(get_skill_modifier(skill_id, "skill_rank"))
 
 
+## Effective energy cost accounting for class affinity (-22% own / +40% cross-class) and stats.
+func get_skill_energy_cost(skill_id: String) -> float:
+	var sdef := DataLoader.get_skill_def(skill_id)
+	var base_cost := float(sdef.get("energy_cost", 0.0))
+	if base_cost <= 0.0:
+		return 0.0
+	var total_stats: Dictionary = {}
+	for stat in STAT_IDS:
+		total_stats[stat] = get_total_stat(stat)
+	return CombatMath.skill_energy_cost(
+		base_cost,
+		String(sdef.get("owner_class", "")),
+		active_class_id,
+		sdef.get("scaling", {}),
+		total_stats,
+	)
+
+
+func get_skill_affinity_tag(skill_id: String) -> String:
+	var owner := String(DataLoader.get_skill_def(skill_id).get("owner_class", ""))
+	if owner == active_class_id:
+		return "CLASS AFFINITY (-22% EN, +15% DMG)"
+	if owner == "strata" or owner.is_empty():
+		return "STRATA RELIC"
+	return "CROSS-CLASS (+40% EN)"
+
+
 ## Average non-critical damage at the current rank, stats and perks.
 func get_skill_damage(skill_id: String) -> float:
 	var sdef := DataLoader.get_skill_def(skill_id)
@@ -366,9 +393,11 @@ func get_skill_damage(skill_id: String) -> float:
 	for stat in STAT_IDS:
 		total_stats[stat] = get_total_stat(stat)
 	var w_mult := float(WeaponProfiles.get_active_profile().get("damage_mult", 1.0)) if skill_id == primary_skill_id else 1.0
+	var class_mult := CombatMath.class_skill_damage_mult(String(sdef.get("owner_class", "")), active_class_id)
 	return (
 		(float(sdef.get("base_damage", 20.0)) + get_modifier("damage_flat"))
 		* w_mult
+		* class_mult
 		* CombatMath.rank_damage_multiplier(int(get_skill_state(skill_id)["rank"]) + get_bonus_skill_ranks(skill_id))
 		* CombatMath.stat_damage_multiplier(sdef.get("scaling", {}), total_stats)
 		* (1.0 + bonus)

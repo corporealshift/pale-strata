@@ -4,7 +4,7 @@
     {
       "id": "load_bearing",
       "name": "Load-Bearing",
-      "owner_class": "any",
+      "owner_class": "delver",
       "min_level": 2,
       "max_rank": 3,
       "requires_perks": [],
@@ -19,7 +19,7 @@
     {
       "id": "deep_reservoir",
       "name": "Deep Reservoir",
-      "owner_class": "any",
+      "owner_class": "resonant",
       "min_level": 2,
       "max_rank": 3,
       "requires_perks": [],
@@ -38,7 +38,7 @@
     {
       "id": "fault_finder",
       "name": "Fault Finder",
-      "owner_class": "any",
+      "owner_class": "surveyor",
       "min_level": 2,
       "max_rank": 3,
       "requires_perks": [],
@@ -53,7 +53,7 @@
     {
       "id": "practiced_hand",
       "name": "Practiced Hand",
-      "owner_class": "any",
+      "owner_class": "resonant",
       "min_level": 2,
       "max_rank": 2,
       "requires_perks": [],
@@ -68,7 +68,7 @@
     {
       "id": "sure_footing",
       "name": "Sure Footing",
-      "owner_class": "any",
+      "owner_class": "surveyor",
       "min_level": 3,
       "max_rank": 2,
       "requires_perks": [],
@@ -83,7 +83,7 @@
     {
       "id": "cleavage_plane",
       "name": "Cleavage Plane",
-      "owner_class": "any",
+      "owner_class": "surveyor",
       "min_level": 4,
       "max_rank": 2,
       "requires_perks": [
@@ -266,7 +266,7 @@
     {
       "id": "relic_seeker",
       "name": "Relic Seeker",
-      "owner_class": "any",
+      "owner_class": "surveyor",
       "min_level": 3,
       "max_rank": 3,
       "requires_perks": [],
@@ -281,7 +281,7 @@
     {
       "id": "crucible_savant",
       "name": "Crucible Savant",
-      "owner_class": "any",
+      "owner_class": "surveyor",
       "min_level": 3,
       "max_rank": 2,
       "requires_perks": [],
@@ -296,7 +296,7 @@
     {
       "id": "slow_sip",
       "name": "Slow Sip",
-      "owner_class": "any",
+      "owner_class": "surveyor",
       "min_level": 3,
       "max_rank": 2,
       "requires_perks": [],
@@ -311,12 +311,12 @@
     {
       "id": "bedrock_vow",
       "name": "Bedrock Vow",
-      "owner_class": "any",
+      "owner_class": "delver",
       "min_level": 7,
       "max_rank": 1,
       "requires_perks": [
         "load_bearing",
-        "deep_reservoir"
+        "buttressed"
       ],
       "description": "Capstone. +15% maximum health, +15% maximum energy and 5% less damage taken.",
       "modifiers": [
@@ -520,6 +520,146 @@
         {
           "key": "crit_damage",
           "value": 0.35
+        }
+      ]
+    },
+    {
+      "id": "iron_lungs",
+      "name": "Iron Lungs",
+      "owner_class": "delver",
+      "min_level": 2,
+      "max_rank": 3,
+      "requires_perks": [],
+      "description": "+8% maximum energy and +10% energy regeneration per rank.",
+      "modifiers": [
+        {
+          "key": "max_energy_pct",
+          "value": 0.08
+        },
+        {
+          "key": "energy_regen_pct",
+          "value": 0.1
+        }
+      ]
+    },
+    {
+      "id": "shoring_stride",
+      "name": "Shoring Stride",
+      "owner_class": "delver",
+      "min_level": 3,
+      "max_rank": 2,
+      "requires_perks": [
+        "load_bearing"
+      ],
+      "description": "+4% movement speed and +12 maximum health per rank.",
+      "modifiers": [
+        {
+          "key": "move_speed_pct",
+          "value": 0.04
+        },
+        {
+          "key": "max_health",
+          "value": 12
+        }
+      ]
+    },
+    {
+      "id": "heavy_impact",
+      "name": "Heavy Impact",
+      "owner_class": "delver",
+      "min_level": 4,
+      "max_rank": 2,
+      "requires_perks": [
+        "weight_of_iron"
+      ],
+      "description": "+4 flat weapon damage and +2% critical chance per rank.",
+      "modifiers": [
+        {
+          "key": "damage_flat",
+          "value": 4
+        },
+        {
+          "key": "crit_chance",
+          "value": 0.02
+        }
+      ]
+    },
+    {
+      "id": "crystal_conduit",
+      "name": "Crystal Conduit",
+      "owner_class": "resonant",
+      "min_level": 2,
+      "max_rank": 3,
+      "requires_perks": [],
+      "description": "Recover 1.5 energy on every enemy hit per rank.",
+      "modifiers": [
+        {
+          "key": "energy_on_hit",
+          "value": 1.5
+        }
+      ]
+    },
+    {
+      "id": "quartz_attunement",
+      "name": "Quartz Attunement",
+      "owner_class": "resonant",
+      "min_level": 3,
+      "max_rank": 2,
+      "requires_perks": [
+        "deep_reservoir"
+      ],
+      "description": "+12% energy regeneration and +3% critical chance per rank.",
+      "modifiers": [
+        {
+          "key": "energy_regen_pct",
+          "value": 0.12
+        },
+        {
+          "key": "crit_chance",
+          "value": 0.03
+        }
+      ]
+    },
+    {
+      "id": "reverb_ward",
+      "name": "Reverb Ward",
+      "owner_class": "resonant",
+      "min_level": 4,
+      "max_rank": 2,
+      "requires_perks": [
+        "practiced_hand"
+      ],
+      "description": "+6% maximum health and 5% less damage taken per rank.",
+      "modifiers": [
+        {
+          "key": "max_health_pct",
+          "value": 0.06
+        },
+        {
+          "key": "damage_taken_pct",
+          "value": -0.05
+        }
+      ]
+    },
+    {
+      "id": "lithic_echo",
+      "name": "Lithic Echo",
+      "owner_class": "resonant",
+      "min_level": 6,
+      "max_rank": 2,
+      "requires_perks": [
+        "sympathetic_tone"
+      ],
+      "description": "+15% Quake damage and +8% maximum energy per rank.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.15,
+          "skill_tag": "quake"
+        },
+        {
+          "key": "max_energy_pct",
+          "value": 0.08
         }
       ]
     }

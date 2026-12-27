@@ -275,9 +275,9 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 	if sdef.is_empty():
 		return false
 
-	var energy_cost: float = float(sdef.get("energy_cost", 0.0))
+	var energy_cost: float = GameState.get_skill_energy_cost(skill_id)
 	if not GameState.spend_energy(energy_cost):
-		skill_cast_feedback.emit("Not enough Energy for %s" % String(sdef.get("name", skill_id)), Color(0.95, 0.45, 0.42))
+		skill_cast_feedback.emit("Need %d Energy for %s" % [roundi(energy_cost), String(sdef.get("name", skill_id))], Color(0.95, 0.45, 0.42))
 		return false
 
 	var is_primary := skill_id == GameState.primary_skill_id
@@ -308,14 +308,15 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 		_action_lock_timer = 0.22
 		AudioManager.play_sfx("skill_guard", 0.04, -2.5)
 	elif not dash.is_empty():
-		_play_anim("AttackCleave", true)
-		_action_lock_timer = 0.36
-		AudioManager.play_sfx("skill_dash", 0.07, -3.0)
+		var is_blink := skill_id == "phase_blink"
+		_play_anim("CastStaff" if is_blink else "AttackCleave", true)
+		_action_lock_timer = 0.34
+		AudioManager.play_sfx("skill_cast_crystal" if is_blink else "skill_dash", 0.07, -3.0)
 	elif w_mode == "harpoon_bolt" or skill_id == "barbed_bolt" or String(sdef.get("aim_mode", "")) == "harpoon_bolt":
 		_play_anim("ShootCrossbow", true)
 		_action_lock_timer = 0.40
 		AudioManager.play_sfx("arbalest_snap", 0.10, -2.5)
-	elif w_mode == "harmonic_wave" or skill_id == "quartz_lance" or String(sdef.get("aim_mode", "cone")) == "line":
+	elif w_mode == "harmonic_wave" or skill_id in ["quartz_lance", "resonance_nova", "hollow_bell"] or String(sdef.get("aim_mode", "cone")) == "line":
 		_play_anim("CastStaff", true)
 		_action_lock_timer = 0.44
 		AudioManager.play_sfx("skill_cast_crystal", 0.08, -3.5)
@@ -364,7 +365,19 @@ func _execute_skill_impact(
 	knock_force: float,
 	heavy: bool,
 ) -> void:
-	CombatVFX3D.spawn_skill_vfx(get_parent(), aim_mode, global_position, dir, range_m, col, heavy)
+	if skill_id == "volley_shot":
+		# Surveyor Volley Shot: 3-bolt fanned emerald harpoon spread!
+		for deg in [-14.0, 0.0, 14.0]:
+			CombatVFX3D.spawn_harpoon_bolt(get_parent(), global_position, dir.rotated(Vector3.UP, deg_to_rad(deg)), range_m, col)
+		BreakableProp3D.check_skill_impact(get_parent(), "line", global_position, dir, range_m, heavy)
+	elif skill_id == "whirlwind_cleave":
+		# Delver Whirlwind: twin sweeping 360° golden arcs!
+		CombatVFX3D.spawn_cleave_arc(get_parent(), global_position, dir, range_m, col)
+		CombatVFX3D.spawn_cleave_arc(get_parent(), global_position, -dir, range_m, col)
+		CombatVFX3D.spawn_self_pulse(get_parent(), global_position, range_m, col)
+		BreakableProp3D.check_skill_impact(get_parent(), "self", global_position, dir, range_m, heavy)
+	else:
+		CombatVFX3D.spawn_skill_vfx(get_parent(), aim_mode, global_position, dir, range_m, col, heavy)
 	if heavy:
 		if aim_mode == "cone":
 			AudioManager.play_sfx("seismic_slam", 0.05, -0.5, 120)

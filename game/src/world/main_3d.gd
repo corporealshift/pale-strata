@@ -354,6 +354,13 @@ func _use_camp_station(station: CampStation3D) -> void:
 					SaveManager.auto_save()
 					AudioManager.play_sfx("skill_guard", 0.06, -5.0)
 					_hud.show_toast("Equipped %s from the Guild Rack" % spare["name"], Color(0.95, 0.84, 0.56), MobileHUD.ToastPriority.PICKUP)
+		"innkeeper":
+			GameState.rest()
+			SaveManager.auto_save()
+			var inn_said := DataLoader.get_dialogue("bram", GameState.delve.get_current_act()["id"], "town")
+			var inn_line := "Rested at The Sunken Flask. Flasks refilled!" if inn_said.is_empty() else "Innkeeper: \"%s\" (Rested & flasks refilled!)" % inn_said
+			AudioManager.play_sfx("skill_guard", 0.03, -6.0)
+			_hud.show_toast(inn_line, Color(1.0, 0.80, 0.44), MobileHUD.ToastPriority.LEVEL)
 		"archivist":
 			GameState.rest()
 			SaveManager.auto_save()
@@ -468,35 +475,27 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 	GameState.unspent_stat_points = 3
 	GameState.unspent_perk_points = 1
 
-	# Visual inspection showcasing the rebuilt Overworld, Stratum II Copper Root & 3 playable classes!
+	# Visual inspection showcasing Bustling Town (new buildings & 15 townsfolk) + 3D Gear Icons + Class Perks/Skills!
 	var shots: Array[Dictionary] = [
 		{
-			"name": "20-overworld-aqueduct-gorge.png", "floor": -1, "mode": "ow_aqueduct",
-			"rarity": "rare", "vseed": 2202, "tag": "harmonic",
-			"equip": ["fissure_glaive", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
-			"cam": Vector3(15.5, 18.0, 18.5), "look": Vector3(3.0, 1.4, -3.0),
+			"name": "01_bustling_town_square.png", "floor": -2, "mode": "town_busy",
+			"class_id": "delver",
+			"cam": Vector3(14.5, 19.0, 18.5), "look": Vector3(0.0, 1.4, 0.0),
 		},
 		{
-			"name": "21-overworld-cliff-temple.png", "floor": -1, "mode": "ow_temple",
-			"rarity": "unique", "vseed": 4404, "tag": "quake",
-			"equip": ["runed_waraxe", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
-			"cam": Vector3(15.0, 17.0, 18.5), "look": Vector3(0.0, 2.0, -5.5),
-		},
-		{
-			"name": "22-stratum2-copper-root.png", "floor": 5, "mode": "stratum2",
-			"rarity": "unique", "vseed": 8899, "tag": "harmonic",
-			"equip": ["fissure_glaive", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
-			"cam": Vector3(10.5, 14.0, 13.0), "look": Vector3(0.0, 0.9, -0.5),
-		},
-		{
-			"name": "23-surveyor-crossbow.png", "floor": -1, "mode": "anim_surveyor",
-			"class_id": "surveyor",
-			"cam": Vector3(4.2, 3.6, 5.2), "look": Vector3(0.3, 1.1, 0.3),
-		},
-		{
-			"name": "24-resonant-stave.png", "floor": -1, "mode": "anim_resonant",
+			"name": "02_town_tavern_apothecary.png", "floor": -2, "mode": "town_south",
 			"class_id": "resonant",
-			"cam": Vector3(4.2, 3.6, 5.2), "look": Vector3(0.3, 1.1, 0.3),
+			"cam": Vector3(14.0, 17.5, 18.0), "look": Vector3(-1.0, 1.8, 1.5),
+		},
+		{
+			"name": "03_gear_3d_icons.png", "floor": -2, "mode": "gear_ui",
+			"class_id": "surveyor",
+			"cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 1.0, 0.0),
+		},
+		{
+			"name": "04_class_skills_energy.png", "floor": -2, "mode": "skills_ui",
+			"class_id": "resonant",
+			"cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 1.0, 0.0),
 		},
 	]
 
@@ -542,36 +541,26 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 
 		_hud.visible = true
 		var mode := String(s["mode"])
-		if mode == "ow_aqueduct":
-			_player.place_at(Vector3(6.5, 0.08, 4.0), Vector3(0.35, 0.0, -0.94).normalized())
-			_camera_pivot.position = Vector3(11.0, 0.0, -1.5)
-		elif mode == "ow_temple":
-			_player.place_at(Vector3(0.0, 0.08, -66.0), Vector3.FORWARD)
-			_camera_pivot.position = Vector3(0.0, 0.0, -72.0)
-		elif mode == "stratum2":
-			var r1 := _floor.get_room_center(mini(1, _floor.rooms.size() - 1))
-			_player.place_at(r1 + Vector3(0.0, 0.08, 3.2), Vector3.FORWARD)
-			_camera_pivot.position = r1
-			var s2fill := OmniLight3D.new()
-			s2fill.light_color = Color(0.75, 0.98, 0.90)
-			s2fill.light_energy = 2.6
-			s2fill.omni_range = 16.0
-			s2fill.position = r1 + Vector3(0.0, 4.5, 2.5)
-			_floor.add_child(s2fill)
-		elif mode == "anim_surveyor":
-			_player.place_at(Vector3(0.0, 0.08, 56.0), Vector3(0.75, 0.0, 0.66).normalized())
-			_camera_pivot.position = Vector3(0.0, 0.0, 56.0)
-			_player.cast_skill(GameState.primary_skill_id, Vector2.ZERO, false)
-			_player._anim_player.play("ShootCrossbow", 0.0, 1.0)
-			_player._anim_player.seek(0.05, true)
-			_player._anim_player.pause()
-		elif mode == "anim_resonant":
-			_player.place_at(Vector3(0.0, 0.08, 56.0), Vector3(0.75, 0.0, 0.66).normalized())
-			_camera_pivot.position = Vector3(0.0, 0.0, 56.0)
-			_player.cast_skill(GameState.primary_skill_id, Vector2.ZERO, false)
-			_player._anim_player.play("CastStaff", 0.0, 1.0)
-			_player._anim_player.seek(0.14, true)
-			_player._anim_player.pause()
+		if mode == "town_busy":
+			_player.place_at(Vector3(0.0, 0.08, 4.5), Vector3.FORWARD)
+			_camera_pivot.position = Vector3(1.5, 0.0, -2.5)
+		elif mode == "town_south":
+			_player.place_at(Vector3(-3.0, 0.08, 9.5), Vector3(-0.6, 0.0, 0.8).normalized())
+			_camera_pivot.position = Vector3(-1.5, 0.0, 10.5)
+		elif mode == "gear_ui":
+			for bid: String in ["runed_waraxe", "tuning_stave", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves", "quartz_pendant", "first_builder_seal", "monolith_hammer", "ossuary_crown"]:
+				var bdef: Dictionary = DataLoader.item_bases_by_id.get(bid, {})
+				if not bdef.is_empty():
+					var it := {"base_id": bid, "name": String(bdef["name"]), "slot": String(bdef["slot"]), "rarity": "unique" if bid.contains("dredger") or bid.contains("first") else "rare", "item_level": 6, "modifiers": bdef.get("modifiers", []).duplicate(true)}
+					GameState.inventory.add(it)
+					if it["slot"] != "weapon":
+						GameState.inventory.equip(int(it["uid"]))
+			_hud.open_modal(CharacterModal.Tab.GEAR)
+		elif mode == "skills_ui":
+			GameState.unlock_skill("seismic_slam")
+			GameState.unlock_skill("resonance_nova")
+			GameState.unlock_skill("volley_shot")
+			_hud.open_modal(CharacterModal.Tab.LOADOUT)
 		_camera.position = s["cam"]
 		_camera.look_at(_camera_pivot.global_position + s["look"], Vector3.UP)
 

@@ -10,6 +10,7 @@ extends RefCounted
 const OW_KIT := "res://assets/models/overworld_kit.glb"
 const S1_KIT := "res://assets/models/stratum1_kit.glb"
 const NPC_KIT := "res://assets/models/npc_kit.glb"
+const TOWN_KIT := "res://assets/models/town_buildings.glb"
 
 
 static func build() -> StratumFloor:
@@ -126,6 +127,7 @@ static func build() -> StratumFloor:
 	var ow_kit := (load(OW_KIT) as PackedScene).instantiate()
 	var s1_kit := (load(S1_KIT) as PackedScene).instantiate()
 	var npc_kit := (load(NPC_KIT) as PackedScene).instantiate()
+	var town_kit := (load(TOWN_KIT) as PackedScene).instantiate() if ResourceLoader.exists(TOWN_KIT) else null
 
 	# Low weathered village boundary walls along North & West (leaving open road north) & low curbs South/East
 	for nx in [-21.0, -17.0, -13.0, -9.0, -5.8, 5.8, 9.0, 13.0, 17.0, 21.0]:
@@ -219,9 +221,15 @@ static func build() -> StratumFloor:
 	floor_map.extra_interactables.append(orin_st)
 	_place_npc(floor_map, npc_kit, "NPC_ArchivistOrin", Vector3(-12.6, 0.0, -7.5), 24.0, "archivist", 0.2)
 
-	# North Gatehouse Frontier Sentries + Archivist Guild Banners & Village Signpost!
+	# North Gatehouse Twin Fortified Watchtowers, Frontier Sentries, Banners & Village Signpost!
+	if town_kit != null:
+		_place_kit(floor_map, town_kit, "GateWatchTower", Vector3(-6.2, 0.0, -18.5), 0.0)
+		_add_box_blocker(floor_map, Vector3(-6.2, 0.0, -18.5), Vector3(3.8, 4.0, 3.8))
+		_place_kit(floor_map, town_kit, "GateWatchTower", Vector3(6.2, 0.0, -18.5), 0.0)
+		_add_box_blocker(floor_map, Vector3(6.2, 0.0, -18.5), Vector3(3.8, 4.0, 3.8))
 	_place_npc(floor_map, npc_kit, "NPC_TownGuard", Vector3(-3.8, 0.0, -16.8), 16.0, "idle", 1.1)
 	_place_npc(floor_map, npc_kit, "NPC_TownGuard", Vector3(3.8, 0.0, -16.8), -16.0, "idle", 2.4)
+	_place_npc(floor_map, npc_kit, "NPC_Scholar", Vector3(-9.8, 0.0, -10.5), 34.0, "archivist", 0.9)
 	_place_kit(floor_map, npc_kit, "GuildBannerPost", Vector3(-4.8, 0.0, -15.2), 10.0)
 	_place_kit(floor_map, npc_kit, "GuildBannerPost", Vector3(4.8, 0.0, -15.2), -10.0)
 	_place_kit(floor_map, npc_kit, "GuildBannerPost", Vector3(-8.8, 0.0, -12.6), 20.0)
@@ -249,7 +257,7 @@ static func build() -> StratumFloor:
 	f_smoke.position = forge_pos + Vector3(-0.3, 3.1, 0.0)
 	floor_map.add_child(f_smoke)
 
-	var cruc_pos := Vector3(-10.2, 0.0, 7.6)
+	var cruc_pos := Vector3(-12.2, 0.0, 5.2)
 	_place_kit(floor_map, s1_kit, "EnchanterAnvil", cruc_pos, -24.0)
 	_add_post(floor_map, cruc_pos, 0.92)
 	_add_light(floor_map, cruc_pos + Vector3(0.0, 1.8, 0.0), Color(0.95, 0.72, 0.28), 3.0, 9.5)
@@ -296,13 +304,70 @@ static func build() -> StratumFloor:
 	floor_map.extra_interactables.append(rack_st)
 
 	# =========================================================================
-	# 6. VILLAGE COTTAGES, COMMONS, GARDENS & HEARTH (inside town!)
+	# 6. BUSTLING TOWN DISTRICTS: TAVERN, APOTHECARY, CHAPEL, DEPOT, MARKET & TOWNSFOLK!
 	# =========================================================================
+	if town_kit != null:
+		# South-West District: "The Sunken Flask" 2-story Tavern & Innkeeper!
+		var tav_pos := Vector3(-12.8, 0.0, 15.2)
+		_place_kit(floor_map, town_kit, "TavernInn", tav_pos, 174.0)
+		_add_box_blocker(floor_map, tav_pos, Vector3(7.6, 4.2, 5.4))
+		_add_light(floor_map, tav_pos + Vector3(0.6, 2.6, -3.6), Color(1.0, 0.68, 0.28), 3.4, 12.0)
+		var t_smoke := WorldParticles.create_chimney_smoke()
+		t_smoke.position = tav_pos + Vector3(-2.6, 7.6, -1.2)
+		floor_map.add_child(t_smoke)
+		_place_npc(floor_map, npc_kit, "NPC_Innkeeper", tav_pos + Vector3(0.9, 0.0, -3.5), 174.0, "idle", 0.5)
+		var inn_st := CampStation3D.new()
+		inn_st.position = tav_pos + Vector3(0.9, 0.0, -4.1)
+		inn_st.setup("innkeeper", "The Sunken Flask · Innkeeper", "REST & HEAR NEWS", Color(1.0, 0.78, 0.40), 2.5, 3.2)
+		floor_map.add_child(inn_st)
+		floor_map.extra_interactables.append(inn_st)
+
+		# South-East District: Mira's Apothecary Shop & Herbalist!
+		var apoth_pos := Vector3(12.6, 0.0, 13.8)
+		_place_kit(floor_map, town_kit, "ApothecaryHouse", apoth_pos, -158.0)
+		_add_box_blocker(floor_map, apoth_pos, Vector3(5.2, 3.6, 4.6))
+		_add_light(floor_map, apoth_pos + Vector3(-1.0, 2.2, -3.2), Color(0.38, 0.92, 0.86), 2.8, 10.0)
+		var a_smoke := WorldParticles.create_chimney_smoke()
+		a_smoke.position = apoth_pos + Vector3(1.4, 5.0, -1.0)
+		floor_map.add_child(a_smoke)
+		_place_npc(floor_map, npc_kit, "NPC_Herbalist", apoth_pos + Vector3(-1.0, 0.0, -3.4), -154.0, "archivist", 1.4)
+		var herb_st := CampStation3D.new()
+		herb_st.position = apoth_pos + Vector3(-1.0, 0.0, -4.0)
+		herb_st.setup("enchanter", "Mira · Apothecary", "BUY TONICS / IMBUE", Color(0.46, 0.94, 0.84), 2.4, 3.1)
+		floor_map.add_child(herb_st)
+		floor_map.extra_interactables.append(herb_st)
+
+		# North-East Quarter: Archivist Sanctuary Chapel & Scribe!
+		var chap_pos := Vector3(15.6, 0.0, -12.6)
+		_place_kit(floor_map, town_kit, "ArchivistChapel", chap_pos, -28.0)
+		_add_box_blocker(floor_map, chap_pos, Vector3(5.8, 4.5, 7.2))
+		_add_light(floor_map, chap_pos + Vector3(-2.4, 3.0, 3.6), Color(0.44, 0.86, 1.0), 3.0, 11.5)
+		_place_npc(floor_map, npc_kit, "NPC_Scholar", chap_pos + Vector3(-2.8, 0.0, 4.4), -32.0, "archivist", 2.2)
+
+		# West Excavation Yard: Open Timber Supply Barn Depot & Miners!
+		var depot_pos := Vector3(-18.2, 0.0, -3.6)
+		_place_kit(floor_map, town_kit, "SupplyBarnDepot", depot_pos, 86.0)
+		_add_box_blocker(floor_map, depot_pos, Vector3(4.2, 3.5, 6.2))
+		_add_light(floor_map, depot_pos + Vector3(2.4, 2.4, 0.0), Color(1.0, 0.72, 0.30), 2.6, 9.5)
+		_place_npc(floor_map, npc_kit, "NPC_Miner", depot_pos + Vector3(2.8, 0.0, 1.4), 78.0, "smith", 0.3)
+		_place_npc(floor_map, npc_kit, "NPC_Miner", Vector3(-14.0, 0.0, 5.4), 48.0, "idle", 1.9)
+
+		# Bustling Market Square Striped Merchant Stalls!
+		for mspec in [
+			[Vector3(9.4, 0.0, -6.4), -34.0, "NPC_Townswoman", 1.1],
+			[Vector3(8.6, 0.0, 7.6), -142.0, "NPC_Townsman", 2.3],
+			[Vector3(-8.4, 0.0, -2.6), 42.0, "NPC_Townswoman", 0.4],
+		]:
+			var mp: Vector3 = mspec[0]
+			_place_kit(floor_map, town_kit, "MarketCanopyStall", mp, float(mspec[1]))
+			_add_box_blocker(floor_map, mp, Vector3(3.4, 2.6, 1.8))
+			_place_npc(floor_map, npc_kit, String(mspec[2]), mp + Vector3(0.0, 0.0, 1.5 if mp.z < 0.0 else -1.5), float(mspec[1]), "idle", float(mspec[3]))
+
+	# Additional Frontier Cottages filling out the village perimeter blocks
 	var inner_houses: Array[Array] = [
-		[Vector3(15.6, 0.0, -13.0), -28.0, 1.08],
-		[Vector3(-17.2, 0.0, 13.8), 36.0, 1.05],
-		[Vector3(16.2, 0.0, 14.4), -48.0, 1.02],
-		[Vector3(18.8, 0.0, 1.8), -90.0, 0.96],
+		[Vector3(19.6, 0.0, 1.8), -90.0, 0.98],
+		[Vector3(19.4, 0.0, 15.8), -58.0, 1.00],
+		[Vector3(-20.6, 0.0, 14.8), 46.0, 0.95],
 	]
 	for hspec in inner_houses:
 		var hpos: Vector3 = hspec[0]
@@ -313,12 +378,25 @@ static func build() -> StratumFloor:
 		h_smoke.position = hpos + Vector3(0.8, 4.2 * hsc, -0.4)
 		floor_map.add_child(h_smoke)
 
+	# 4 Living Strolling Townsfolk walking leisurely routes around Market Square, Well & Tavern!
+	_place_strolling_npc(floor_map, npc_kit, "NPC_Townswoman", [
+		Vector3(-4.2, 0.0, 3.8), Vector3(4.4, 0.0, 3.8), Vector3(4.8, 0.0, -2.6), Vector3(-4.2, 0.0, -2.6)
+	], 1.35, 0.4)
+	_place_strolling_npc(floor_map, npc_kit, "NPC_Townsman", [
+		Vector3(2.8, 0.0, 9.6), Vector3(2.8, 0.0, -9.5), Vector3(-2.6, 0.0, -9.5), Vector3(-2.6, 0.0, 9.6)
+	], 1.50, 1.8)
+	_place_strolling_npc(floor_map, npc_kit, "NPC_Miner", [
+		Vector3(-12.5, 0.0, 1.2), Vector3(-4.5, 0.0, 1.2), Vector3(-4.5, 0.0, 9.2), Vector3(-10.8, 0.0, 9.2)
+	], 1.25, 2.7)
+	_place_strolling_npc(floor_map, npc_kit, "NPC_Scholar", [
+		Vector3(-9.5, 0.0, -4.5), Vector3(8.5, 0.0, -4.5), Vector3(11.0, 0.0, -7.8), Vector3(-9.5, 0.0, -7.8)
+	], 1.20, 3.5)
+
 	# Village garden timber fences & sunlit drifting pollen motes!
 	for fspec in [
-		[Vector3(-12.5, 0.0, 11.4), 12.0],
-		[Vector3(11.4, 0.0, 11.2), -14.0],
-		[Vector3(11.2, 0.0, -8.8), 8.0],
-		[Vector3(-14.2, 0.0, -2.6), 90.0],
+		[Vector3(-19.5, 0.0, 10.2), 82.0],
+		[Vector3(17.8, 0.0, 12.2), 86.0],
+		[Vector3(11.4, 0.0, -9.2), 14.0],
 	]:
 		_place_kit(floor_map, npc_kit, "TimberFenceSpan", fspec[0] as Vector3, float(fspec[1]))
 	var pollen := WorldParticles.create_surface_pollen()
@@ -346,8 +424,8 @@ static func build() -> StratumFloor:
 		[Vector3(-20.4, 0.0, 9.2), 35.0, 1.12],
 		[Vector3(20.6, 0.0, -7.8), -70.0, 1.04],
 		[Vector3(-9.5, 0.0, -16.8), 15.0, 0.96],
-		[Vector3(10.8, 0.0, 15.8), 110.0, 1.06],
-		[Vector3(-12.2, 0.0, 16.5), -25.0, 1.00],
+		[Vector3(17.6, 0.0, 17.8), 110.0, 1.06],
+		[Vector3(-4.8, 0.0, 17.8), -25.0, 1.00],
 	]:
 		var gpos: Vector3 = gtree[0]
 		var gsc: float = float(gtree[2])
@@ -367,7 +445,7 @@ static func build() -> StratumFloor:
 		_add_post(floor_map, wpos, 1.35)
 	_place_kit(floor_map, ow_kit, "WeatheredObelisk", Vector3(-6.4, 0.0, -11.4), 18.0)
 	_add_post(floor_map, Vector3(-6.4, 0.0, -11.4), 0.85)
-	_place_kit(floor_map, ow_kit, "SubsidenceCrack", Vector3(-6.2, 0.0, 10.6), 24.0)
+	_place_kit(floor_map, ow_kit, "SubsidenceCrack", Vector3(2.2, 0.0, 15.8), 18.0)
 
 	# Inner village wildflowers, grass tufts, agaves & ferns
 	for fl_pos in [
@@ -444,6 +522,8 @@ static func build() -> StratumFloor:
 	ow_kit.free()
 	s1_kit.free()
 	npc_kit.free()
+	if town_kit != null:
+		town_kit.free()
 	return floor_map
 
 
@@ -456,6 +536,17 @@ static func _place_npc(floor_map: StratumFloor, kit: Node3D, prop: String, pos: 
 	npc.setup(src.duplicate() as Node3D, yaw, style, phase)
 	floor_map.add_child(npc)
 	_add_post(floor_map, pos, 0.45)
+
+
+static func _place_strolling_npc(floor_map: StratumFloor, kit: Node3D, prop: String, waypoints: Array[Vector3], speed: float, phase: float) -> void:
+	var src := kit.find_child(prop, true, false) as Node3D
+	if src == null or waypoints.is_empty():
+		return
+	var npc := TownNpc3D.new()
+	npc.position = waypoints[0]
+	npc.setup(src.duplicate() as Node3D, 0.0, "idle", phase)
+	npc.set_patrol_points(waypoints, speed)
+	floor_map.add_child(npc)
 
 
 static func _make_ground_meadow(tint: Color, uv_scale: float) -> StandardMaterial3D:

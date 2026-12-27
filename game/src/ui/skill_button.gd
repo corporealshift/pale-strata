@@ -23,6 +23,7 @@ var _accent: Color = Color(0.95, 0.66, 0.29)
 var _label: String = "SKILL"
 var _rank: int = 1
 var _xp_ratio: float = 0.0
+var _last_has_energy: bool = true
 
 
 func configure(p_skill_id: String, p_primary: bool = false) -> void:
@@ -106,6 +107,11 @@ func _process(delta: float) -> void:
 	if _cooldown_left > 0.0:
 		_cooldown_left = maxf(0.0, _cooldown_left - delta)
 		queue_redraw()
+	if not skill_id.is_empty():
+		var can_pay := GameState.energy + 0.01 >= GameState.get_skill_energy_cost(skill_id)
+		if can_pay != _last_has_energy:
+			_last_has_energy = can_pay
+			queue_redraw()
 
 
 func _input(event: InputEvent) -> void:
@@ -159,12 +165,16 @@ func _draw() -> void:
 		draw_arc(center, button_radius, 0.0, TAU, 36, Color(0.45, 0.46, 0.50, 0.55), 1.6, true)
 		return
 
-	# Outer dark stone bevel
+	# Outer dark stone bevel & low-energy awareness
+	var en_cost := GameState.get_skill_energy_cost(skill_id)
+	var has_energy := GameState.energy + 0.01 >= en_cost
 	var bg_col := Color(0.11, 0.13, 0.17, 0.90) if not pressed else Color(0.20, 0.22, 0.26, 0.95)
+	if not has_energy:
+		bg_col = Color(0.08, 0.09, 0.13, 0.82)
 	draw_circle(center, button_radius, bg_col)
 
-	# Skill accent border
-	var border_col := _accent if is_ready() else Color(0.38, 0.40, 0.44, 0.75)
+	# Skill accent border (dims to cool slate when out of energy!)
+	var border_col := _accent if (is_ready() and has_energy) else (Color(0.26, 0.44, 0.56, 0.72) if is_ready() else Color(0.38, 0.40, 0.44, 0.75))
 	draw_arc(center, button_radius, 0.0, TAU, 36, border_col, 2.8 if is_primary else 2.2, true)
 
 	# Outer thin Skill-XP progress ring (shows organic use-based mastery!)
@@ -192,13 +202,19 @@ func _draw() -> void:
 		draw_line(center, nub, Color(_accent.r, _accent.g, _accent.b, 0.75), 2.0)
 		draw_circle(nub, 6.0, _accent)
 
-	# Label + Rank text using default engine font
+	# Label + Rank + Energy Cost text
 	var font := ThemeDB.fallback_font
 	var font_size := 13 if is_primary else 11
-	var text_col := Color(0.95, 0.93, 0.88) if is_ready() else Color(0.65, 0.67, 0.70)
+	var text_col := Color(0.95, 0.93, 0.88) if (is_ready() and has_energy) else (Color(0.45, 0.70, 0.84) if not has_energy else Color(0.65, 0.67, 0.70))
 	var label_text := _label if is_ready() else ("%.1f" % _cooldown_left)
 	var text_size := font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
 	draw_string(font, center + Vector2(-text_size.x * 0.5, 4.0), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, text_col)
+
+	if en_cost > 0.0 and not is_primary:
+		var cost_txt := "%d" % roundi(en_cost)
+		var csize := font.get_string_size(cost_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 10)
+		var ccol := Color(0.46, 0.88, 1.0) if has_energy else Color(0.96, 0.44, 0.40)
+		draw_string(font, center + Vector2(-csize.x * 0.5, -button_radius + 15.0), cost_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, ccol)
 
 	var rank_text := "R%d" % _rank
 	var rsize := font.get_string_size(rank_text, HORIZONTAL_ALIGNMENT_CENTER, -1, 10)

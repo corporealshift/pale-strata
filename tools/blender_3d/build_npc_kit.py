@@ -211,6 +211,82 @@ def build_npc_kit() -> None:
     o.location = Vector((12.0, 0.0, 0.0))
 
     # =========================================================================
+    # 5b. SIX ADDITIONAL BUSTLING TOWNSFOLK NPCs (Row 1b, y = 2.6)
+    # =========================================================================
+    def _npc_flat(nm, col, r=0.85):
+        m = bpy.data.materials.new(nm)
+        m.use_nodes = True
+        b = m.node_tree.nodes.get("Principled BSDF")
+        b.inputs["Base Color"].default_value = (*col, 1.0)
+        b.inputs["Roughness"].default_value = r
+        return m
+
+    mat_herb = _npc_flat("NPC_HerbGreen", (0.20, 0.42, 0.28), 0.84)
+    mat_crimson = _npc_flat("NPC_Crimson", (0.58, 0.18, 0.16), 0.84)
+    mat_ochre = _npc_flat("NPC_OchreShawl", (0.76, 0.54, 0.22), 0.84)
+    mat_slate = _npc_flat("NPC_SlateTunic", (0.28, 0.34, 0.42), 0.86)
+    mat_cream = _npc_flat("NPC_CreamApron", (0.82, 0.78, 0.68), 0.88)
+
+    # 6. NPC_Innkeeper (stout friendly tavern keeper with white apron & brass tankard)
+    parts = build_humanoid_base("Inn", mat_crimson, mat_skin, mat_leather, mat_brass, is_robed=False)
+    parts.append(make_beveled_box("Inn_Apron", (0.44, 0.14, 0.72), bevel=0.02, mat=mat_cream, center_offset=(0.0, -0.18, 0.92)))
+    parts.append(make_curved_tube("Inn_ArmR", [(-0.28, 0.0, 1.32), (-0.36, -0.14, 1.14), (-0.28, -0.26, 1.16)], [0.078, 0.068, 0.056], 8, mat_crimson))
+    parts.append(make_curved_tube("Inn_ArmL", [(0.28, 0.0, 1.32), (0.34, -0.10, 1.10), (0.24, -0.20, 1.06)], [0.078, 0.068, 0.056], 8, mat_crimson))
+    parts.append(make_rod("Inn_Mug", (-0.28, -0.28, 1.14), (-0.28, -0.28, 1.34), 0.075, 0.065, 8, mat_brass))
+    o = join_objects("NPC_Innkeeper", parts)
+    o.location = Vector((0.0, 2.6, 0.0))
+
+    # 7. NPC_Herbalist (emerald-cloaked apothecary holding glowing turquoise tonic flask)
+    parts = build_humanoid_base("Herb", mat_herb, mat_skin, mat_leather, mat_brass, is_robed=True)
+    hood_h = make_rock_shard("Herb_Hood", (0.36, 0.38, 0.34), subdiv=3, amp=0.012, mat=mat_herb, seed=17)
+    hood_h.location = Vector((0.0, 0.03, 1.66))
+    parts.append(hood_h)
+    parts.append(make_curved_tube("Herb_ArmR", [(-0.26, 0.0, 1.32), (-0.34, -0.16, 1.14), (-0.24, -0.26, 1.18)], [0.070, 0.060, 0.050], 8, mat_herb))
+    parts.append(make_curved_tube("Herb_ArmL", [(0.26, 0.0, 1.32), (0.32, -0.14, 1.12), (0.20, -0.22, 1.14)], [0.070, 0.060, 0.050], 8, mat_herb))
+    parts.append(make_rod("Herb_Flask", (-0.24, -0.28, 1.16), (-0.24, -0.28, 1.38), 0.075, 0.032, 8, mat_cyan))
+    o = join_objects("NPC_Herbalist", parts)
+    o.location = Vector((3.0, 2.6, 0.0))
+
+    # 8. NPC_Scholar (indigo-robed guild scribe carrying glowing chronicle tome)
+    parts = build_humanoid_base("Sch", mat_indigo, mat_skin, mat_leather, mat_brass, is_robed=True)
+    parts.append(make_curved_tube("Sch_ArmR", [(-0.26, 0.0, 1.32), (-0.30, -0.16, 1.12), (-0.16, -0.24, 1.14)], [0.070, 0.060, 0.050], 8, mat_indigo))
+    parts.append(make_curved_tube("Sch_ArmL", [(0.26, 0.0, 1.32), (0.30, -0.16, 1.12), (0.16, -0.24, 1.14)], [0.070, 0.060, 0.050], 8, mat_indigo))
+    parts.append(make_beveled_box("Sch_Tome", (0.34, 0.24, 0.08), bevel=0.012, mat=mat_cream, center_offset=(0.0, -0.26, 1.14)))
+    o = join_objects("NPC_Scholar", parts)
+    o.location = Vector((6.0, 2.6, 0.0))
+
+    # 9. NPC_Miner (broad-shouldered frontier excavator with lamp helmet & shouldered pick)
+    parts = build_humanoid_base("Min", mat_slate, mat_skin, mat_leather, mat_iron, is_robed=False)
+    mh = make_rock_shard("Min_Helm", (0.34, 0.36, 0.22), subdiv=3, amp=0.008, mat=mat_brass, seed=21)
+    mh.location = Vector((0.0, -0.02, 1.72))
+    parts.append(mh)
+    parts.append(make_rod("Min_Lamp", (0.0, -0.19, 1.66), (0.0, -0.23, 1.66), 0.05, 0.05, 8, mat_amber))
+    parts.append(make_curved_tube("Min_ArmR", [(-0.28, 0.0, 1.34), (-0.36, -0.08, 1.24), (-0.30, -0.12, 1.46)], [0.078, 0.068, 0.056], 8, mat_slate))
+    parts.append(make_curved_tube("Min_ArmL", [(0.28, 0.0, 1.34), (0.34, -0.06, 1.06), (0.30, -0.10, 0.90)], [0.078, 0.068, 0.056], 8, mat_slate))
+    parts.append(make_rod("Min_PickShaft", (-0.32, -0.24, 1.12), (-0.32, 0.42, 1.92), 0.026, 0.028, 6, mat_wood))
+    parts.append(make_beveled_box("Min_PickHead", (0.48, 0.08, 0.09), bevel=0.015, mat=mat_iron, center_offset=(-0.32, 0.40, 1.90)))
+    o = join_objects("NPC_Miner", parts)
+    o.location = Vector((9.0, 2.6, 0.0))
+
+    # 10. NPC_Townswoman (warm ochre shawl & woven market basket)
+    parts = build_humanoid_base("Tw", mat_ochre, mat_skin, mat_leather, mat_brass, is_robed=True)
+    parts.append(make_curved_tube("Tw_ArmR", [(-0.24, 0.0, 1.30), (-0.32, -0.12, 1.08), (-0.26, -0.22, 1.04)], [0.064, 0.054, 0.046], 8, mat_ochre))
+    parts.append(make_curved_tube("Tw_ArmL", [(0.24, 0.0, 1.30), (0.30, -0.08, 1.04), (0.24, -0.14, 0.92)], [0.064, 0.054, 0.046], 8, mat_ochre))
+    parts.append(make_rod("Tw_Basket", (-0.28, -0.22, 0.72), (-0.28, -0.22, 1.02), 0.16, 0.21, 10, mat_wood))
+    o = join_objects("NPC_Townswoman", parts)
+    o.location = Vector((12.0, 2.6, 0.0))
+
+    # 11. NPC_Townsman (weathered frontier villager in slate vest & cap)
+    parts = build_humanoid_base("Tm", mat_slate, mat_skin, mat_leather, mat_brass, is_robed=False)
+    cap = make_rock_shard("Tm_Cap", (0.31, 0.34, 0.18), subdiv=2, amp=0.008, mat=mat_leather, seed=29)
+    cap.location = Vector((0.0, -0.02, 1.72))
+    parts.append(cap)
+    parts.append(make_curved_tube("Tm_ArmR", [(-0.26, 0.0, 1.32), (-0.32, -0.08, 1.06), (-0.28, -0.14, 0.92)], [0.072, 0.062, 0.052], 8, mat_slate))
+    parts.append(make_curved_tube("Tm_ArmL", [(0.26, 0.0, 1.32), (0.32, -0.08, 1.06), (0.28, -0.14, 0.92)], [0.072, 0.062, 0.052], 8, mat_slate))
+    o = join_objects("NPC_Townsman", parts)
+    o.location = Vector((15.0, 2.6, 0.0))
+
+    # =========================================================================
     # 6. VILLAGE & OVERWORLD PROPS (Row 2, y = 5.0)
     # =========================================================================
     # VillageSignpost
