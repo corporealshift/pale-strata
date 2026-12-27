@@ -246,12 +246,12 @@ static func build() -> StratumFloor:
 
 
 static func _place_npc(floor_map: StratumFloor, kit: Node3D, prop: String, pos: Vector3, yaw: float, style: String, phase: float) -> void:
-	var src := kit.find_child(prop, true, false) as Node3D
-	if src == null:
+	var model := TownNpc3D.instantiate_npc_model(prop, kit)
+	if model == null:
 		return
 	var npc := TownNpc3D.new()
 	npc.position = pos
-	npc.setup(src.duplicate() as Node3D, yaw, style, phase)
+	npc.setup(model, yaw, style, phase)
 	floor_map.add_child(npc)
 	_add_post(floor_map, pos, 0.42)
 
