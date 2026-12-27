@@ -19,9 +19,10 @@ const SCALED_FLAT_KEYS: Array[String] = [
 	"damage_flat", "max_health", "max_energy", "might", "dexterity", "resonance", "grit",
 	"health_on_hit", "health_on_kill", "energy_on_kill",
 ]
+# damage_taken_pct is left out on purpose: three deep pieces would reach the 80% limit.
 const SCALED_PCT_KEYS: Array[String] = [
 	"damage_pct", "max_health_pct", "max_energy_pct", "energy_regen_pct",
-	"crit_chance", "crit_damage", "damage_taken_pct", "move_speed_pct",
+	"crit_chance", "crit_damage", "move_speed_pct",
 	"cooldown_pct", "light_radius_pct",
 ]
 
@@ -186,8 +187,6 @@ static func _scale_value(key: String, value: float, item_level: int, is_affix: b
 		match key:
 			"crit_chance":
 				return minf(0.18, scaled)
-			"damage_taken_pct":
-				return maxf(-0.25, scaled)
 			"cooldown_pct":
 				return maxf(-0.16, scaled)
 			"move_speed_pct":

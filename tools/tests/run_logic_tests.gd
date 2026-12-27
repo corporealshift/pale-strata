@@ -282,6 +282,16 @@ func _test_generator() -> void:
 	var plain: Array = data.uniques_by_id.values().filter(func(u: Dictionary) -> bool: return not u.has("set_id"))
 	for base_id: String in data.item_bases_by_id:
 		_check(plain.any(func(u: Dictionary) -> bool: return u["base_id"] == base_id), "%s has a relic" % base_id)
+	# Damage reduction adds up across slots and the game stops at -80%, so even the best
+	# armor out of thousands must stay below that on its own.
+	var best: Dictionary = {}
+	for i in range(8000):
+		var item: Dictionary = Generator.roll(MAX_ITEM_LEVEL, _rng(i), "rare" if i % 2 == 0 else "unique")
+		best[item["slot"]] = minf(float(Text.totals(item).get("damage_taken_pct", 0.0)), best.get(item["slot"], 0.0))
+	var total := 0.0
+	for slot: String in best:
+		total += best[slot]
+	_check(total > -0.8 and total < -0.4, "best armor takes %d%% damage" % roundi(total * 100.0))
 	# Drawbacks keep their size; benefits grow.
 	var low: Dictionary = Generator._make_unique(data.uniques_by_id["last_argument"], 7)
 	var high: Dictionary = Generator._make_unique(data.uniques_by_id["last_argument"], 16)
