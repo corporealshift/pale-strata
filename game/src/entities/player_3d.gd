@@ -86,7 +86,9 @@ func _ready() -> void:
 		_anim_player = _find_animation_player(inst)
 		if _anim_player != null:
 			_configure_looping_anims()
-			_build_crossbow_animation(_find_skeleton(inst))
+			var skel := _find_skeleton(inst)
+			_build_crossbow_animation(skel)
+			_build_staff_animation(skel)
 			_play_anim("Idle")
 		_setup_equipment_sockets(inst)
 
@@ -311,15 +313,16 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 		AudioManager.play_sfx("skill_dash", 0.07, -3.0)
 	elif w_mode == "harpoon_bolt" or skill_id == "barbed_bolt" or String(sdef.get("aim_mode", "")) == "harpoon_bolt":
 		_play_anim("ShootCrossbow", true)
-		_action_lock_timer = 0.34
-		AudioManager.play_sfx("stalker_lunge", 0.14, -3.0)
+		_action_lock_timer = 0.40
+		AudioManager.play_sfx("arbalest_snap", 0.10, -2.5)
+	elif w_mode == "harmonic_wave" or skill_id == "quartz_lance" or String(sdef.get("aim_mode", "cone")) == "line":
+		_play_anim("CastStaff", true)
+		_action_lock_timer = 0.44
+		AudioManager.play_sfx("skill_cast_crystal", 0.08, -3.5)
 	else:
 		_play_anim("AttackCleave", true)
 		_action_lock_timer = 0.48
-		if String(sdef.get("aim_mode", "cone")) == "line" or w_mode == "harmonic_wave":
-			AudioManager.play_sfx("skill_cast_crystal", 0.09, -4.0)
-		else:
-			AudioManager.play_sfx("swing_heavy", 0.09, -4.5)
+		AudioManager.play_sfx("swing_heavy", 0.09, -4.5)
 	if not guard.is_empty():
 		_brace_timer = float(guard.get("seconds", 3.0)) + GameState.get_modifier("guard_seconds")
 		_guard_damage_mult = float(guard.get("damage_taken_mult", 0.5))
@@ -621,7 +624,7 @@ func _build_crossbow_animation(skel: Skeleton3D) -> void:
 		return
 	var idle_anim := _anim_player.get_animation("Idle")
 	var cb := idle_anim.duplicate(true) as Animation
-	cb.length = 0.36
+	cb.length = 0.42
 	cb.loop_mode = Animation.LOOP_NONE
 
 	# Capture Idle's key-0 local rotations across the full skeleton so we know exact parent global orientations!
@@ -692,17 +695,17 @@ func _build_crossbow_animation(skel: Skeleton3D) -> void:
 		return ov
 
 	var pose_aim: Dictionary = solve_pose.call(
-		Vector3(0.0, 0.02, 1.0),    # crossbow muzzle dead straight forward!
-		Vector3(0.16, -0.06, 0.98), # right upper arm raised forward
-		Vector3(0.20, 0.06, 0.98),  # right forearm extended forward
-		Vector3(-0.22, -0.22, 0.95),# left upper arm reaching forward
-		Vector3(-0.56, 0.08, 0.82)  # left forearm bracing crossbow forend
+		Vector3(0.0, 0.04, 1.0),    # crossbow muzzle aimed dead straight forward!
+		Vector3(0.08, -0.06, 0.99), # right upper arm raised cleanly forward
+		Vector3(0.06, 0.06, 0.99),  # right forearm extended level forward
+		Vector3(-0.34, -0.14, 0.93),# left upper arm reaching inward toward stock
+		Vector3(-0.54, 0.10, 0.83)  # left forearm bracing crossbow forend
 	)
 	var pose_recoil: Dictionary = solve_pose.call(
-		Vector3(0.0, 0.36, 0.93),   # sharp upward crossbow muzzle kick!
-		Vector3(0.12, 0.20, 0.97),  # right arm kicks up/back
-		Vector3(0.16, 0.34, 0.93),  # right forearm kicks up
-		Vector3(-0.18, -0.06, 0.98),# left arm absorbs kick
+		Vector3(0.0, 0.34, 0.94),   # crisp upward crossbow muzzle kick!
+		Vector3(0.06, 0.18, 0.98),  # right arm kicks up
+		Vector3(0.04, 0.32, 0.95),  # right forearm kicks up
+		Vector3(-0.30, 0.02, 0.95), # left arm absorbs kick
 		Vector3(-0.48, 0.24, 0.84)
 	)
 
@@ -716,13 +719,122 @@ func _build_crossbow_animation(skel: Skeleton3D) -> void:
 		var q_rec: Quaternion = pose_recoil[bn]
 		var q_end: Quaternion = idle_quats.get(bn, q_aim)
 		cb.rotation_track_insert_key(ti, 0.00, q_aim)
-		cb.rotation_track_insert_key(ti, 0.06, q_aim)
-		cb.rotation_track_insert_key(ti, 0.14, q_rec)
-		cb.rotation_track_insert_key(ti, 0.36, q_end)
+		cb.rotation_track_insert_key(ti, 0.10, q_aim)
+		cb.rotation_track_insert_key(ti, 0.20, q_rec)
+		cb.rotation_track_insert_key(ti, 0.42, q_end)
 
 	var lib := _anim_player.get_animation_library("")
 	if lib != null:
 		lib.add_animation("ShootCrossbow", cb)
+
+
+## Synthesizes a dedicated CastStaff harmonic-channeling thrust animation for Resonant
+## tuning staves & quartz lances: raises the glowing tuning fork forward toward the target
+## while the off-hand channels resonance, then kicks smoothly on release!
+func _build_staff_animation(skel: Skeleton3D) -> void:
+	if _anim_player == null or skel == null or not _anim_player.has_animation("Idle"):
+		return
+	var idle_anim := _anim_player.get_animation("Idle")
+	var st := idle_anim.duplicate(true) as Animation
+	st.length = 0.42
+	st.loop_mode = Animation.LOOP_NONE
+
+	var idle_quats: Dictionary = {}
+	var track_by_bone: Dictionary = {}
+	for ti in range(st.get_track_count()):
+		if st.track_get_type(ti) != Animation.TYPE_ROTATION_3D:
+			continue
+		var tpath := String(st.track_get_path(ti))
+		var bname := tpath.get_slice(":", 1) if tpath.contains(":") else ""
+		if not bname.is_empty() and st.track_get_key_count(ti) > 0:
+			idle_quats[bname] = st.track_get_key_value(ti, 0) as Quaternion
+			track_by_bone[bname] = ti
+
+	var calc_global_basis := func(bname: String, overrides: Dictionary) -> Basis:
+		var chain: Array[int] = []
+		var bi := skel.find_bone(bname)
+		while bi >= 0:
+			chain.push_front(bi)
+			bi = skel.get_bone_parent(bi)
+		var b := Basis.IDENTITY
+		for idx in chain:
+			var nm := skel.get_bone_name(idx)
+			var q: Quaternion
+			if overrides.has(nm):
+				q = overrides[nm] as Quaternion
+			elif idle_quats.has(nm):
+				q = idle_quats[nm] as Quaternion
+			else:
+				q = skel.get_bone_rest(idx).basis.get_rotation_quaternion()
+			b = b * Basis(q)
+		return b
+
+	var basis_from_y_up := func(y_dir: Vector3, up_hint: Vector3) -> Basis:
+		var y := y_dir.normalized()
+		var z := up_hint.cross(y).normalized()
+		var x := y.cross(z).normalized()
+		return Basis(x, y, z)
+
+	var hand_r_basis := func(tip_dir: Vector3, up_hint: Vector3) -> Basis:
+		var z := tip_dir.normalized()
+		var y := z.cross(up_hint).normalized()
+		var x := y.cross(z).normalized()
+		return Basis(x, y, z)
+
+	var solve_pose := func(tip_dir: Vector3, arm_r_y: Vector3, fore_r_y: Vector3, arm_l_y: Vector3, fore_l_y: Vector3) -> Dictionary:
+		var ov: Dictionary = {}
+		var targets: Array = [
+			["DEF-upper_arm.R", basis_from_y_up.call(arm_r_y, Vector3.UP)],
+			["DEF-forearm.R", basis_from_y_up.call(fore_r_y, Vector3.UP)],
+			["DEF-hand.R", hand_r_basis.call(tip_dir, Vector3.UP)],
+			["DEF-upper_arm.L", basis_from_y_up.call(arm_l_y, Vector3.DOWN)],
+			["DEF-forearm.L", basis_from_y_up.call(fore_l_y, Vector3.DOWN)],
+		]
+		for pair in targets:
+			var bn: String = pair[0]
+			var target_gb: Basis = pair[1]
+			var bi := skel.find_bone(bn)
+			if bi < 0:
+				continue
+			var pi := skel.get_bone_parent(bi)
+			var parent_gb: Basis = calc_global_basis.call(skel.get_bone_name(pi), ov) if pi >= 0 else Basis.IDENTITY
+			ov[bn] = (parent_gb.inverse() * target_gb).orthonormalized().get_rotation_quaternion()
+		return ov
+
+	# Windup: stave drawn high & slightly back as crystal charges
+	var pose_charge: Dictionary = solve_pose.call(
+		Vector3(-0.08, 0.52, 0.85),  # tuning fork angled high forward-up
+		Vector3(-0.32, 0.25, 0.91),  # right arm raised high
+		Vector3(-0.18, 0.48, 0.86),  # right forearm poised
+		Vector3(0.24, -0.35, 0.90),  # left hand poised at chest
+		Vector3(-0.18, 0.15, 0.97)
+	)
+	# Thrust Release: right arm drives stave forward aiming glowing crystal straight at target!
+	var pose_thrust: Dictionary = solve_pose.call(
+		Vector3(0.0, 0.12, 0.99),    # stave tuning fork aimed straight at target!
+		Vector3(0.06, 0.14, 0.98),   # right arm extended straight forward
+		Vector3(0.04, 0.16, 0.98),   # right forearm driven straight forward
+		Vector3(0.46, 0.08, 0.88),   # left arm sweeps open in harmonic channeling gesture!
+		Vector3(0.54, 0.22, 0.81)
+	)
+
+	for bn: String in pose_charge:
+		if not track_by_bone.has(bn):
+			continue
+		var ti: int = track_by_bone[bn]
+		while st.track_get_key_count(ti) > 0:
+			st.track_remove_key(ti, 0)
+		var q_chg: Quaternion = pose_charge[bn]
+		var q_thr: Quaternion = pose_thrust[bn]
+		var q_end: Quaternion = idle_quats.get(bn, q_thr)
+		st.rotation_track_insert_key(ti, 0.00, q_chg)
+		st.rotation_track_insert_key(ti, 0.08, q_thr)
+		st.rotation_track_insert_key(ti, 0.22, q_thr)
+		st.rotation_track_insert_key(ti, 0.42, q_end)
+
+	var lib := _anim_player.get_animation_library("")
+	if lib != null:
+		lib.add_animation("CastStaff", st)
 
 
 func _play_anim(anim_name: String, force: bool = false) -> void:
@@ -737,13 +849,15 @@ func _play_anim(anim_name: String, force: bool = false) -> void:
 			speed = 2.4
 		"ShootCrossbow":
 			speed = 1.05
+		"CastStaff":
+			speed = 1.15
 		"CastSlam":
 			speed = 1.45
 		"Run":
 			speed = 1.25
 		"Hit":
 			speed = 1.3
-	_anim_player.play(anim_name, 0.07 if anim_name == "ShootCrossbow" else 0.12, speed)
+	_anim_player.play(anim_name, 0.06 if anim_name in ["ShootCrossbow", "CastStaff"] else 0.12, speed)
 
 
 # --- Live 3D Equipment Visuals (Weapons, Helms, Chests, Gloves & Boots) ---------------

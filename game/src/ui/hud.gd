@@ -636,6 +636,11 @@ func _sync_tonics_and_buffs() -> void:
 
 
 func _sync_loadout() -> void:
+	if is_instance_valid(_primary_btn):
+		if _primary_btn.skill_id != GameState.primary_skill_id:
+			_primary_btn.configure(GameState.primary_skill_id, true)
+		else:
+			_primary_btn.refresh_weapon_style()
 	for btn in _skill_buttons:
 		if not btn.skill_id.is_empty():
 			_cooldown_ends[btn.skill_id] = _clock + btn.get_cooldown_left()

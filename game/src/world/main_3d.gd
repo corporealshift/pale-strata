@@ -468,31 +468,17 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 	GameState.unspent_stat_points = 3
 	GameState.unspent_perk_points = 1
 
-	# Visual inspection showcasing our expansive Colorado-meets-Greece Overworld!
+	# Visual inspection showcasing Surveyor ShootCrossbow & Resonant CastStaff animations!
 	var shots: Array[Dictionary] = [
 		{
-			"name": "01_ow_foothills_trail.png", "floor": -1, "mode": "ow_foothills",
-			"rarity": "magic", "vseed": 1101, "tag": "quake",
-			"equip": ["survey_pick", "lamp_helm", "survey_rig", "riveted_grips", "iron_shod_boots"],
-			"cam": Vector3(13.0, 16.5, 16.0), "look": Vector3(0.0, 1.0, -3.5),
+			"name": "01_surveyor_crossbow.png", "floor": -1, "mode": "anim_surveyor",
+			"class_id": "surveyor",
+			"cam": Vector3(4.2, 3.6, 5.2), "look": Vector3(0.3, 1.1, 0.3),
 		},
 		{
-			"name": "02_ow_aqueduct_gorge.png", "floor": -1, "mode": "ow_aqueduct",
-			"rarity": "rare", "vseed": 2202, "tag": "harmonic",
-			"equip": ["fissure_glaive", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
-			"cam": Vector3(15.5, 18.0, 18.5), "look": Vector3(3.0, 1.4, -3.0),
-		},
-		{
-			"name": "03_ow_watchtower_bluff.png", "floor": -1, "mode": "ow_watchtower",
-			"rarity": "rare", "vseed": 3303, "tag": "precision",
-			"equip": ["harpoon_bow", "ossuary_crown", "stalker_carapace", "riveted_grips", "dredger_greaves"],
-			"cam": Vector3(16.0, 18.5, 19.0), "look": Vector3(-4.0, 1.8, -3.5),
-		},
-		{
-			"name": "04_ow_cliff_temple.png", "floor": -1, "mode": "ow_temple",
-			"rarity": "unique", "vseed": 4404, "tag": "quake",
-			"equip": ["runed_waraxe", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
-			"cam": Vector3(15.0, 17.0, 18.5), "look": Vector3(0.0, 2.0, -5.5),
+			"name": "02_resonant_stave.png", "floor": -1, "mode": "anim_resonant",
+			"class_id": "resonant",
+			"cam": Vector3(4.2, 3.6, 5.2), "look": Vector3(0.3, 1.1, 0.3),
 		},
 	]
 
@@ -509,44 +495,49 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 			if is_instance_valid(e):
 				e.set_physics_process(false)
 
-		GameState.inventory.clear()
-		var item_rar := String(s.get("rarity", "rare"))
-		var base_seed := int(s.get("vseed", 1001))
-		var tag := String(s.get("tag", "quake"))
-		var slot_idx := 0
-		for base_id: String in s.get("equip", []):
-			var bdef: Dictionary = DataLoader.item_bases_by_id.get(base_id, {})
-			if bdef.is_empty():
-				continue
-			var mods: Array = bdef.get("modifiers", []).duplicate(true)
-			mods.append({"key": "damage_pct", "skill_tag": tag, "value": 0.25, "source": "affix"})
-			var fake_item := {
-				"base_id": base_id,
-				"name": String(bdef["name"]),
-				"slot": String(bdef["slot"]),
-				"rarity": item_rar,
-				"item_level": 7,
-				"visual_seed": base_seed + slot_idx * 37,
-				"modifiers": mods,
-			}
-			slot_idx += 1
-			GameState.inventory.add(fake_item)
-			GameState.inventory.equip(int(fake_item["uid"]))
+		if s.has("class_id"):
+			GameState.init_character(String(s["class_id"]))
+		else:
+			GameState.inventory.clear()
+			var item_rar := String(s.get("rarity", "rare"))
+			var base_seed := int(s.get("vseed", 1001))
+			var tag := String(s.get("tag", "quake"))
+			var slot_idx := 0
+			for base_id: String in s.get("equip", []):
+				var bdef: Dictionary = DataLoader.item_bases_by_id.get(base_id, {})
+				if bdef.is_empty():
+					continue
+				var mods: Array = bdef.get("modifiers", []).duplicate(true)
+				mods.append({"key": "damage_pct", "skill_tag": tag, "value": 0.25, "source": "affix"})
+				var fake_item := {
+					"base_id": base_id,
+					"name": String(bdef["name"]),
+					"slot": String(bdef["slot"]),
+					"rarity": item_rar,
+					"item_level": 7,
+					"visual_seed": base_seed + slot_idx * 37,
+					"modifiers": mods,
+				}
+				slot_idx += 1
+				GameState.inventory.add(fake_item)
+				GameState.inventory.equip(int(fake_item["uid"]))
 
 		_hud.visible = true
 		var mode := String(s["mode"])
-		if mode == "ow_foothills":
-			_player.place_at(Vector3(1.5, 0.08, 37.0), Vector3(0.1, 0.0, -1.0).normalized())
-			_camera_pivot.position = Vector3(1.5, 0.0, 35.0)
-		elif mode == "ow_aqueduct":
-			_player.place_at(Vector3(6.5, 0.08, 4.0), Vector3(0.35, 0.0, -0.94).normalized())
-			_camera_pivot.position = Vector3(11.0, 0.0, -1.5)
-		elif mode == "ow_watchtower":
-			_player.place_at(Vector3(-44.0, 0.08, -26.0), Vector3(-0.6, 0.0, -0.8).normalized())
-			_camera_pivot.position = Vector3(-49.0, 0.0, -31.0)
-		elif mode == "ow_temple":
-			_player.place_at(Vector3(0.0, 0.08, -66.0), Vector3.FORWARD)
-			_camera_pivot.position = Vector3(0.0, 0.0, -72.0)
+		if mode == "anim_surveyor":
+			_player.place_at(Vector3(0.0, 0.08, 56.0), Vector3(0.75, 0.0, 0.66).normalized())
+			_camera_pivot.position = Vector3(0.0, 0.0, 56.0)
+			_player.cast_skill(GameState.primary_skill_id, Vector2.ZERO, false)
+			_player._anim_player.play("ShootCrossbow", 0.0, 1.0)
+			_player._anim_player.seek(0.05, true)
+			_player._anim_player.pause()
+		elif mode == "anim_resonant":
+			_player.place_at(Vector3(0.0, 0.08, 56.0), Vector3(0.75, 0.0, 0.66).normalized())
+			_camera_pivot.position = Vector3(0.0, 0.0, 56.0)
+			_player.cast_skill(GameState.primary_skill_id, Vector2.ZERO, false)
+			_player._anim_player.play("CastStaff", 0.0, 1.0)
+			_player._anim_player.seek(0.14, true)
+			_player._anim_player.pause()
 		_camera.position = s["cam"]
 		_camera.look_at(_camera_pivot.global_position + s["look"], Vector3.UP)
 
