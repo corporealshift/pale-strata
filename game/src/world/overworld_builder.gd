@@ -13,6 +13,7 @@ const OW_KIT := "res://assets/models/overworld_kit.glb"
 const S1_KIT := "res://assets/models/stratum1_kit.glb"
 const NPC_KIT := "res://assets/models/npc_kit.glb"
 const TERRAIN_SHADER := "res://assets/shaders/terrain_splat.gdshader"
+const STREAM_SHADER := "res://assets/shaders/mountain_stream.gdshader"
 
 ## 9 expansive interconnected wilderness clearings (X in [-78, +78], Z in [-82, +70])
 const ZONES: Array[Dictionary] = [
@@ -67,10 +68,12 @@ const TRAIL_PATHS: Array[Array] = [
 	],
 ]
 
-## Rocky mountain creek bed running beneath the Broken Aqueduct & arched footbridge!
+## Rocky mountain creek bed running cleanly out of the eastern cliff gorge beneath the Broken Aqueduct & arched footbridge!
 const CREEK_PATH: Array[Vector2] = [
-	Vector2(24.0, -13.0), Vector2(18.0, -6.0), Vector2(11.0, 0.0), Vector2(2.0, 4.0), Vector2(-9.0, 8.0),
+	Vector2(30.0, -17.0), Vector2(24.0, -12.0), Vector2(18.0, -6.0), Vector2(11.0, 0.0), Vector2(2.0, 4.0), Vector2(-10.0, 8.5), Vector2(-18.0, 11.5),
 ]
+const BRIDGE_CENTER := Vector3(5.74, 0.0, 2.34)
+const BRIDGE_YAW_DEG := 114.0
 
 
 static func build(run_seed: int, player: Player3D) -> StratumFloor:
@@ -155,30 +158,26 @@ static func build(run_seed: int, player: Player3D) -> StratumFloor:
 	_add_post(floor_map, Vector3(-13.5, 0.0, 25.0), 1.0)
 
 	# =========================================================================
-	# LANDMARK 2: BROKEN AQUEDUCT & WATERFALL CREEK GORGE (Concept Art Centerpiece!)
+	# LANDMARK 2: BROKEN AQUEDUCT, FLOWING MOUNTAIN STREAM & ARCHED FOOTBRIDGE
 	# =========================================================================
 	_place_kit_scaled(floor_map, ow_kit, "DryAqueductSpan", Vector3(15.5, 0.0, -6.5), -26.0, Vector3(1.22, 1.25, 1.22))
 	_place_kit_scaled(floor_map, ow_kit, "DryAqueductSpan", Vector3(26.5, 0.0, -11.5), -26.0, Vector3(1.18, 1.22, 1.18))
 	for ap in [Vector3(12.0, 0.0, -5.0), Vector3(19.0, 0.0, -8.2), Vector3(23.5, 0.0, -10.2), Vector3(29.5, 0.0, -13.0)]:
 		_add_post(floor_map, ap, 0.90)
 
-	# Sparkling mineral waterfall spilling down from the broken aqueduct into rocky creek pools!
-	var wf := RuinWater.create_wall_leak(4.6, -26.0)
-	wf.position = Vector3(18.5, 0.0, -7.2)
+	# Sparkling mineral waterfall pouring from the broken aqueduct arch straight into the carved stream!
+	var wf := RuinWater.create_wall_leak(5.6, -26.0)
+	wf.position = Vector3(20.8, -0.32, -8.2)
+	wf.scale = Vector3(1.85, 1.08, 1.65)
 	floor_map.add_child(wf)
-	_add_light(floor_map, Vector3(18.5, 1.8, -6.0), Color(0.45, 0.92, 1.0), 2.2, 9.0)
-	for cp_i in range(CREEK_PATH.size() - 1):
-		var a2: Vector2 = CREEK_PATH[cp_i]
-		var b2: Vector2 = CREEK_PATH[cp_i + 1]
-		var mid := (a2 + b2) * 0.5
-		var seg_len := a2.distance_to(b2)
-		var pool := RuinWater.create_puddle(seg_len * 0.95, 3.6)
-		pool.position = Vector3(mid.x, 0.02, mid.y)
-		pool.rotation.y = -atan2(b2.y - a2.y, b2.x - a2.x)
-		floor_map.add_child(pool)
+	_add_light(floor_map, Vector3(20.8, 1.6, -7.2), Color(0.45, 0.92, 1.0), 2.2, 9.5)
 
-	# Gracefully arched weathered Greek stone footbridge crossing the stream along the main trail!
-	_place_kit_scaled(floor_map, wild_kit, "StoneFootbridge", Vector3(5.8, -0.08, 1.8), 64.0, Vector3(0.95, 0.72, 0.92))
+	# Continuous flowing sunlit mountain stream mesh recessed cleanly inside the carved streambed!
+	_build_mountain_stream(floor_map, wild_kit, rng)
+
+	# Gracefully arched weathered Greek stone footbridge spanning PERPENDICULAR across the stream,
+	# aligned dead-on with the footpath, with real walkable sloped deck collision (zero clipping!)
+	_build_arched_bridge(floor_map, wild_kit)
 
 	var gorge_shrine := Shrine3D.new()
 	gorge_shrine.shrine_type = "mending"
@@ -377,7 +376,7 @@ static func _build_sculpted_terrain(floor_map: StratumFloor) -> void:
 	const MAX_X := 116.0
 	const MIN_Z := -122.0
 	const MAX_Z := 110.0
-	const N := 116
+	const N := 156
 	var dx := (MAX_X - MIN_X) / float(N)
 	var dz := (MAX_Z - MIN_Z) / float(N)
 
@@ -524,8 +523,11 @@ static func _sd_box(x: float, z: float, r: Rect2) -> float:
 
 
 static func _terrain_height(x: float, z: float, walk_dist: float) -> float:
+	# Carve a natural rocky mountain streambed channel along CREEK_PATH (y = -1.15m trough, sloped rocky banks!)
+	var cd := _dist_to_polyline(Vector2(x, z), CREEK_PATH)
+	var creek_carve := (1.0 - smoothstep(1.65, 4.35, cd)) * 1.18
 	if walk_dist <= 0.1:
-		return 0.0
+		return -creek_carve
 	# Dramatic terraced Colorado-Greek limestone cliff ledges rising outside the valleys!
 	var ramp := smoothstep(0.1, 13.5, walk_dist)
 	var macro := _fbm2(x * 0.035 + 1.7, z * 0.035 - 3.1)
@@ -533,7 +535,169 @@ static func _terrain_height(x: float, z: float, walk_dist: float) -> float:
 	var raw_h := ramp * (4.2 + macro * 8.5 + detail * 2.4)
 	# Subtle geological terrace stepping (sedimentary rock strata shelves!)
 	var step_h := floorf(raw_h / 2.2) * 2.2 + smoothstep(0.0, 2.2, fmod(raw_h, 2.2)) * 2.2
-	return lerpf(raw_h, step_h, 0.42)
+	return lerpf(raw_h, step_h, 0.42) - creek_carve * clampf(1.0 - ramp * 1.2, 0.0, 1.0)
+
+
+## Builds a continuous, smoothly subdivided curved mountain stream ribbon following CREEK_PATH
+## at y = -0.32m (tucked cleanly beneath both carved rocky banks), framed by river boulders & stream blockers.
+static func _build_mountain_stream(floor_map: StratumFloor, wild_kit: Node3D, rng: RandomNumberGenerator) -> void:
+	# Subdivide CREEK_PATH via Catmull-Rom-style smooth interpolation for graceful bends
+	var pts: Array[Vector2] = []
+	for i in range(CREEK_PATH.size() - 1):
+		var p0: Vector2 = CREEK_PATH[maxi(0, i - 1)]
+		var p1: Vector2 = CREEK_PATH[i]
+		var p2: Vector2 = CREEK_PATH[i + 1]
+		var p3: Vector2 = CREEK_PATH[mini(CREEK_PATH.size() - 1, i + 2)]
+		var sub_steps := 8
+		for s in range(sub_steps):
+			var t := float(s) / float(sub_steps)
+			var t2 := t * t
+			var t3 := t2 * t
+			var q := 0.5 * (
+				(2.0 * p1)
+				+ (-p0 + p2) * t
+				+ (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+				+ (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+			)
+			pts.append(q)
+	pts.append(CREEK_PATH[CREEK_PATH.size() - 1])
+
+	const WATER_Y := -0.32
+	const HALF_W := 3.15  # extends ~0.6m into each carved bank so edges tuck cleanly into rock!
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var dist_acc := 0.0
+	for i in range(pts.size()):
+		var p := pts[i]
+		if i > 0:
+			dist_acc += pts[i - 1].distance_to(p)
+		var tang: Vector2
+		if i == 0:
+			tang = (pts[1] - pts[0]).normalized()
+		elif i == pts.size() - 1:
+			tang = (pts[i] - pts[i - 1]).normalized()
+		else:
+			tang = (pts[i + 1] - pts[i - 1]).normalized()
+		var right := Vector2(-tang.y, tang.x)
+		var left_p := p - right * HALF_W
+		var right_p := p + right * HALF_W
+
+		st.set_normal(Vector3.UP)
+		st.set_uv(Vector2(0.0, dist_acc * 0.45))
+		st.add_vertex(Vector3(left_p.x, WATER_Y, left_p.y))
+
+		st.set_normal(Vector3.UP)
+		st.set_uv(Vector2(1.0, dist_acc * 0.45))
+		st.add_vertex(Vector3(right_p.x, WATER_Y, right_p.y))
+
+	for i in range(pts.size() - 1):
+		var a := i * 2
+		var b := a + 1
+		var c := a + 2
+		var d := a + 3
+		st.add_index(a)
+		st.add_index(b)
+		st.add_index(c)
+		st.add_index(b)
+		st.add_index(d)
+		st.add_index(c)
+
+	st.generate_tangents()
+	var smesh := st.commit()
+	var smat := ShaderMaterial.new()
+	smat.shader = load(STREAM_SHADER)
+	var stream_mi := MeshInstance3D.new()
+	stream_mi.name = "AqueductMountainStream"
+	stream_mi.mesh = smesh
+	stream_mi.material_override = smat
+	stream_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	floor_map.add_child(stream_mi)
+
+	# Natural rocky riverbank boulders & invisible stream-channel rail blockers (leaving bridge open!)
+	var river_body := StaticBody3D.new()
+	river_body.name = "MountainStreamBanks"
+	river_body.collision_layer = StratumFloor.LAYER_RAIL
+	river_body.collision_mask = 0
+	var bridge_2d := Vector2(BRIDGE_CENTER.x, BRIDGE_CENTER.z)
+	for i in range(0, pts.size() - 1, 2):
+		var p := pts[i]
+		var tang := (pts[mini(pts.size() - 1, i + 2)] - pts[i]).normalized()
+		var right := Vector2(-tang.y, tang.x)
+		# Keep the arched bridge crossing wide open for player & enemies!
+		if p.distance_to(bridge_2d) > 3.4:
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = Vector3(2.8, 3.0, 3.8)
+			cs.shape = bs
+			cs.position = Vector3(p.x, 1.0, p.y)
+			cs.rotation.y = -atan2(tang.y, tang.x)
+			river_body.add_child(cs)
+		# Place weathered limestone scree rocks tucked along the carved banks!
+		if i % 4 == 0 and p.distance_to(bridge_2d) > 4.6:
+			for side: float in [-1.0, 1.0]:
+				var bp: Vector2 = p + right * (side * rng.randf_range(3.3, 4.5))
+				if _dist_to_trails(bp) < 2.8:
+					continue
+				var bsc := rng.randf_range(0.55, 1.05)
+				var rname := "LimestoneScreeA" if rng.randf() < 0.5 else "LimestoneScreeB"
+				_place_kit_scaled(floor_map, wild_kit, rname, Vector3(bp.x, -0.18, bp.y), rng.randf_range(0.0, 360.0), Vector3(bsc, bsc * 0.78, bsc))
+	floor_map.add_child(river_body)
+
+
+## Places the Greek stone arched footbridge perpendicular across the carved stream along the main trail,
+## with a real multi-segment sloped walkable deck collider & parapet side rails so feet track the arch cleanly!
+static func _build_arched_bridge(floor_map: StratumFloor, wild_kit: Node3D) -> void:
+	const SC := Vector3(1.14, 0.86, 1.06)
+	var bpos := BRIDGE_CENTER + Vector3(0.0, -0.04, 0.0)
+	_place_kit_scaled(floor_map, wild_kit, "StoneFootbridge", bpos, BRIDGE_YAW_DEG, SC)
+
+	# Build matching smooth multi-segment walkable deck & side parapet collision in bridge-local frame
+	var bridge_root := Node3D.new()
+	bridge_root.name = "ArchedBridgePhysics"
+	bridge_root.position = bpos
+	bridge_root.rotation_degrees.y = BRIDGE_YAW_DEG
+	floor_map.add_child(bridge_root)
+
+	var deck_body := StaticBody3D.new()
+	deck_body.collision_layer = StratumFloor.LAYER_SOLID
+	deck_body.collision_mask = 0
+	bridge_root.add_child(deck_body)
+
+	var rail_body := StaticBody3D.new()
+	rail_body.collision_layer = StratumFloor.LAYER_RAIL
+	rail_body.collision_mask = 0
+	bridge_root.add_child(rail_body)
+
+	# Matches build_stone_footbridge() arch: x in [-4.2, +4.2] * SC.x, top surface y = (sin(t*pi)*0.72 + 0.15) * SC.y
+	var steps := 10
+	for i in range(steps):
+		var t0 := float(i) / float(steps)
+		var t1 := float(i + 1) / float(steps)
+		var x0 := (-4.2 + t0 * 8.4) * SC.x
+		var x1 := (-4.2 + t1 * 8.4) * SC.x
+		var y0 := (sin(t0 * PI) * 0.72 + 0.14) * SC.y
+		var y1 := (sin(t1 * PI) * 0.72 + 0.14) * SC.y
+		var cx := 0.5 * (x0 + x1)
+		var cy := 0.5 * (y0 + y1)
+		var seg_len := Vector2(x1 - x0, y1 - y0).length() + 0.14
+		var slope_ang := atan2(y1 - y0, x1 - x0)
+
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(seg_len, 0.36, 4.1 * SC.z)
+		cs.shape = bs
+		cs.position = Vector3(cx, cy - 0.18, 0.0)
+		cs.rotation.z = slope_ang
+		deck_body.add_child(cs)
+
+	# Low parapet side rails keeping player & enemies cleanly on the stone bridge deck
+	for sz_sign: float in [-1.0, 1.0]:
+		var rcs := CollisionShape3D.new()
+		var rbs := BoxShape3D.new()
+		rbs.size = Vector3(8.4 * SC.x, 2.2, 0.52)
+		rcs.shape = rbs
+		rcs.position = Vector3(0.0, 1.2, sz_sign * 2.15 * SC.z)
+		rail_body.add_child(rcs)
 
 
 static func _dist_to_trails(p: Vector2) -> float:
@@ -660,8 +824,8 @@ static func _place_canyon_cliffs_and_flora(floor_map: StratumFloor, wild_kit: No
 		for _fi in range(28):
 			var fx := rng.randf_range(inner.position.x, inner.end.x)
 			var fz := rng.randf_range(inner.position.y, inner.end.y)
-			# Keep the center of dirt trails clear so footpaths read cleanly from isometric camera!
-			if _dist_to_trails(Vector2(fx, fz)) < 2.25:
+			# Keep dirt trails and the carved mountain stream bed completely clear of grass clumps!
+			if _dist_to_trails(Vector2(fx, fz)) < 2.25 or _dist_to_polyline(Vector2(fx, fz), CREEK_PATH) < 4.5:
 				continue
 			var fpos := Vector3(fx, 0.0, fz)
 			var pick := rng.randf()
@@ -704,7 +868,7 @@ static func _pick_wild_spot(floor_map: StratumFloor, rect: Rect2, min_trail_dist
 		var z := rng.randf_range(rect.position.y, rect.end.y)
 		if _dist_to_trails(Vector2(x, z)) < min_trail_dist:
 			continue
-		if _dist_to_polyline(Vector2(x, z), CREEK_PATH) < 3.5:
+		if _dist_to_polyline(Vector2(x, z), CREEK_PATH) < 5.4:
 			continue
 		var pt := Vector3(x, 0.0, z)
 		if floor_map.is_clear_for_spawn(pt, clearance):

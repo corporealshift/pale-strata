@@ -475,31 +475,25 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 	GameState.unspent_stat_points = 3
 	GameState.unspent_perk_points = 1
 
-	# Visual inspection showcasing ALL 3 new hero models & resculpted fitted armor sets up close!
+	# Visual inspection showcasing the fixed Overworld Mountain Stream, Waterfall & Walkable Arched Footbridge!
 	var shots: Array[Dictionary] = [
 		{
-			"name": "01_delver_dredger_armor.png", "floor": -2, "mode": "hero_closeup",
-			"class_id": "delver", "rarity": "unique", "vseed": 2026, "tag": "quake",
-			"equip": ["fissure_glaive", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
-			"cam": Vector3(2.8, 2.3, 3.6), "look": Vector3(0.0, 1.05, 0.0),
-		},
-		{
-			"name": "02_delver_plate_gear.png", "floor": -2, "mode": "hero_closeup",
+			"name": "01_overworld_bridge_overview.png", "floor": -1, "mode": "ow_bridge_wide",
 			"class_id": "delver", "rarity": "rare", "vseed": 1104, "tag": "quake",
 			"equip": ["runed_waraxe", "lamp_helm", "shoring_plate", "riveted_grips", "hobnail_boots"],
-			"cam": Vector3(2.8, 2.3, 3.6), "look": Vector3(0.0, 1.05, 0.0),
+			"cam": Vector3(13.0, 14.5, 16.5), "look": Vector3(1.0, 0.4, -1.5),
 		},
 		{
-			"name": "03_surveyor_scout_gear.png", "floor": -2, "mode": "hero_closeup_xbow",
+			"name": "02_overworld_bridge_closeup.png", "floor": -1, "mode": "ow_bridge_close",
+			"class_id": "delver", "rarity": "rare", "vseed": 1104, "tag": "quake",
+			"equip": ["runed_waraxe", "lamp_helm", "shoring_plate", "riveted_grips", "hobnail_boots"],
+			"cam": Vector3(8.5, 7.2, 9.5), "look": Vector3(0.0, 0.6, 0.0),
+		},
+		{
+			"name": "03_overworld_aqueduct_waterfall.png", "floor": -1, "mode": "ow_waterfall",
 			"class_id": "surveyor", "rarity": "rare", "vseed": 3307, "tag": "precision",
 			"equip": ["harpoon_bow", "surveyor_tricorne", "padded_vest", "rope_wraps", "shaft_runners"],
-			"cam": Vector3(2.9, 2.3, 3.6), "look": Vector3(0.0, 1.05, 0.0),
-		},
-		{
-			"name": "04_resonant_archivist_gear.png", "floor": -2, "mode": "hero_closeup_staff",
-			"class_id": "resonant", "rarity": "unique", "vseed": 4412, "tag": "harmonic",
-			"equip": ["tuning_stave", "ossuary_crown", "archivist_mantle", "crystal_gauntlets", "shaft_runners"],
-			"cam": Vector3(2.9, 2.3, 3.6), "look": Vector3(0.0, 1.05, 0.0),
+			"cam": Vector3(11.5, 11.5, 13.5), "look": Vector3(0.5, 1.0, -1.0),
 		},
 	]
 
@@ -545,13 +539,15 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 
 		_hud.visible = true
 		var mode := String(s["mode"])
-		if mode.begins_with("hero_closeup"):
-			_player.place_at(Vector3(0.0, 0.08, 6.0), Vector3(0.55, 0.0, 0.84).normalized())
-			_camera_pivot.position = Vector3(0.0, 0.0, 6.0)
-			if mode == "hero_closeup_xbow":
-				_player._play_anim("ShootCrossbow", true)
-			elif mode == "hero_closeup_staff":
-				_player._play_anim("CastStaff", true)
+		if mode == "ow_bridge_wide":
+			_player.place_at(Vector3(5.74, 0.72, 2.34), Vector3(-0.4, 0.0, -0.9).normalized())
+			_camera_pivot.position = Vector3(8.5, 0.0, 0.5)
+		elif mode == "ow_bridge_close":
+			_player.place_at(Vector3(5.74, 0.72, 2.34), Vector3(-0.4, 0.0, -0.9).normalized())
+			_camera_pivot.position = Vector3(5.74, 0.0, 2.34)
+		elif mode == "ow_waterfall":
+			_player.place_at(Vector3(12.5, 0.08, -2.5), Vector3(0.8, 0.0, -0.6).normalized())
+			_camera_pivot.position = Vector3(17.5, 0.0, -6.5)
 		elif mode == "gear_ui":
 			for bid: String in ["runed_waraxe", "tuning_stave", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves", "quartz_pendant", "first_builder_seal", "monolith_hammer", "ossuary_crown"]:
 				var bdef: Dictionary = DataLoader.item_bases_by_id.get(bid, {})

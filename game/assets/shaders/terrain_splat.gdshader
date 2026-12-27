@@ -120,9 +120,14 @@ void fragment() {
 	nrm = mix(nrm, c_nrm, rock_w);
 	rgh = mix(rgh, c_rgh, rock_w);
 
+	// Wet dark river-pebble rock on carved creek banks & submerged riverbed below y = -0.08
+	float wet_w = smoothstep(-0.06, -0.42, v_world_pos.y);
+	col = mix(col, c_alb * vec3(0.46, 0.52, 0.50), wet_w * 0.90);
+	rgh = mix(rgh, 0.28, wet_w * 0.78);
+
 	ALBEDO = col;
 	NORMAL_MAP = nrm;
 	NORMAL_MAP_DEPTH = 0.85;
-	ROUGHNESS = clamp(rgh, 0.72, 0.98);
+	ROUGHNESS = clamp(rgh, 0.28, 0.98);
 	METALLIC = 0.0;
 }
