@@ -2,6 +2,7 @@ extends HBoxContainer
 class_name EnchantPage
 ## Lithic Enchanting & Strata Tonic Apothecary panel.
 ## Imbue gear with salvaged Strata Shards + Gold, and stock up on tactical Tonics.
+## Glyphs and tonics take turns in the right column, so each gets the full height to scroll.
 
 var _selected_uid: int = -1
 var _currency_label: Label
@@ -10,6 +11,10 @@ var _selected_header: Label
 var _ench_list: VBoxContainer
 var _tonic_list: VBoxContainer
 var _feedback: Label
+var _glyph_btn: Button
+var _tonic_btn: Button
+var _glyph_scroll: ScrollContainer
+var _tonic_scroll: ScrollContainer
 
 
 func _ready() -> void:
@@ -30,6 +35,7 @@ func _ready() -> void:
 	var scroll_items := ScrollContainer.new()
 	scroll_items.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll_items.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll_items.scroll_deadzone = 12
 	left.add_child(scroll_items)
 	_item_list = VBoxContainer.new()
 	_item_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -43,6 +49,16 @@ func _ready() -> void:
 	right.add_theme_constant_override("separation", 10)
 	add_child(right)
 
+	var toggles := HBoxContainer.new()
+	toggles.add_theme_constant_override("separation", 10)
+	right.add_child(toggles)
+	_glyph_btn = UiKit.button("LITHIC GLYPHS", Vector2(0.0, 50.0), 15)
+	_tonic_btn = UiKit.button("STRATA TONICS", Vector2(0.0, 50.0), 15)
+	for btn: Button in [_glyph_btn, _tonic_btn]:
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.pressed.connect(_show_tonics.bind(btn == _tonic_btn))
+		toggles.add_child(btn)
+
 	_selected_header = UiKit.label("Select an item on the left", 17, UiKit.GOLD)
 	right.add_child(_selected_header)
 
@@ -52,17 +68,33 @@ func _ready() -> void:
 	var scroll_ench := ScrollContainer.new()
 	scroll_ench.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll_ench.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll_ench.scroll_deadzone = 12
 	right.add_child(scroll_ench)
+	_glyph_scroll = scroll_ench
 	_ench_list = VBoxContainer.new()
 	_ench_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_ench_list.add_theme_constant_override("separation", 6)
 	scroll_ench.add_child(_ench_list)
 
-	var sep := UiKit.label("STRATA TONICS (BUY WITH GOLD)", 15, UiKit.GOLD)
-	right.add_child(sep)
+	_tonic_scroll = ScrollContainer.new()
+	_tonic_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tonic_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_tonic_scroll.scroll_deadzone = 12
+	right.add_child(_tonic_scroll)
 	_tonic_list = VBoxContainer.new()
-	_tonic_list.add_theme_constant_override("separation", 6)
-	right.add_child(_tonic_list)
+	_tonic_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tonic_list.add_theme_constant_override("separation", 10)
+	_tonic_scroll.add_child(_tonic_list)
+	_show_tonics(false)
+
+
+func _show_tonics(show_tonics: bool) -> void:
+	_tonic_scroll.visible = show_tonics
+	_glyph_scroll.visible = not show_tonics
+	_selected_header.visible = not show_tonics
+	_feedback.text = ""
+	UiKit.set_highlight(_tonic_btn, show_tonics)
+	UiKit.set_highlight(_glyph_btn, not show_tonics)
 
 
 func refresh() -> void:
@@ -103,8 +135,11 @@ func refresh() -> void:
 			btn.pressed.connect(func() -> void:
 				_selected_uid = uid
 				_feedback.text = ""
+				_glyph_scroll.scroll_vertical = 0
 				refresh()
 			)
+			btn.mouse_filter = Control.MOUSE_FILTER_PASS
+			btn.clip_text = true
 			_item_list.add_child(btn)
 
 	for c in _ench_list.get_children():
@@ -114,6 +149,10 @@ func refresh() -> void:
 		_selected_header.text = "No item selected"
 	else:
 		_selected_header.text = "Imbue: %s (%s)" % [String(sel_item["name"]), String(sel_item["slot"]).capitalize()]
+		var current: Variant = sel_item.get("enchantment", {})
+		var current_id := String(current.get("id", "")) if current is Dictionary else ""
+		if not current_id.is_empty():
+			_selected_header.text += "  ·  replaces %s" % current["name"]
 		var item_slot := String(sel_item.get("slot", ""))
 		for ench_id: String in DataLoader.enchantments_by_id:
 			var edef: Dictionary = DataLoader.enchantments_by_id[ench_id]
@@ -123,6 +162,7 @@ func refresh() -> void:
 			var st := UiKit.box(Color(0.10, 0.12, 0.16), Color(0.24, 0.28, 0.34), 1, 6)
 			st.set_content_margin_all(8.0)
 			card.add_theme_stylebox_override("panel", st)
+			card.mouse_filter = Control.MOUSE_FILTER_PASS
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 10)
 			card.add_child(row)
@@ -133,8 +173,9 @@ func refresh() -> void:
 				String(edef["description"]), int(edef["shard_cost"]), int(edef["gold_cost"])
 			], 13, UiKit.DIM))
 			row.add_child(info)
-			var reason := GameState.can_enchant_item(sel_item, ench_id)
+			var reason := "IMBUED" if ench_id == current_id else GameState.can_enchant_item(sel_item, ench_id)
 			var btn := UiKit.button("IMBUE" if reason.is_empty() else reason, Vector2(138.0, 46.0), 14)
+			btn.mouse_filter = Control.MOUSE_FILTER_PASS
 			btn.disabled = not reason.is_empty()
 			btn.pressed.connect(func() -> void:
 				if GameState.enchant_item(_selected_uid, ench_id):
@@ -155,11 +196,12 @@ func refresh() -> void:
 		var cost := int(tdef.get("gold_cost", 30))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
-		var lbl := UiKit.label("%s (%d/%d) — %s" % [String(tdef["name"]), count, cap, String(tdef["description"])], 13, Color(String(tdef.get("color_hex", "#ffffff"))))
+		var lbl := UiKit.label("%s (%d/%d) — %s" % [String(tdef["name"]), count, cap, String(tdef["description"])], 15, Color(String(tdef.get("color_hex", "#ffffff"))))
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(lbl)
-		var b_btn := UiKit.button("BUY %dg" % cost if count < cap else "FULL", Vector2(118.0, 42.0), 13)
+		var b_btn := UiKit.button("BUY %dg" % cost if count < cap else "FULL", Vector2(128.0, 52.0), 14)
+		b_btn.mouse_filter = Control.MOUSE_FILTER_PASS
 		b_btn.disabled = count >= cap or GameState.gold < cost
 		b_btn.pressed.connect(func() -> void:
 			if GameState.buy_tonic(tid):
