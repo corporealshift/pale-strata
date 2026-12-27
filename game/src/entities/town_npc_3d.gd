@@ -213,7 +213,8 @@ func _process(delta: float) -> void:
 		_model.rotation = Vector3.ZERO
 		_model.scale = Vector3.ONE
 		if is_walking and _anim.has_animation("Walk"):
-			var walk_rate := clampf(_walk_speed / 1.28, 0.88, 1.32)
+			# 24f @ 24fps = 1.00s cycle covering ~1.04m -> exact 1:1 foot-locked stride speed!
+			var walk_rate := clampf(_walk_speed / 1.04, 0.92, 1.50)
 			_play_anim("Walk", walk_rate, 0.20)
 		elif _work_style == "smith" and not player_very_close and _anim.has_animation("Smith"):
 			_play_anim("Smith", 0.96, 0.24)

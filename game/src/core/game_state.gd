@@ -321,6 +321,8 @@ func _recharge_flask() -> void:
 
 
 func add_gold(amount: int) -> void:
+	if amount <= 0:
+		return
 	gold += amount
 	gold_changed.emit()
 

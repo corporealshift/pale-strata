@@ -58,8 +58,9 @@ func _roll_item_level() -> int:
 ## prefix is "gold" or "guardian_gold": which amounts in strata.json to use.
 func _drop_gold(pos: Vector3, prefix: String) -> void:
 	var amount := _rng.randi_range(int(_drops[prefix + "_min"]), int(_drops[prefix + "_max"]))
+	var floor_bonus := maxi(0, floor_map.floor_number - 1)
 	var pile := GroundGold3D.new()
-	pile.amount = roundi(amount * (1.0 + float(_drops["gold_per_floor"]) * (floor_map.floor_number - 1)))
+	pile.amount = maxi(1, roundi(amount * (1.0 + float(_drops["gold_per_floor"]) * floor_bonus)))
 	_place(pile, pos)
 
 

@@ -414,94 +414,111 @@ def build_npc_animations(arm, pose_preset, include_smith=False):
     push_action_to_nla(arm, act_idle, "Idle", 40)
 
     # -------------------------------------------------------------------------
-    # 2. Walk (32f @ 24fps = 1.33s full 8-phase biomechanical walk with deep knee bend!)
+    # 2. Walk (24f @ 24fps = 1.00s grounded casual village walk — narrow stance, natural ~0.50m step,
+    #    crisp knee bend, and mathematically locked planted foot on every single frame!)
     # -------------------------------------------------------------------------
     act_walk = bpy.data.actions.new(name="Walk")
     arm.animation_data.action = act_walk
     carry_hands = pose_preset in ("basket",)
     hold_right = pose_preset in ("staff", "guard", "tankard", "smith")
 
+    # Rest ankle height above ground so planted foot ALWAYS kisses the cobblestones cleanly!
+    clear_pose(arm)
+    rest_ankle_z = min(
+        arm.pose.bones["DEF-foot.L"].head.z,
+        arm.pose.bones["DEF-foot.R"].head.z,
+    )
+
+    def ground_lowest_foot():
+        bpy.context.view_layer.update()
+        fl_z = arm.pose.bones["DEF-foot.L"].head.z
+        fr_z = arm.pose.bones["DEF-foot.R"].head.z
+        dz = rest_ankle_z - min(fl_z, fr_z)
+        pb_hips = arm.pose.bones.get("DEF-hips")
+        if pb_hips:
+            rest_m = pb_hips.bone.matrix_local.to_3x3()
+            pb_hips.location += rest_m.inverted() @ Vector((0.0, 0.0, dz))
+            bpy.context.view_layer.update()
+
     def set_walk_frame(f, phase_idx):
         clear_pose(arm)
         mirror = phase_idx >= 4
         p = phase_idx % 4
         sgn = -1.0 if mirror else 1.0
-        # Map lead/trail sides cleanly
         t_lead, s_lead = ("DEF-thigh.R", "DEF-shin.R") if mirror else ("DEF-thigh.L", "DEF-shin.L")
         t_trail, s_trail = ("DEF-thigh.L", "DEF-shin.L") if mirror else ("DEF-thigh.R", "DEF-shin.R")
         u_opp, f_opp = ("DEF-upper_arm.L", "DEF-forearm.L") if mirror else ("DEF-upper_arm.R", "DEF-forearm.R")
         u_same, f_same = ("DEF-upper_arm.R", "DEF-forearm.R") if mirror else ("DEF-upper_arm.L", "DEF-forearm.L")
-        x_lead = -0.03 if mirror else 0.03
+        # Gently adduct thighs INWARD toward the centerline so legs track naturally (dx ~ 0.12m, not wide straddle!)
+        x_lead = 0.045 if mirror else -0.045
         x_trail = -x_lead
 
         if p == 0:
-            # Contact: lead heel strikes forward, trailing leg pushes off behind with bent knee
-            set_bone_world_offset(arm, "DEF-hips", (0.0, 0.0, -0.028))
-            apply_world_rot_delta(arm, "DEF-hips", ry_deg=3.0 * sgn, rz_deg=-7.0 * sgn)
-            apply_world_rot_delta(arm, "DEF-spine.002", rx_deg=5.0, rz_deg=10.0 * sgn)
-            apply_world_rot_delta(arm, "DEF-head", rx_deg=-3.5, rz_deg=-3.0 * sgn)
-            aim_bone_dir(arm, t_lead, (x_lead, -0.48, -0.88))
-            aim_bone_dir(arm, s_lead, (x_lead, -0.34, -0.94))
-            aim_bone_dir(arm, t_trail, (x_trail, 0.44, -0.89))
-            aim_bone_dir(arm, s_trail, (x_trail, 0.74, -0.67))
-            arm_fwd, arm_bck = (-0.42, -0.66), (0.38, 0.16)
+            # Contact: casual front heel strike (y ~ -0.24m), back toe push-off (y ~ +0.26m) -> ~0.50m step!
+            apply_world_rot_delta(arm, "DEF-hips", ry_deg=2.2 * sgn, rz_deg=-4.5 * sgn)
+            apply_world_rot_delta(arm, "DEF-spine.002", rx_deg=3.5, rz_deg=6.5 * sgn)
+            apply_world_rot_delta(arm, "DEF-head", rx_deg=-2.5, rz_deg=-2.0 * sgn)
+            aim_bone_dir(arm, t_lead, (x_lead, -0.32, -0.94))
+            aim_bone_dir(arm, s_lead, (x_lead * 0.5, -0.24, -0.97))
+            aim_bone_dir(arm, t_trail, (x_trail, 0.25, -0.96))
+            aim_bone_dir(arm, s_trail, (x_trail * 0.5, 0.44, -0.89))
+            arm_fwd, arm_bck = (-0.28, -0.50), (0.24, 0.08)
         elif p == 1:
-            # Down / Weight-Loading: lead knee bends under weight, trailing heel kicks UP with deep 78° bend!
-            set_bone_world_offset(arm, "DEF-hips", (0.0, 0.0, -0.062))
-            apply_world_rot_delta(arm, "DEF-hips", ry_deg=4.2 * sgn, rz_deg=-4.5 * sgn)
-            apply_world_rot_delta(arm, "DEF-spine.002", rx_deg=6.5, rz_deg=6.0 * sgn)
-            apply_world_rot_delta(arm, "DEF-head", rx_deg=-4.5, rz_deg=-1.8 * sgn)
-            aim_bone_dir(arm, t_lead, (x_lead, -0.36, -0.93))
-            aim_bone_dir(arm, s_lead, (x_lead, 0.18, -0.98))
-            aim_bone_dir(arm, t_trail, (x_trail, 0.24, -0.97))
-            aim_bone_dir(arm, s_trail, (x_trail, 0.90, -0.43))
-            arm_fwd, arm_bck = (-0.30, -0.54), (0.28, 0.06)
+            # Down / Weight-Loading: planted knee absorbs weight, trailing heel lifts with crisp ~62° knee bend!
+            apply_world_rot_delta(arm, "DEF-hips", ry_deg=3.0 * sgn, rz_deg=-2.8 * sgn)
+            apply_world_rot_delta(arm, "DEF-spine.002", rx_deg=4.2, rz_deg=4.0 * sgn)
+            apply_world_rot_delta(arm, "DEF-head", rx_deg=-3.0, rz_deg=-1.2 * sgn)
+            aim_bone_dir(arm, t_lead, (x_lead, -0.22, -0.97))
+            aim_bone_dir(arm, s_lead, (x_lead * 0.5, 0.08, -0.995))
+            aim_bone_dir(arm, t_trail, (x_trail, 0.14, -0.98))
+            aim_bone_dir(arm, s_trail, (x_trail * 0.5, 0.78, -0.62))
+            arm_fwd, arm_bck = (-0.18, -0.40), (0.18, 0.02)
         elif p == 2:
-            # Passing: support leg straightens over foot, swinging knee drives UP with deep 76° folded shin!
-            set_bone_world_offset(arm, "DEF-hips", (0.0, 0.0, 0.016))
-            apply_world_rot_delta(arm, "DEF-hips", ry_deg=-2.5 * sgn, rz_deg=0.0)
-            apply_world_rot_delta(arm, "DEF-spine.002", rx_deg=3.5, rz_deg=0.0)
-            apply_world_rot_delta(arm, "DEF-head", rx_deg=-2.5, rz_deg=0.0)
-            aim_bone_dir(arm, t_lead, (x_lead * 0.6, -0.04, -0.999))
-            aim_bone_dir(arm, s_lead, (x_lead * 0.6, 0.06, -0.998))
-            aim_bone_dir(arm, t_trail, (x_trail, -0.44, -0.89))
-            aim_bone_dir(arm, s_trail, (x_trail, 0.76, -0.65))
-            arm_fwd, arm_bck = (0.02, -0.26), (0.02, -0.26)
+            # Passing: planted leg straight underneath hip, swinging knee drives forward with ~60° bent shin!
+            apply_world_rot_delta(arm, "DEF-hips", ry_deg=-1.8 * sgn, rz_deg=0.0)
+            apply_world_rot_delta(arm, "DEF-spine.002", rx_deg=2.5, rz_deg=0.0)
+            apply_world_rot_delta(arm, "DEF-head", rx_deg=-2.0, rz_deg=0.0)
+            aim_bone_dir(arm, t_lead, (x_lead * 0.8, 0.00, -0.999))
+            aim_bone_dir(arm, s_lead, (x_lead * 0.4, 0.03, -0.999))
+            aim_bone_dir(arm, t_trail, (x_trail, -0.30, -0.95))
+            aim_bone_dir(arm, s_trail, (x_trail * 0.5, 0.62, -0.78))
+            arm_fwd, arm_bck = (0.02, -0.22), (0.02, -0.22)
         else:
-            # High-Point / Reach: support leg pushes behind, swinging knee high forward as shin extends!
-            set_bone_world_offset(arm, "DEF-hips", (0.0, 0.0, 0.024))
-            apply_world_rot_delta(arm, "DEF-hips", ry_deg=-3.2 * sgn, rz_deg=4.5 * sgn)
-            apply_world_rot_delta(arm, "DEF-spine.002", rx_deg=4.0, rz_deg=-6.0 * sgn)
-            apply_world_rot_delta(arm, "DEF-head", rx_deg=-3.0, rz_deg=2.0 * sgn)
-            aim_bone_dir(arm, t_lead, (x_lead, 0.24, -0.97))
-            aim_bone_dir(arm, s_lead, (x_lead, 0.44, -0.90))
-            aim_bone_dir(arm, t_trail, (x_trail, -0.56, -0.83))
-            aim_bone_dir(arm, s_trail, (x_trail, -0.14, -0.99))
-            arm_fwd, arm_bck = (0.28, 0.08), (-0.30, -0.54)
+            # High-Point / Reach: planted leg begins push-off behind, swinging knee reaches forward to plant!
+            apply_world_rot_delta(arm, "DEF-hips", ry_deg=-2.2 * sgn, rz_deg=3.0 * sgn)
+            apply_world_rot_delta(arm, "DEF-spine.002", rx_deg=3.0, rz_deg=-4.2 * sgn)
+            apply_world_rot_delta(arm, "DEF-head", rx_deg=-2.2, rz_deg=1.4 * sgn)
+            aim_bone_dir(arm, t_lead, (x_lead, 0.16, -0.985))
+            aim_bone_dir(arm, s_lead, (x_lead * 0.5, 0.24, -0.97))
+            aim_bone_dir(arm, t_trail, (x_trail, -0.38, -0.92))
+            aim_bone_dir(arm, s_trail, (x_trail * 0.5, -0.06, -0.995))
+            arm_fwd, arm_bck = (0.18, 0.04), (-0.20, -0.42)
 
         if carry_hands:
             apply_arm_preset(arm, pose_preset)
         else:
-            # Natural counter-swinging arms (keep right hand steady if holding tall staff/halberd/tankard!)
-            ux_opp = 0.20 if mirror else -0.20
+            ux_opp = 0.18 if mirror else -0.18
             ux_same = -ux_opp
             if hold_right and u_opp == "DEF-upper_arm.R":
-                aim_bone_dir(arm, "DEF-upper_arm.R", (-0.28, -0.26, -0.92))
+                aim_bone_dir(arm, "DEF-upper_arm.R", (-0.28, -0.24, -0.92))
                 aim_bone_dir(arm, "DEF-forearm.R", (-0.12, -0.78, -0.58))
             else:
-                aim_bone_dir(arm, u_opp, (ux_opp, arm_fwd[0], -0.88))
-                aim_bone_dir(arm, f_opp, (ux_opp * 0.65, arm_fwd[1], -0.76))
+                aim_bone_dir(arm, u_opp, (ux_opp, arm_fwd[0], -0.92))
+                aim_bone_dir(arm, f_opp, (ux_opp * 0.6, arm_fwd[1], -0.84))
             if hold_right and u_same == "DEF-upper_arm.R":
                 aim_bone_dir(arm, "DEF-upper_arm.R", (-0.28, -0.20, -0.93))
                 aim_bone_dir(arm, "DEF-forearm.R", (-0.12, -0.76, -0.60))
             else:
-                aim_bone_dir(arm, u_same, (ux_same, arm_bck[0], -0.88))
-                aim_bone_dir(arm, f_same, (ux_same * 0.65, arm_bck[1], -0.88))
+                aim_bone_dir(arm, u_same, (ux_same, arm_bck[0], -0.92))
+                aim_bone_dir(arm, f_same, (ux_same * 0.6, arm_bck[1], -0.92))
+
+        # Automatically lock the planted foot squarely onto the ground plane on every keyframe!
+        ground_lowest_foot()
         keyframe_animated_bones(arm, f, ANIM_BONES)
 
-    for fi, pidx in [(1, 0), (5, 1), (9, 2), (13, 3), (17, 4), (21, 5), (25, 6), (29, 7), (32, 0)]:
+    for fi, pidx in [(1, 0), (4, 1), (7, 2), (10, 3), (13, 4), (16, 5), (19, 6), (22, 7), (25, 0)]:
         set_walk_frame(fi, pidx)
-    push_action_to_nla(arm, act_walk, "Walk", 32)
+    push_action_to_nla(arm, act_walk, "Walk", 25)
 
     # -------------------------------------------------------------------------
     # 3. Smith (32f @ 24fps = 1.33s weighty blacksmith hammering hitting dead-center on anvil!)
