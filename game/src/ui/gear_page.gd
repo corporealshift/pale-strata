@@ -209,10 +209,15 @@ func _build_detail(item: Dictionary, from_bag: bool, missing: String) -> String:
 	var totals := ItemText.totals(item)
 	for id: String in totals:
 		lines.append(ItemText.describe(id, totals[id]))
-	var lore := String(DataLoader.uniques_by_id.get(item["unique_id"], {}).get("lore", ""))
-	if not lore.is_empty():
+	var set_lines := ItemText.set_lines(item, GameState.inventory.equipped)
+	if not set_lines.is_empty():
 		lines.append("")
-		lines.append(_tint("[i]%s[/i]" % lore, UiKit.DIM))
+	for line in set_lines:
+		lines.append(_tint(line["text"], ItemText.SET_COLOR if line["active"] else UiKit.DIM))
+	var flavor := String(item.get("flavor", ""))
+	if not flavor.is_empty():
+		lines.append("")
+		lines.append(_tint("[i]%s[/i]" % flavor, UiKit.DIM))
 
 	if from_bag:
 		lines.append("")
@@ -224,10 +229,18 @@ func _build_detail(item: Dictionary, from_bag: bool, missing: String) -> String:
 			var deltas := ItemText.compare(worn, item)
 			if deltas.is_empty():
 				lines.append("No difference")
-			for id: String in deltas:
-				var color := UiKit.GOOD if ItemText.is_improvement(id, deltas[id]) else UiKit.BAD
-				lines.append(_tint(ItemText.describe(id, deltas[id]), color))
+			_append_changes(lines, deltas)
+		var set_changes := SetBonuses.get_swap_changes(GameState.inventory.equipped, item)
+		if not set_changes.is_empty():
+			lines.append(_tint("Set bonuses if equipped", UiKit.DIM))
+			_append_changes(lines, set_changes)
 	return "\n".join(lines)
+
+
+func _append_changes(lines: PackedStringArray, changes: Dictionary) -> void:
+	for id: String in changes:
+		var color := UiKit.GOOD if ItemText.is_improvement(id, changes[id]) else UiKit.BAD
+		lines.append(_tint(ItemText.describe(id, changes[id]), color))
 
 
 func _tint(text: String, color: Color) -> String:

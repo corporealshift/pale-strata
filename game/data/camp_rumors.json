@@ -1,17 +1,149 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "camp_name": "Chalkhead Camp",
-  "rho_hook_note": "Structured rumor and NPC dialogue table ready for future local rho LLM generation.",
+  "rho_hook_note": "rho can write everything here. DataLoader.get_dialogue(speaker, act, zone) picks from speakers[id].lines. A line without 'acts' or 'zones' fits anywhere. Acts are ids from delve_crew.json; zones are town, camp, overworld and dungeon. The two plain lists below are the older format and still used.",
   "archivist_rumors": [
     "The Calcified Husks shrug off slender bolts — shatter their joints with heavy Quake strikes.",
     "Quartz Spitters drink in harmonic pulses like rain. Smash them directly with iron and stone.",
     "Chalk Stalkers dart past slow ground slams, but Harmonic surges and Precision bolts tear right through them.",
     "Listen near the old fortress walls: hairline cracks with pale light peeking through hide forgotten chambers.",
     "The first builders sealed shrines beneath the chalk. Some mend the weary; Blood-Chalk altars demand a tithe.",
-    "Four layers down waits the Stratum Guardian. Its outer shell blunts iron, but Resonance cracks its core."
+    "Four layers down waits the Stratum Guardian. Its outer shell blunts iron, but Resonance cracks its core.",
+    "Verdigris Dredgers carry their armor from the copper below. Iron slides off it; a clear Harmonic note does not.",
+    "If an Acolyte is singing, it is mending something. Reach the singer first, with a blade or a bolt.",
+    "A Shale Colossus is slow, and it knows it. Quake and Harmonic strikes open the seams. Arrows only annoy it.",
+    "The green line on the floor is a Marrow Arbalest making up its mind. Do not be on it when it does."
   ],
   "enchanter_lines": [
     "Bring me broken strata shards from salvaged gear. Stone remembers the shape of power.",
-    "A tonic before a Guardian chamber has saved more delvers than a thicker breastplate."
-  ]
+    "A tonic before a Guardian chamber has saved more delvers than a thicker breastplate.",
+    "A matched set hums in one key. Wear two pieces of it and you will hear what I mean. Three, and so will everyone else."
+  ],
+  "zones": ["town", "camp", "overworld", "dungeon"],
+  "speakers": {
+    "orin": {
+      "name": "Archivist Orin",
+      "voice": "Patient, dry, more worried than he lets on. Never explains a joke.",
+      "lines": [
+        {
+          "acts": ["act_1"],
+          "zones": ["town"],
+          "text": "The well gave chalk again this morning. I have started labelling the buckets."
+        },
+        {
+          "acts": ["act_1"],
+          "zones": ["town"],
+          "text": "Go north, along the broken aqueduct. Where it goes under, so do you."
+        },
+        {
+          "acts": ["act_1"],
+          "zones": ["camp"],
+          "text": "Look twice at anything on the first floor. The builders hid their notes from each other."
+        },
+        { "zones": ["camp"], "text": "Rest. The stairs will still be there, which I am told is the problem." },
+        { "acts": ["act_2"], "zones": ["town"], "text": "The schoolhouse door will not shut. It shut on Tuesday." },
+        {
+          "acts": ["act_2"],
+          "zones": ["town"],
+          "text": "I have the old town plans out. Three of the streets on them are now stairs."
+        },
+        {
+          "acts": ["act_2"],
+          "zones": ["camp"],
+          "text": "Copper does not grow. Write that down, and then write down what you saw."
+        },
+        {
+          "acts": ["act_3"],
+          "zones": ["town"],
+          "text": "Every town on the Shelf has a founding stone. I had always assumed they were decorative."
+        },
+        {
+          "acts": ["act_3"],
+          "zones": ["camp"],
+          "text": "I have read the seal four times. I should like to have been wrong once."
+        },
+        { "text": "If you find a book down there, do not open it for me. Describe the cover." }
+      ]
+    },
+    "sera": {
+      "name": "Sera",
+      "voice": "Precise, curious, speaks of stone as if it were in the room.",
+      "lines": [
+        { "zones": ["town"], "text": "Hold it up to your ear. No? Well. It is saying something." },
+        {
+          "acts": ["act_1"],
+          "zones": ["camp"],
+          "text": "The conduit is louder at night. I have moved my bed further away, twice."
+        },
+        { "text": "A glyph is only a groove the stone agrees to remember." },
+        {
+          "acts": ["act_1"],
+          "text": "Husks crack low and spitters crack high. Choose your glyph for the one you hate."
+        },
+        {
+          "acts": ["act_2"],
+          "text": "The copper takes a glyph better than stone does. It takes it eagerly. I do not love that."
+        },
+        { "acts": ["act_2"], "zones": ["camp"], "text": "The note has changed. It used to be a question." },
+        { "acts": ["act_3"], "text": "I tuned a fork to the seal. It will not stop, and it is not touching anything." }
+      ]
+    },
+    "bram": {
+      "name": "Quartermaster Bram",
+      "voice": "Cheerful, mercenary, counts everything out loud.",
+      "lines": [
+        { "zones": ["town"], "text": "Tonics, flasks, rope. The rope is not for sale, it is holding up the stall." },
+        {
+          "zones": ["town"],
+          "text": "Everything here has been underground at least once. Some of it walked back by itself."
+        },
+        { "text": "Drink it before the fight. Nobody has ever come back to complain about the other order." },
+        {
+          "acts": ["act_1"],
+          "zones": ["town"],
+          "text": "Water's dearer than ale now. I don't set the price. I do enjoy it."
+        },
+        {
+          "acts": ["act_2"],
+          "zones": ["town"],
+          "text": "The stall was level when I built it. I've charged a coin more on the downhill side."
+        },
+        {
+          "acts": ["act_2"],
+          "zones": ["town"],
+          "text": "Two families left this morning. Sold them both a cart. Bought one back."
+        },
+        { "acts": ["act_3"], "zones": ["town"], "text": "If the whole Shelf goes, I'm offering store credit." }
+      ]
+    },
+    "maren": {
+      "name": "Maren Tolliver",
+      "voice": "Blunt, tired, keeps her people alive and is not thanked for it.",
+      "lines": [
+        { "zones": ["camp"], "text": "Anchor first. Heroics after, if there's time." },
+        { "acts": ["act_1"], "zones": ["camp"], "text": "You find it, we haul it. That's the arrangement." },
+        {
+          "acts": ["act_1"],
+          "zones": ["camp"],
+          "text": "Every specialist I bring down here is someone I have to bring back up."
+        },
+        {
+          "acts": ["act_2"],
+          "zones": ["camp"],
+          "text": "I've moved the tents back from the edge. Then I moved them again."
+        },
+        {
+          "acts": ["act_2"],
+          "zones": ["camp"],
+          "text": "Below the fourth floor I can't send anyone after you. So don't need it."
+        },
+        { "acts": ["act_3"], "zones": ["camp"], "text": "I had the crew write letters. Don't read anything into it." },
+        {
+          "acts": ["act_3"],
+          "zones": ["camp"],
+          "text": "When this is done I am going to live somewhere flat, on purpose."
+        }
+      ]
+    }
+  }
 }

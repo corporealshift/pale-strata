@@ -126,6 +126,8 @@ func _refresh_strip() -> void:
 	_header.text = "%s   %s" % ["-" if _expanded else "+", String(act.get("name", ""))]
 	var lead := _tracker.get_current_lead()
 	var goal := String(act.get("closing", "")) if lead.is_empty() else String(lead["objective"]["text"])
+	if not lead.is_empty() and not _tracker.get_lead_progress(lead).is_empty():
+		goal += "  %s" % _tracker.get_lead_progress(lead)
 	_set_line(_goal, goal if _expanded else "", UiKit.TEXT)
 
 	var lines: Array[Dictionary] = []
@@ -349,7 +351,11 @@ func _build_board() -> void:
 		var card := _add_card(UiKit.GOLD)
 		_add_text(card, String(current["name"]), 17, UiKit.TEXT)
 		_add_text(card, String(current["brief"]), 15, UiKit.DIM)
-		_add_text(card, String(current["objective"]["text"]), 15, UiKit.GOLD)
+		_add_text(
+			card, ("%s  %s" % [current["objective"]["text"], _tracker.get_lead_progress(current)]).strip_edges(),
+			15, UiKit.GOLD
+		)
+	_add_campaign_card(act)
 
 	for ruin: Dictionary in DelveTracker.get_ruins():
 		if _tracker.is_discovered(ruin["id"]):
@@ -362,18 +368,44 @@ func _build_board() -> void:
 			_add_text(done, String(lead["finding"]), 14, UiKit.DIM)
 
 
+## One line per act: finished, current with its lead count, or still ahead.
+func _add_campaign_card(current_act: Dictionary) -> void:
+	var card := _add_card()
+	var acts: Array = DelveTracker.get_data().get("acts", [])
+	var current_index := acts.find(current_act)
+	for i in range(acts.size()):
+		var act: Dictionary = acts[i]
+		var done: int = act["leads"].filter(_tracker.is_lead_complete).size()
+		var total: int = act["leads"].size()
+		if i <= current_index and done == total:
+			_add_text(card, "%s  ·  Complete" % act["name"], 15, UiKit.GOOD)
+		elif i == current_index:
+			_add_text(card, "%s  ·  Lead %d of %d" % [act["name"], done + 1, total], 15, UiKit.GOLD)
+		else:
+			var status := "Not yet begun" if DelveTracker.is_act_open(act) else "No way down yet"
+			_add_text(card, "%s  ·  %s" % [act["name"], status], 15, UiKit.DIM)
+
+
 func _add_ruin_card(ruin: Dictionary) -> void:
 	var ruin_id := String(ruin["id"])
 	var card := _add_card()
 	var status := "Unscouted  ·  Attune the Floor 1 Anchor"
-	if _tracker.is_guardian_killed(ruin_id):
+	if _tracker.is_cleared(ruin_id):
 		status = "Cleared"
+	elif _tracker.is_guardian_killed(ruin_id):
+		status = "Guardian down  ·  The way below is open"
 	elif _tracker.is_scouted(ruin_id):
 		status = "Delve open"
 	_add_text(card, "%s  ·  %s" % [ruin["name"], status], 16, UiKit.TEXT)
+	_add_text(
+		card, "%s  ·  %d floors  ·  Deepest reached: %d" % [
+			"Side ruin" if ruin.get("kind", "") == "side" else "Main descent",
+			DelveTracker.get_last_floor(ruin_id), _tracker.get_deepest_floor(ruin_id),
+		], 14, UiKit.GOLD
+	)
 	_add_text(card, String(ruin["lore"]), 14, UiKit.DIM)
 	var secrets := _tracker.get_secrets(ruin_id)
-	_add_text(card, "Floor 1 secrets  %d / %d" % [secrets.size(), int(ruin["secret_count"])], 14, UiKit.TEXT)
+	_add_text(card, "Floor 1 secrets  %d / %d" % [mini(secrets.size(), int(ruin["secret_count"])), int(ruin["secret_count"])], 14, UiKit.TEXT)
 	for secret_id: String in secrets:
 		var secret := DelveTracker.get_secret_def(secret_id)
 		_add_text(card, "%s: %s" % [secret["name"], secret["lore"]], 14, Color(String(secret["color_hex"])))
@@ -392,9 +424,11 @@ func _build_crew() -> void:
 		var card := _add_card(Color(String(member["color_hex"]), 0.6))
 		_add_text(card, "%s  ·  %s" % [member["name"], member["role"]], 17, Color(String(member["color_hex"])))
 		_add_text(card, "\"%s\"" % member["greeting"], 14, UiKit.DIM)
-		for entry in tasks:
-			if entry["member"] == member:
-				_add_task_row(card, entry)
+		var own := tasks.filter(func(entry: Dictionary) -> bool: return entry["member"] == member)
+		for entry: Dictionary in own:
+			_add_task_row(card, entry)
+		if own.is_empty():
+			_add_text(card, "Nothing for you in this ruin yet.", 14, UiKit.DIM)
 	var missing := int(ruin["secret_count"]) - _tracker.get_secrets(_tracker.current_ruin_id).size()
 	if missing > 0:
 		_add_text(
@@ -424,7 +458,9 @@ func _add_task_row(card: VBoxContainer, entry: Dictionary) -> void:
 	if int(floors[0]) != int(floors[1]):
 		where = "Floors %d-%d" % [int(floors[0]), int(floors[1])]
 	var objective := _get_objective_text(entry)
-	if task["objective"]["type"] != "reach_floor":
+	if task["objective"]["type"] == "salvage":
+		objective += "  ·  Anywhere"
+	elif task["objective"]["type"] != "reach_floor":
 		objective += "  ·  %s" % where
 	_add_text(text, objective, 14, UiKit.GOOD if is_done else UiKit.GOLD)
 	_add_text(text, "Reward: %s" % DelveTracker.get_reward_text(task), 14, UiKit.TEXT)

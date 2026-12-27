@@ -11,10 +11,14 @@ var rarities_by_id: Dictionary = {}
 var rare_names: Dictionary = {}
 var item_bases_by_id: Dictionary = {}
 var uniques_by_id: Dictionary = {}
+var sets_by_id: Dictionary = {}
 var affixes_by_id: Dictionary = {}
 var enchantments_by_id: Dictionary = {}
 var tonics_by_id: Dictionary = {}
 var camp_rumors: Dictionary = {}
+
+# speaker -> how many lines they have said, so they work through what they have to say
+var _dialogue_turns: Dictionary = {}
 
 ## Every modifier key the simulation understands. Generated content (rho) that uses
 ## anything else is reported at load instead of silently doing nothing.
@@ -24,6 +28,7 @@ const MODIFIER_KEYS: Array[String] = [
 	"might", "dexterity", "resonance", "grit",
 	"damage_flat", "skill_rank", "max_health", "max_energy", "health_on_hit", "light_radius_pct",
 	"move_speed_pct", "guard_seconds", "health_on_kill", "energy_on_kill", "skill_xp_pct",
+	"energy_on_hit", "relic_find_pct", "salvage_pct", "tonic_duration_pct",
 ]
 
 
@@ -45,6 +50,7 @@ func reload_all() -> void:
 	var skills_doc := _load_json("res://data/skills.json")
 	for entry in skills_doc.get("skills", []):
 		skills_by_id[String(entry["id"])] = entry
+	_validate_classes()
 
 	var strata_doc := _load_json("res://data/strata.json")
 	for entry in strata_doc.get("regions", []):
@@ -68,6 +74,7 @@ func reload_all() -> void:
 		_validate_modifiers(String(entry["id"]), entry.get("modifiers", []))
 
 	camp_rumors = _load_json("res://data/camp_rumors.json")
+	_dialogue_turns.clear()
 
 
 func get_class_def(class_id: String) -> Dictionary:
@@ -101,6 +108,34 @@ func get_tonic_def(tonic_id: String) -> Dictionary:
 	return tonics_by_id.get(tonic_id, {})
 
 
+## What a camp or town character says next: "" if they have nothing for this act and place.
+## speaker is a key of camp_rumors.json "speakers"; zone is town, camp, overworld or dungeon.
+func get_dialogue(speaker: String, act_id: String, zone: String) -> String:
+	var fitting: Array[String] = []
+	for line: Dictionary in camp_rumors.get("speakers", {}).get(speaker, {}).get("lines", []):
+		if (not line.has("acts") or line["acts"].has(act_id)) and (not line.has("zones") or line["zones"].has(zone)):
+			fitting.append(line["text"])
+	if fitting.is_empty():
+		return ""
+	var turn := int(_dialogue_turns.get(speaker, 0))
+	_dialogue_turns[speaker] = turn + 1
+	return fitting[turn % fitting.size()]
+
+
+func _validate_classes() -> void:
+	for class_id: String in classes_by_id:
+		var entry: Dictionary = classes_by_id[class_id]
+		for skill_id: String in [entry.get("primary_skill", "")] + entry.get("starting_skills", []):
+			if not skills_by_id.has(skill_id):
+				push_error("DataLoader: class '%s' has unknown skill '%s'" % [class_id, skill_id])
+		var weapon: Dictionary = item_bases_by_id.get(entry.get("starter_weapon", ""), {})
+		if weapon.get("slot", "") != "weapon":
+			push_error("DataLoader: class '%s' needs a starter_weapon that is a weapon" % class_id)
+		for base_id: String in entry.get("recommended_armor", []):
+			if not item_bases_by_id.has(base_id):
+				push_error("DataLoader: class '%s' recommends unknown armor '%s'" % [class_id, base_id])
+
+
 func _validate_perks() -> void:
 	for perk_id: String in perks_by_id:
 		var perk: Dictionary = perks_by_id[perk_id]
@@ -113,7 +148,7 @@ func _validate_perks() -> void:
 func _load_items() -> void:
 	item_slots.clear()
 	item_slot_names.clear()
-	for by_id: Dictionary in [rarities_by_id, item_bases_by_id, uniques_by_id, affixes_by_id]:
+	for by_id: Dictionary in [rarities_by_id, item_bases_by_id, uniques_by_id, sets_by_id, affixes_by_id]:
 		by_id.clear()
 
 	var items_doc := _load_json("res://data/items.json")
@@ -134,10 +169,33 @@ func _load_items() -> void:
 			push_error("DataLoader: unique '%s' has an unknown base_id" % entry["id"])
 		_validate_modifiers(String(entry["id"]), entry.get("modifiers", []))
 
+	for entry in items_doc.get("sets", []):
+		sets_by_id[String(entry["id"])] = entry
+		for bonus: Dictionary in entry.get("bonuses", []):
+			_validate_modifiers(String(entry["id"]), bonus.get("modifiers", []))
+	_validate_sets()
+
 	var affixes_doc := _load_json("res://data/affixes.json")
 	for entry in affixes_doc.get("affixes", []):
 		affixes_by_id[String(entry["id"])] = entry
 		_validate_modifiers(String(entry["id"]), [entry])
+
+
+## Every piece a set lists needs a relic that carries its set_id, and no others may.
+func _validate_sets() -> void:
+	var bases_by_set: Dictionary = {}
+	for unique: Dictionary in uniques_by_id.values():
+		if unique.has("set_id"):
+			if not sets_by_id.has(unique["set_id"]):
+				push_error("DataLoader: unique '%s' belongs to unknown set '%s'" % [unique["id"], unique["set_id"]])
+			bases_by_set.get_or_add(unique["set_id"], []).append(unique["base_id"])
+	for set_id: String in sets_by_id:
+		var pieces: Array = sets_by_id[set_id].get("pieces", []).duplicate()
+		var found: Array = bases_by_set.get(set_id, [])
+		pieces.sort()
+		found.sort()
+		if pieces != found:
+			push_error("DataLoader: set '%s' lists %s but its relics are %s" % [set_id, pieces, found])
 
 
 func _validate_modifiers(owner_id: String, modifiers: Array) -> void:

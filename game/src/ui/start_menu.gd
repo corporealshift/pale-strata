@@ -1,10 +1,15 @@
 extends CanvasLayer
 class_name StartMenu
 ## Atmospheric dark-fantasy Game Start Menu over the live 3D ruined cliffside backdrop.
-## Supports Continue, New Delve (with slot picker), and Load / Delete across 3 save slots.
+## Supports Continue, New Delve (slot picker, then class picker), and Load / Delete across
+## 3 save slots.
 
 signal continue_requested(slot: int)
-signal new_delve_requested(slot: int, start_at_camp: bool)
+signal new_delve_requested(slot: int, start_at_town: bool, class_id: String)
+
+const PANEL_WIDTH: float = 560.0
+const CLASS_PANEL_WIDTH: float = 1120.0
+const STAT_BAR_MAX: float = 14.0
 
 var _root: Control
 var _main_box: VBoxContainer
@@ -13,6 +18,15 @@ var _slots_list: VBoxContainer
 var _slots_title: Label
 var _continue_btn: Button
 var _mode_new: bool = false
+
+var _panel: PanelContainer
+var _heading: VBoxContainer
+var _class_box: VBoxContainer
+var _class_title: Label
+var _class_cards: Dictionary = {}
+var _begin_btn: Button
+var _new_slot: int = 1
+var _class_id: String = "delver"
 
 
 func _ready() -> void:
@@ -47,7 +61,8 @@ func _build() -> void:
 	_root.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(560.0, 0.0)
+	_panel = panel
+	panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
 	var style := UiKit.box(Color(0.06, 0.075, 0.10, 0.92), Color(0.56, 0.48, 0.34), 2, 12)
 	style.set_content_margin_all(28.0)
 	panel.add_theme_stylebox_override("panel", style)
@@ -57,18 +72,21 @@ func _build() -> void:
 	stack.add_theme_constant_override("separation", 14)
 	panel.add_child(stack)
 
+	_heading = VBoxContainer.new()
+	_heading.add_theme_constant_override("separation", 14)
+	stack.add_child(_heading)
 	var title := UiKit.label("PALE STRATA", 40, Color(0.95, 0.88, 0.72))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stack.add_child(title)
+	_heading.add_child(title)
 
 	var sub := UiKit.label("DESCEND THE BURIED LAYERS  ·  STRATUM I", 14, Color(0.58, 0.76, 0.86))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stack.add_child(sub)
+	_heading.add_child(sub)
 
 	var divider := ColorRect.new()
 	divider.custom_minimum_size = Vector2(0.0, 2.0)
 	divider.color = Color(0.46, 0.40, 0.30, 0.65)
-	stack.add_child(divider)
+	_heading.add_child(divider)
 
 	# Main menu buttons
 	_main_box = VBoxContainer.new()
@@ -98,7 +116,7 @@ func _build() -> void:
 	)
 	_main_box.add_child(load_btn)
 
-	var foot := UiKit.label("Class: The Delver (Monolith Pick-Hammer)  ·  3 Save Slots", 13, UiKit.DIM)
+	var foot := UiKit.label("3 Classes  ·  3 Save Slots", 13, UiKit.DIM)
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_main_box.add_child(foot)
 
@@ -120,10 +138,19 @@ func _build() -> void:
 	back_btn.pressed.connect(_show_main)
 	_slots_box.add_child(back_btn)
 
+	_build_class_picker(stack)
+
+
+func _show_page(page: Control) -> void:
+	for box: Control in [_main_box, _slots_box, _class_box]:
+		box.visible = box == page
+	_heading.visible = page != _class_box
+	_panel.custom_minimum_size.x = CLASS_PANEL_WIDTH if page == _class_box else PANEL_WIDTH
+	_panel.reset_size.call_deferred()
+
 
 func _show_main() -> void:
-	_main_box.visible = true
-	_slots_box.visible = false
+	_show_page(_main_box)
 	var recent := SaveManager.get_most_recent_slot()
 	if recent > 0:
 		var info := SaveManager.get_slot_summary(recent)
@@ -136,8 +163,7 @@ func _show_main() -> void:
 
 
 func _show_slots() -> void:
-	_main_box.visible = false
-	_slots_box.visible = true
+	_show_page(_slots_box)
 	_slots_title.text = "CHOOSE SLOT FOR NEW DELVE" if _mode_new else "LOAD SAVED DELVE"
 	for c in _slots_list.get_children():
 		c.queue_free()
@@ -156,7 +182,7 @@ func _show_slots() -> void:
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		if _mode_new:
-			btn.pressed.connect(func() -> void: new_delve_requested.emit(slot, true))
+			btn.pressed.connect(_show_classes.bind(slot))
 		else:
 			btn.disabled = info.is_empty()
 			btn.pressed.connect(func() -> void: continue_requested.emit(slot))
@@ -171,3 +197,151 @@ func _show_slots() -> void:
 			)
 			row.add_child(del_btn)
 		_slots_list.add_child(row)
+
+
+# --- Class picker ------------------------------------------------------------------------
+
+func _build_class_picker(stack: VBoxContainer) -> void:
+	_class_box = VBoxContainer.new()
+	_class_box.add_theme_constant_override("separation", 14)
+	_class_box.visible = false
+	stack.add_child(_class_box)
+
+	_class_title = UiKit.label("", 19, UiKit.GOLD)
+	_class_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_class_box.add_child(_class_title)
+
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 14)
+	_class_box.add_child(cards)
+	for class_id: String in DataLoader.classes_by_id:
+		cards.add_child(_build_class_card(class_id))
+
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 14)
+	_class_box.add_child(actions)
+	var back := UiKit.button("BACK", Vector2(200.0, 64.0), 16)
+	back.pressed.connect(_show_slots)
+	actions.add_child(back)
+	_begin_btn = UiKit.button("", Vector2(0.0, 64.0), 19)
+	_begin_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UiKit.set_highlight(_begin_btn, true)
+	_begin_btn.pressed.connect(_begin_new_delve)
+	actions.add_child(_begin_btn)
+
+
+## The whole card is one button; its text and bars sit on top and let touches through.
+func _build_class_card(class_id: String) -> Button:
+	var def := DataLoader.get_class_def(class_id)
+	var accent := Color(String(def["accent_hex"]))
+	var card := Button.new()
+	card.focus_mode = Control.FOCUS_NONE
+	card.custom_minimum_size = Vector2(0.0, 440.0)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.pressed.connect(_select_class.bind(class_id))
+	_class_cards[class_id] = card
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 18)
+	card.add_child(margin)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 7)
+	margin.add_child(column)
+
+	column.add_child(UiKit.label(String(def["name"]), 27, accent))
+	column.add_child(UiKit.label(String(def["epithet"]), 15, UiKit.DIM))
+	var identity := _add_wrapped(column, String(def.get("identity", def["description"])), 15, UiKit.TEXT)
+	# Room for four lines, so the stat bars line up across the cards.
+	identity.custom_minimum_size.y = 100.0
+	for stat: String in GameState.STAT_IDS:
+		column.add_child(_build_stat_row(stat, int(def["base_stats"][stat]), accent))
+
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(spacer)
+	var weapon: Dictionary = DataLoader.item_bases_by_id.get(def.get("starter_weapon", ""), {})
+	_add_wrapped(column, "Weapon:  %s" % weapon.get("name", "None"), 15, UiKit.GOLD)
+	var skills: PackedStringArray = []
+	for skill_id: String in [def["primary_skill"]] + def["starting_skills"]:
+		skills.append(String(DataLoader.get_skill_def(skill_id).get("name", skill_id)))
+	_add_wrapped(column, "Skills:  %s" % ", ".join(skills), 15, UiKit.TEXT)
+	_add_wrapped(column, "  ·  ".join(PackedStringArray(def.get("strengths", []))), 14, accent)
+	_ignore_mouse(margin)
+	return card
+
+
+func _build_stat_row(stat: String, value: int, accent: Color) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var caption := UiKit.label(stat.capitalize(), 14, UiKit.DIM)
+	caption.custom_minimum_size.x = 86.0
+	row.add_child(caption)
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.max_value = STAT_BAR_MAX
+	bar.value = value
+	bar.custom_minimum_size = Vector2(0.0, 9.0)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.add_theme_stylebox_override("background", UiKit.box(Color(0.05, 0.06, 0.08), Color(0.05, 0.06, 0.08), 0, 4))
+	bar.add_theme_stylebox_override("fill", UiKit.box(accent.darkened(0.15), accent, 0, 4))
+	row.add_child(bar)
+	var number := UiKit.label(str(value), 15, UiKit.TEXT)
+	number.custom_minimum_size.x = 24.0
+	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(number)
+	return row
+
+
+func _add_wrapped(parent: Control, text: String, font_size: int, color: Color) -> Label:
+	var line := UiKit.label(text, font_size, color)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(line)
+	return line
+
+
+func _ignore_mouse(node: Control) -> void:
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for child in node.get_children():
+		if child is Control:
+			_ignore_mouse(child)
+
+
+func _show_classes(slot: int) -> void:
+	_new_slot = slot
+	_show_page(_class_box)
+	var info := SaveManager.get_slot_summary(slot)
+	if info.is_empty():
+		_class_title.text = "CHOOSE YOUR CLASS  ·  SLOT %d" % slot
+		_class_title.add_theme_color_override("font_color", UiKit.GOLD)
+	else:
+		_class_title.text = "THIS REPLACES SLOT %d  ·  %s Lv.%d" % [slot, info["class_name"], info["level"]]
+		_class_title.add_theme_color_override("font_color", UiKit.BAD)
+	_select_class(_class_id)
+
+
+func _select_class(class_id: String) -> void:
+	_class_id = class_id
+	for id: String in _class_cards:
+		var chosen := id == class_id
+		var accent := Color(String(DataLoader.get_class_def(id)["accent_hex"]))
+		UiKit.set_button_colors(
+			_class_cards[id],
+			accent.darkened(0.82) if chosen else Color(0.085, 0.10, 0.13),
+			accent if chosen else Color(0.26, 0.28, 0.34)
+		)
+	_begin_btn.text = "BEGIN AS %s" % String(DataLoader.get_class_def(class_id)["name"]).to_upper()
+
+
+func _begin_new_delve() -> void:
+	# A listener from before the class picker takes two arguments and would reject three. Call
+	# it the old way so New Delve still works; it always starts a Delver.
+	for connection in new_delve_requested.get_connections():
+		var listener: Callable = connection["callable"]
+		if listener.get_argument_count() == 2:
+			push_warning("StartMenu: the new_delve_requested listener ignores the chosen class")
+			listener.call(_new_slot, true)
+			return
+	new_delve_requested.emit(_new_slot, true, _class_id)

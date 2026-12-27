@@ -8,7 +8,7 @@
       "gold_cost": 25,
       "slots": ["weapon", "gloves", "talisman"],
       "description": "+18% Quake skill damage",
-      "modifier": {"key": "damage_pct", "skill_tag": "quake", "value": 0.18}
+      "modifier": { "key": "damage_pct", "skill_tag": "quake", "value": 0.18 }
     },
     {
       "id": "harmonic_edge",
@@ -17,7 +17,7 @@
       "gold_cost": 25,
       "slots": ["weapon", "gloves", "talisman"],
       "description": "+18% Harmonic skill damage",
-      "modifier": {"key": "damage_pct", "skill_tag": "harmonic", "value": 0.18}
+      "modifier": { "key": "damage_pct", "skill_tag": "harmonic", "value": 0.18 }
     },
     {
       "id": "keen_sight",
@@ -26,7 +26,7 @@
       "gold_cost": 25,
       "slots": ["weapon", "helm", "gloves", "talisman"],
       "description": "+5% Critical chance",
-      "modifier": {"key": "crit_chance", "value": 0.05}
+      "modifier": { "key": "crit_chance", "value": 0.05 }
     },
     {
       "id": "siphoning_vein",
@@ -35,7 +35,7 @@
       "gold_cost": 40,
       "slots": ["weapon", "gloves", "talisman"],
       "description": "+3 Health on every hit",
-      "modifier": {"key": "health_on_hit", "value": 3.0}
+      "modifier": { "key": "health_on_hit", "value": 3.0 }
     },
     {
       "id": "calcite_ward",
@@ -44,7 +44,7 @@
       "gold_cost": 20,
       "slots": ["chest", "helm", "boots", "talisman"],
       "description": "+28 Maximum health",
-      "modifier": {"key": "max_health", "value": 28.0}
+      "modifier": { "key": "max_health", "value": 28.0 }
     },
     {
       "id": "deep_conduit",
@@ -53,7 +53,7 @@
       "gold_cost": 20,
       "slots": ["chest", "helm", "talisman"],
       "description": "+25% Energy regeneration",
-      "modifier": {"key": "energy_regen_pct", "value": 0.25}
+      "modifier": { "key": "energy_regen_pct", "value": 0.25 }
     },
     {
       "id": "fleet_chalk",
@@ -62,7 +62,7 @@
       "gold_cost": 25,
       "slots": ["boots", "gloves", "talisman"],
       "description": "+10% Movement speed",
-      "modifier": {"key": "move_speed_pct", "value": 0.10}
+      "modifier": { "key": "move_speed_pct", "value": 0.1 }
     },
     {
       "id": "quickened_pulse",
@@ -71,7 +71,97 @@
       "gold_cost": 45,
       "slots": ["helm", "chest", "talisman"],
       "description": "-12% Skill cooldowns",
-      "modifier": {"key": "cooldown_pct", "value": -0.12}
+      "modifier": { "key": "cooldown_pct", "value": -0.12 }
+    },
+    {
+      "id": "trued_sight_line",
+      "name": "Trued Sight-Line",
+      "shard_cost": 4,
+      "gold_cost": 25,
+      "slots": ["weapon", "gloves", "talisman"],
+      "description": "+18% Precision skill damage",
+      "modifier": { "key": "damage_pct", "skill_tag": "precision", "value": 0.18 }
+    },
+    {
+      "id": "miners_rhythm",
+      "name": "Miner's Rhythm",
+      "shard_cost": 4,
+      "gold_cost": 30,
+      "slots": ["weapon", "gloves"],
+      "description": "+20% Melee skill damage",
+      "modifier": { "key": "damage_pct", "skill_tag": "melee", "value": 0.2 }
+    },
+    {
+      "id": "held_breath",
+      "name": "Held Breath",
+      "shard_cost": 5,
+      "gold_cost": 35,
+      "slots": ["helm", "chest", "boots"],
+      "description": "-6% Damage taken",
+      "modifier": { "key": "damage_taken_pct", "value": -0.06 }
+    },
+    {
+      "id": "lantern_oil",
+      "name": "Lantern Oil",
+      "shard_cost": 2,
+      "gold_cost": 15,
+      "slots": ["helm", "chest", "talisman"],
+      "description": "+20% Light radius",
+      "modifier": { "key": "light_radius_pct", "value": 0.2 }
+    },
+    {
+      "id": "fracture_line",
+      "name": "Fracture Line",
+      "shard_cost": 7,
+      "gold_cost": 50,
+      "slots": ["weapon", "gloves", "talisman"],
+      "description": "+30% Critical damage",
+      "modifier": { "key": "crit_damage", "value": 0.3 }
+    },
+    {
+      "id": "copper_root",
+      "name": "Copper Root",
+      "shard_cost": 8,
+      "gold_cost": 70,
+      "slots": ["weapon", "helm", "talisman"],
+      "description": "+7 Energy on every kill",
+      "modifier": { "key": "energy_on_kill", "value": 7.0 }
+    },
+    {
+      "id": "voltaic_filament",
+      "name": "Voltaic Filament",
+      "shard_cost": 10,
+      "gold_cost": 90,
+      "slots": ["weapon", "gloves"],
+      "description": "+2 Energy for every enemy hit",
+      "modifier": { "key": "energy_on_hit", "value": 2.0 }
+    },
+    {
+      "id": "siphon_of_the_deep",
+      "name": "Siphon of the Deep",
+      "shard_cost": 10,
+      "gold_cost": 95,
+      "slots": ["weapon", "chest", "talisman"],
+      "description": "+18 Health on every kill",
+      "modifier": { "key": "health_on_kill", "value": 18.0 }
+    },
+    {
+      "id": "builders_mark",
+      "name": "Builder's Mark",
+      "shard_cost": 16,
+      "gold_cost": 160,
+      "slots": ["weapon", "helm", "talisman"],
+      "description": "+1 to all skill ranks",
+      "modifier": { "key": "skill_rank", "value": 1.0 }
+    },
+    {
+      "id": "prospectors_itch",
+      "name": "Prospector's Itch",
+      "shard_cost": 9,
+      "gold_cost": 80,
+      "slots": ["helm", "boots", "talisman"],
+      "description": "Relics turn up 25% more often",
+      "modifier": { "key": "relic_find_pct", "value": 0.25 }
     }
   ]
 }

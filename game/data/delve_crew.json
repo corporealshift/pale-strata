@@ -6,18 +6,20 @@
       "id": "chalk_foundations",
       "name": "Chalk Foundations",
       "overworld_station": "ruin_chalk_foundations",
-      "floors": 4,
+      "floors": 8,
       "guaranteed_secrets": ["resonance_conduit"],
-      "secret_count": 3,
+      "secret_count": 4,
+      "kind": "main",
       "lore": "A drowned keep's cellars, or so the first surveyors thought. No keep needs foundations this deep."
     },
     {
       "id": "collapsed_cistern",
       "name": "Collapsed Cistern",
       "overworld_station": "ruin_cistern",
-      "floors": 4,
-      "guaranteed_secrets": ["alchemical_basin"],
-      "secret_count": 2,
+      "floors": 2,
+      "guaranteed_secrets": ["alchemical_basin", "sounding_chart"],
+      "secret_count": 4,
+      "kind": "side",
       "lore": "The Shelf fell in here one night last spring. The water under it had left long before."
     }
   ],
@@ -49,6 +51,27 @@
       "color_hex": "#d6c2ff",
       "summons": "bone_reader",
       "lore": "Names, then trades, then a single date shared by everyone on the stone."
+    },
+    {
+      "id": "slag_crucible",
+      "name": "Slag Crucible",
+      "color_hex": "#ff8f6b",
+      "summons": "metallurgist",
+      "lore": "A pour of bronze, abandoned halfway. The mould beside it is the size of a door."
+    },
+    {
+      "id": "sounding_chart",
+      "name": "Sounding Chart",
+      "color_hex": "#8fb4ff",
+      "summons": "cartographer",
+      "lore": "Depths pricked into hide with a hot needle. The last mark is off the bottom edge."
+    },
+    {
+      "id": "tide_register",
+      "name": "Tide Register",
+      "color_hex": "#5fd8b0",
+      "summons": "hydrologist",
+      "lore": "Water levels, twice a day, for two hundred years. The final entries are all the same number."
     }
   ],
   "objects": [
@@ -72,6 +95,13 @@
       "prompt": "RECOVER PLATE",
       "done_text": "Survey plate recovered",
       "color_hex": "#ffb454"
+    },
+    {
+      "id": "copper_valve",
+      "name": "Copper Root Valve",
+      "prompt": "TURN VALVE",
+      "done_text": "Root valve turned",
+      "color_hex": "#6fd6a4"
     }
   ],
   "crew": [
@@ -97,6 +127,28 @@
           "brief": "Something at the bottom keeps this ruin shut. Put it down and the site is ours to study.",
           "objective": { "type": "kill_guardian", "text": "Defeat the Stratum Guardian", "count": 1, "floors": [4, 4] },
           "reward": { "gold": 200, "shards": 8, "gear": "rare" }
+        },
+        {
+          "id": "hold_the_cistern",
+          "name": "Hold the Cistern",
+          "brief": "Two floors, one way out. Clear what nested there so my people can work the walls.",
+          "objective": { "type": "kill", "enemy": "any", "text": "Clear the cistern", "count": 15, "floors": [1, 2] },
+          "reward": { "gold": 90, "shards": 4, "gear": "rare" },
+          "ruins": ["collapsed_cistern"]
+        },
+        {
+          "id": "follow_the_root",
+          "name": "Follow the Root",
+          "brief": "There is copper growing through the floor under the Guardian's hall. Go and see how far it runs.",
+          "objective": { "type": "reach_floor", "text": "Reach Floor 6", "count": 1, "floors": [6, 6] },
+          "reward": { "gold": 220, "shards": 6 }
+        },
+        {
+          "id": "cut_the_taproot",
+          "name": "Cut the Taproot",
+          "brief": "A second Guardian, and this one has roots. Bring it down before it brings the rest of us down.",
+          "objective": { "type": "kill_guardian", "text": "Defeat the Copper Root Guardian", "count": 1, "floors": [8, 8] },
+          "reward": { "gold": 420, "shards": 14, "gear": "unique" }
         }
       ]
     },
@@ -115,6 +167,13 @@
           "brief": "Crack open the husks on the lower floors. Their plate is denser down there.",
           "objective": { "type": "kill", "enemy": "husk", "text": "Break Calcified Husks", "count": 12, "floors": [2, 4] },
           "reward": { "gold": 60, "shards": 3, "gear": "magic" }
+        },
+        {
+          "id": "green_iron",
+          "name": "Green Iron",
+          "brief": "Dredgers wear a bronze I can't match. Bring down enough of them and I'll stop trying to.",
+          "objective": { "type": "kill", "enemy": "dredger", "text": "Fell Verdigris Dredgers", "count": 8, "floors": [5, 8] },
+          "reward": { "gold": 180, "shards": 6, "gear": "rare" }
         }
       ]
     },
@@ -133,6 +192,13 @@
           "brief": "Stalkers keep taking my porters on Floors 2 and 3. Thin them out.",
           "objective": { "type": "kill", "enemy": "stalker", "text": "Hunt Chalk Stalkers", "count": 8, "floors": [2, 3] },
           "reward": { "gold": 140 }
+        },
+        {
+          "id": "a_quiet_landing",
+          "name": "A Quiet Landing",
+          "brief": "I can sell anything I can carry down there. Make the first two copper floors worth the walk.",
+          "objective": { "type": "kill", "enemy": "any", "text": "Clear Floors 5 and 6", "count": 30, "floors": [5, 6] },
+          "reward": { "gold": 320 }
         }
       ]
     },
@@ -149,7 +215,14 @@
           "id": "harvest_crystal_cores",
           "name": "Living Quartz",
           "brief": "Cut me cores from Floors 2 and 3 while they still ring. Dull ones are only rocks.",
-          "objective": { "type": "object", "object_id": "crystal_core", "text": "Harvest crystal cores", "count": 3, "per_floor": 2, "floors": [2, 3] },
+          "objective": {
+            "type": "object",
+            "object_id": "crystal_core",
+            "text": "Harvest crystal cores",
+            "count": 3,
+            "per_floor": 2,
+            "floors": [2, 3]
+          },
           "reward": { "gold": 70, "shards": 6 }
         },
         {
@@ -158,6 +231,13 @@
           "brief": "The spitters are answering the conduit. Silence the ones nearest the bottom.",
           "objective": { "type": "kill", "enemy": "spitter", "text": "Silence Quartz Spitters", "count": 6, "floors": [3, 4] },
           "reward": { "shards": 5, "gear": "rare" }
+        },
+        {
+          "id": "the_second_voice",
+          "name": "The Second Voice",
+          "brief": "Acolytes sing to keep each other whole. Take the singers and the rest will come apart.",
+          "objective": { "type": "kill", "enemy": "acolyte", "text": "Silence Chalk Acolytes", "count": 8, "floors": [5, 8] },
+          "reward": { "shards": 8, "gear": "rare" }
         }
       ]
     },
@@ -174,8 +254,30 @@
           "id": "break_the_sluices",
           "name": "Break the Sluices",
           "brief": "The old lines are stoppered with chalk. Open the vents and I can brew with what comes through.",
-          "objective": { "type": "object", "object_id": "sluice_vent", "text": "Break sealed sluice vents", "count": 4, "per_floor": 2, "floors": [2, 4] },
+          "objective": {
+            "type": "object",
+            "object_id": "sluice_vent",
+            "text": "Break sealed sluice vents",
+            "count": 4,
+            "per_floor": 2,
+            "floors": [2, 4]
+          },
           "reward": { "gold": 120, "shards": 3 }
+        },
+        {
+          "id": "basin_scrapings",
+          "name": "Basin Scrapings",
+          "brief": "The cistern vents taste different. Older. Crack two and stand well back.",
+          "objective": {
+            "type": "object",
+            "object_id": "sluice_vent",
+            "per_floor": 2,
+            "text": "Break cistern vents",
+            "count": 2,
+            "floors": [2, 2]
+          },
+          "reward": { "gold": 80, "shards": 4 },
+          "ruins": ["collapsed_cistern"]
         }
       ]
     },
@@ -192,7 +294,14 @@
           "id": "recover_survey_plates",
           "name": "The Missing Rows",
           "brief": "Plates were pulled from the ledger and hidden on the floors below. Bring them back in one piece.",
-          "objective": { "type": "object", "object_id": "survey_plate", "text": "Recover survey plates", "count": 4, "per_floor": 2, "floors": [2, 4] },
+          "objective": {
+            "type": "object",
+            "object_id": "survey_plate",
+            "text": "Recover survey plates",
+            "count": 4,
+            "per_floor": 2,
+            "floors": [2, 4]
+          },
           "reward": { "gold": 110, "shards": 4 }
         },
         {
@@ -228,6 +337,127 @@
           "reward": { "shards": 8, "gear": "rare" }
         }
       ]
+    },
+    {
+      "id": "metallurgist",
+      "name": "Tallow",
+      "role": "Lithic Metallurgist",
+      "core": false,
+      "color_hex": "#ff8f6b",
+      "camp_spot": [-7.2, -7.2],
+      "greeting": "They call me Tallow because I render things down. Hand me something you used to like.",
+      "tasks": [
+        {
+          "id": "render_it_down",
+          "name": "Render It Down",
+          "brief": "Good stone is wasted on bad gear. Break yours up and I'll read the grain.",
+          "objective": { "type": "salvage", "text": "Salvage gear", "count": 10, "floors": [1, 4] },
+          "reward": { "gold": 80, "shards": 8 },
+          "ruins": ["chalk_foundations"]
+        },
+        {
+          "id": "bronze_for_the_mould",
+          "name": "Bronze for the Mould",
+          "brief": "That half-finished pour wants the same bronze the Dredgers wear. You see where I'm going.",
+          "objective": { "type": "kill", "enemy": "dredger", "text": "Fell Verdigris Dredgers", "count": 5, "floors": [2, 4] },
+          "reward": { "shards": 6, "gear": "rare" }
+        },
+        {
+          "id": "heart_of_the_golem",
+          "name": "Heart of the Golem",
+          "brief": "A Colossus stays hot inside for years. I only need the middles.",
+          "objective": { "type": "kill", "enemy": "colossus", "text": "Shatter Shale Colossi", "count": 6, "floors": [5, 8] },
+          "reward": { "gold": 260, "shards": 12 }
+        }
+      ]
+    },
+    {
+      "id": "cartographer",
+      "name": "Vesper",
+      "role": "Cartographer",
+      "core": false,
+      "color_hex": "#8fb4ff",
+      "camp_spot": [8.2, -6.4],
+      "greeting": "I draw what's there. So far that has cost me three commissions and a brother.",
+      "tasks": [
+        {
+          "id": "the_bottom_edge",
+          "name": "Off the Bottom Edge",
+          "brief": "My chart stops at Floor 4. Stand on it, and count the doors.",
+          "objective": { "type": "reach_floor", "text": "Reach Floor 4", "count": 1, "floors": [4, 4] },
+          "reward": { "gold": 110, "shards": 3 },
+          "ruins": ["chalk_foundations"]
+        },
+        {
+          "id": "sound_the_basin",
+          "name": "Sound the Basin",
+          "brief": "Two floors, by the chart. Go to the second and tell me whether the chart is lying.",
+          "objective": { "type": "reach_floor", "text": "Reach Floor 2 of the cistern", "count": 1, "floors": [2, 2] },
+          "reward": { "gold": 70, "shards": 3 },
+          "ruins": ["collapsed_cistern"]
+        },
+        {
+          "id": "what_the_water_kept",
+          "name": "What the Water Kept",
+          "brief": "There's a shape drawn at the bottom of the cistern, and no note beside it. That is never good. Settle it, and keep whatever it was guarding.",
+          "objective": { "type": "kill_guardian", "text": "Defeat the cistern's Guardian", "count": 1, "floors": [2, 2] },
+          "reward": { "gold": 150, "shards": 10, "gear": "unique" },
+          "ruins": ["collapsed_cistern"]
+        },
+        {
+          "id": "the_unmapped_floor",
+          "name": "The Unmapped Floor",
+          "brief": "Nobody has drawn Floor 8. I would like to be the first, and I would like you to go first.",
+          "objective": { "type": "reach_floor", "text": "Reach Floor 8", "count": 1, "floors": [8, 8] },
+          "reward": { "gold": 300, "gear": "rare" }
+        }
+      ]
+    },
+    {
+      "id": "hydrologist",
+      "name": "Haldor",
+      "role": "Hydrologist",
+      "core": false,
+      "color_hex": "#5fd8b0",
+      "camp_spot": [3.6, 7.4],
+      "greeting": "Water always leaves a forwarding address. This water left in a hurry.",
+      "tasks": [
+        {
+          "id": "dry_the_line",
+          "name": "Dry the Line",
+          "brief": "Open two vents on the way down. If they breathe out, the line below is empty. If they breathe in, come back.",
+          "objective": {
+            "type": "object",
+            "object_id": "sluice_vent",
+            "per_floor": 2,
+            "text": "Open sluice vents",
+            "count": 2,
+            "floors": [2, 4]
+          },
+          "reward": { "gold": 90, "shards": 3 }
+        },
+        {
+          "id": "aim_for_the_archers",
+          "name": "Shots Across the Channel",
+          "brief": "Arbalests sit where the channels cross. They were posted there, and nobody has relieved them.",
+          "objective": { "type": "kill", "enemy": "arbalest", "text": "Clear Marrow Arbalests", "count": 6, "floors": [2, 4] },
+          "reward": { "gold": 100, "gear": "magic" }
+        },
+        {
+          "id": "turn_the_root_valves",
+          "name": "Turn the Root Valves",
+          "brief": "The copper grew around the old valves and learned how they work. Turn four and see what it does about it.",
+          "objective": {
+            "type": "object",
+            "object_id": "copper_valve",
+            "per_floor": 2,
+            "text": "Turn Copper Root valves",
+            "count": 4,
+            "floors": [5, 7]
+          },
+          "reward": { "gold": 240, "shards": 8, "gear": "rare" }
+        }
+      ]
     }
   ],
   "acts": [
@@ -241,21 +471,33 @@
           "id": "find_the_waterline",
           "name": "Follow the Waterline",
           "brief": "The town well hums and gives only chalk. Follow the broken aqueduct north across the Shelf to wherever it goes under.",
-          "objective": { "type": "ruin_discovered", "ruin_id": "chalk_foundations", "text": "Find the ruin north of the dry aqueduct" },
+          "objective": {
+            "type": "ruin_discovered",
+            "ruin_id": "chalk_foundations",
+            "text": "Find the ruin north of the dry aqueduct"
+          },
           "finding": "The line runs into a buried ruin and keeps going down."
         },
         {
           "id": "scout_the_foundations",
           "name": "First Light Below",
           "brief": "Nobody goes deeper until Floor 1 is charted. Reach its Stratum Anchor, and look hard at anything the builders left behind.",
-          "objective": { "type": "ruin_scouted", "ruin_id": "chalk_foundations", "text": "Attune the Floor 1 Anchor in Chalk Foundations" },
+          "objective": {
+            "type": "ruin_scouted",
+            "ruin_id": "chalk_foundations",
+            "text": "Attune the Floor 1 Anchor in Chalk Foundations"
+          },
           "finding": "Camp is up. What you turned up on Floor 1 decides who the Guild can persuade to join it."
         },
         {
           "id": "silence_the_foundations",
           "name": "What Holds the Valve",
           "brief": "The main line is shut from the inside, on the lowest floor, and something is standing guard over it.",
-          "objective": { "type": "guardian_killed", "ruin_id": "chalk_foundations", "text": "Defeat the Guardian of Chalk Foundations" },
+          "objective": {
+            "type": "guardian_killed",
+            "ruin_id": "chalk_foundations",
+            "text": "Defeat the Guardian of Chalk Foundations"
+          },
           "finding": "The valve was closed on purpose. The Guardian was put there to keep it closed."
         },
         {
@@ -269,24 +511,114 @@
           "id": "sound_the_cistern",
           "name": "Subsidence",
           "brief": "If one cistern can be let go, so can the rest. Reach the bottom and find out what is doing it.",
-          "objective": { "type": "guardian_killed", "ruin_id": "collapsed_cistern", "text": "Defeat the Guardian of the Collapsed Cistern" },
+          "objective": {
+            "type": "guardian_killed",
+            "ruin_id": "collapsed_cistern",
+            "text": "Defeat the Guardian of the Collapsed Cistern"
+          },
           "finding": "These ruins are footings. The whole Shelf rests on them, and they have begun to move."
         }
       ]
     },
     {
       "id": "act_2",
-      "name": "Act II · The Subsidence",
-      "summary": "Roads crack and towns lean. The Guild races to map the load-bearing strata before they give way.",
-      "closing": "",
-      "leads": []
+      "name": "Act II · The Sinking Shelf",
+      "needs_floor": 8,
+      "summary": "Roads crack and doors no longer close. Whatever let the cistern go is working under the whole Shelf, and copper is growing up through the gap.",
+      "closing": "The root was never the enemy. It was grown to hold the Shelf up, and it is dying from the bottom.",
+      "leads": [
+        {
+          "id": "break_the_fifth_floor",
+          "name": "Under the Footings",
+          "brief": "The Guardian's hall had a floor below it. The builders bricked it over and did not mark it on anything. Go through.",
+          "objective": {
+            "type": "floor_reached",
+            "ruin_id": "chalk_foundations",
+            "floor": 5,
+            "text": "Reach Floor 5 beneath Chalk Foundations"
+          },
+          "finding": "Copper, floor to ceiling. It is not pipework. It branches."
+        },
+        {
+          "id": "trace_the_sluices",
+          "name": "Which Way It Runs",
+          "brief": "Follow the green light down. If the root carries water, it is taking it somewhere.",
+          "objective": { "type": "floor_reached", "ruin_id": "chalk_foundations", "floor": 7, "text": "Reach Floor 7" },
+          "finding": "It carries weight. Every branch ends under a town."
+        },
+        {
+          "id": "ask_the_crew",
+          "name": "Everyone's Opinion",
+          "brief": "Get the camp what it needs. Between a smith, a singer and a man who tastes puddles, somebody will understand this.",
+          "objective": { "type": "tasks_done", "count": 8, "text": "Finish 8 crew tasks" },
+          "finding": "They agree, which has not happened before. The root is failing, and something at the bottom is making sure of it."
+        },
+        {
+          "id": "fell_the_root_warden",
+          "name": "The Gardener",
+          "brief": "The second Guardian tends the root the way a locksmith tends a lock. Take the work off its hands.",
+          "objective": {
+            "type": "guardian_killed",
+            "ruin_id": "chalk_foundations",
+            "floor": 8,
+            "text": "Defeat the Guardian on Floor 8"
+          },
+          "finding": "It was pruning. One branch cut for every town that sinks, in the order they were built."
+        }
+      ]
     },
     {
       "id": "act_3",
-      "name": "Act III · The Ancients' Fate",
-      "summary": "The First Builders sealed these layers against whatever ended them. The answer is at the bottom.",
-      "closing": "",
-      "leads": []
+      "name": "Act III · The First Builders' Seal",
+      "needs_floor": 8,
+      "summary": "Under the root there is a seal, and on the seal a list. The First Builders wrote down what they were closing in. Most of it is legible.",
+      "closing": "They were not sealing something in. They were the last ones through, and they shut the door behind them. The Shelf is what they stood on to reach the handle.",
+      "leads": [
+        {
+          "id": "read_the_first_floor",
+          "name": "Read It Again",
+          "brief": "Everything on the seal was already written on the first floors, in pieces. Go back over Chalk Foundations and find what you walked past.",
+          "objective": {
+            "type": "secrets_found",
+            "ruin_id": "chalk_foundations",
+            "count": 4,
+            "text": "Find all 4 secrets in Chalk Foundations"
+          },
+          "finding": "The relics are one sentence, split between rooms. It begins: when the weight is too much."
+        },
+        {
+          "id": "read_the_cistern",
+          "name": "The Other Half",
+          "brief": "The rest of the sentence is in the cistern. It was dry when they wrote it. They knew it would be.",
+          "objective": {
+            "type": "secrets_found",
+            "ruin_id": "collapsed_cistern",
+            "count": 4,
+            "text": "Find all 4 secrets in the Collapsed Cistern"
+          },
+          "finding": "When the weight is too much, let the towns go first."
+        },
+        {
+          "id": "settle_the_crew",
+          "name": "Accounts Settled",
+          "brief": "Nobody goes to the bottom owing anybody. Finish what the camp still has open.",
+          "objective": { "type": "tasks_done", "count": 16, "text": "Finish 16 crew tasks" },
+          "finding": "Maren pays out the ledger to the last coin, and closes it."
+        },
+        {
+          "id": "break_the_seal",
+          "name": "Hold It Open",
+          "brief": "The Guardian is standing on Floor 8 again, and the pruning has started over. It will get up as long as the seal is whole. Put it down once more, and stay until it stops.",
+          "objective": {
+            "type": "guardian_killed",
+            "ruin_id": "chalk_foundations",
+            "floor": 8,
+            "count": 2,
+            "text": "Defeat the Floor 8 Guardian again"
+          },
+          "finding": "The seal gives. The root takes the weight, and for the first time in a year the town well runs."
+        }
+      ]
     }
   ]
 }

@@ -27,6 +27,16 @@
           "min_level": 6,
           "min": 15,
           "max": 24
+        },
+        {
+          "min_level": 9,
+          "min": 22,
+          "max": 32
+        },
+        {
+          "min_level": 13,
+          "min": 30,
+          "max": 42
         }
       ]
     },
@@ -52,6 +62,16 @@
           "min_level": 4,
           "min": 0.22,
           "max": 0.36
+        },
+        {
+          "min_level": 8,
+          "min": 0.3,
+          "max": 0.44
+        },
+        {
+          "min_level": 12,
+          "min": 0.38,
+          "max": 0.54
         }
       ],
       "skill_tag": "quake"
@@ -78,6 +98,16 @@
           "min_level": 4,
           "min": 0.22,
           "max": 0.36
+        },
+        {
+          "min_level": 8,
+          "min": 0.3,
+          "max": 0.44
+        },
+        {
+          "min_level": 12,
+          "min": 0.38,
+          "max": 0.54
         }
       ],
       "skill_tag": "harmonic"
@@ -103,6 +133,16 @@
           "min_level": 4,
           "min": 0.22,
           "max": 0.36
+        },
+        {
+          "min_level": 8,
+          "min": 0.3,
+          "max": 0.44
+        },
+        {
+          "min_level": 12,
+          "min": 0.38,
+          "max": 0.54
         }
       ],
       "skill_tag": "physical"
@@ -136,6 +176,16 @@
           "min_level": 6,
           "min": 48,
           "max": 76
+        },
+        {
+          "min_level": 9,
+          "min": 72,
+          "max": 104
+        },
+        {
+          "min_level": 13,
+          "min": 98,
+          "max": 138
         }
       ]
     },
@@ -161,6 +211,16 @@
           "min_level": 4,
           "min": 20,
           "max": 36
+        },
+        {
+          "min_level": 8,
+          "min": 32,
+          "max": 50
+        },
+        {
+          "min_level": 12,
+          "min": 46,
+          "max": 66
         }
       ]
     },
@@ -186,6 +246,11 @@
           "min_level": 4,
           "min": -0.14,
           "max": -0.08
+        },
+        {
+          "min_level": 9,
+          "min": -0.14,
+          "max": -0.10
         }
       ]
     },
@@ -209,6 +274,11 @@
           "min_level": 4,
           "min": 0.14,
           "max": 0.22
+        },
+        {
+          "min_level": 9,
+          "min": 0.18,
+          "max": 0.26
         }
       ]
     },
@@ -235,6 +305,11 @@
           "min_level": 5,
           "min": 0.14,
           "max": 0.24
+        },
+        {
+          "min_level": 10,
+          "min": 0.22,
+          "max": 0.34
         }
       ]
     },
@@ -255,6 +330,11 @@
           "min_level": 4,
           "min": 1,
           "max": 1
+        },
+        {
+          "min_level": 12,
+          "min": 1,
+          "max": 2
         }
       ]
     },
@@ -281,6 +361,16 @@
           "min_level": 4,
           "min": 4,
           "max": 7
+        },
+        {
+          "min_level": 8,
+          "min": 6,
+          "max": 10
+        },
+        {
+          "min_level": 12,
+          "min": 9,
+          "max": 13
         }
       ]
     },
@@ -307,6 +397,16 @@
           "min_level": 4,
           "min": 4,
           "max": 7
+        },
+        {
+          "min_level": 8,
+          "min": 6,
+          "max": 10
+        },
+        {
+          "min_level": 12,
+          "min": 9,
+          "max": 13
         }
       ]
     },
@@ -332,6 +432,16 @@
           "min_level": 4,
           "min": 4,
           "max": 7
+        },
+        {
+          "min_level": 8,
+          "min": 6,
+          "max": 10
+        },
+        {
+          "min_level": 12,
+          "min": 9,
+          "max": 13
         }
       ]
     },
@@ -358,6 +468,16 @@
           "min_level": 4,
           "min": 4,
           "max": 7
+        },
+        {
+          "min_level": 8,
+          "min": 6,
+          "max": 10
+        },
+        {
+          "min_level": 12,
+          "min": 9,
+          "max": 13
         }
       ]
     },
@@ -384,6 +504,11 @@
           "min_level": 4,
           "min": 0.06,
           "max": 0.1
+        },
+        {
+          "min_level": 9,
+          "min": 0.09,
+          "max": 0.13
         }
       ]
     },
@@ -408,6 +533,16 @@
           "min_level": 5,
           "min": 0.32,
           "max": 0.52
+        },
+        {
+          "min_level": 9,
+          "min": 0.46,
+          "max": 0.68
+        },
+        {
+          "min_level": 13,
+          "min": 0.6,
+          "max": 0.85
         }
       ]
     },
@@ -434,6 +569,11 @@
           "min_level": 5,
           "min": -0.15,
           "max": -0.09
+        },
+        {
+          "min_level": 10,
+          "min": -0.16,
+          "max": -0.12
         }
       ]
     },
@@ -453,6 +593,16 @@
           "min_level": 2,
           "min": 3,
           "max": 6
+        },
+        {
+          "min_level": 7,
+          "min": 5,
+          "max": 9
+        },
+        {
+          "min_level": 12,
+          "min": 8,
+          "max": 13
         }
       ]
     },
@@ -477,6 +627,16 @@
           "min_level": 4,
           "min": 12,
           "max": 22
+        },
+        {
+          "min_level": 8,
+          "min": 18,
+          "max": 30
+        },
+        {
+          "min_level": 12,
+          "min": 28,
+          "max": 42
         }
       ]
     },
@@ -502,6 +662,366 @@
           "min_level": 4,
           "min": 0.22,
           "max": 0.36
+        },
+        {
+          "min_level": 8,
+          "min": 0.32,
+          "max": 0.48
+        },
+        {
+          "min_level": 12,
+          "min": 0.44,
+          "max": 0.62
+        }
+      ]
+    },
+    {
+      "id": "barbed",
+      "name": "Barbed",
+      "type": "prefix",
+      "slots": [
+        "weapon",
+        "gloves",
+        "talisman"
+      ],
+      "weight": 7,
+      "key": "damage_pct",
+      "step": 0.01,
+      "tiers": [
+        {
+          "min_level": 1,
+          "min": 0.12,
+          "max": 0.22
+        },
+        {
+          "min_level": 4,
+          "min": 0.22,
+          "max": 0.36
+        },
+        {
+          "min_level": 8,
+          "min": 0.3,
+          "max": 0.44
+        },
+        {
+          "min_level": 12,
+          "min": 0.38,
+          "max": 0.54
+        }
+      ],
+      "skill_tag": "precision"
+    },
+    {
+      "id": "crushing",
+      "name": "Crushing",
+      "type": "prefix",
+      "slots": [
+        "weapon",
+        "gloves"
+      ],
+      "weight": 4,
+      "key": "damage_pct",
+      "step": 0.01,
+      "tiers": [
+        {
+          "min_level": 3,
+          "min": 0.18,
+          "max": 0.3
+        },
+        {
+          "min_level": 8,
+          "min": 0.3,
+          "max": 0.46
+        },
+        {
+          "min_level": 12,
+          "min": 0.42,
+          "max": 0.6
+        }
+      ],
+      "skill_tag": "melee"
+    },
+    {
+      "id": "bulwarked",
+      "name": "Bulwarked",
+      "type": "prefix",
+      "slots": [
+        "chest",
+        "helm"
+      ],
+      "weight": 4,
+      "key": "guard_seconds",
+      "step": 0.1,
+      "tiers": [
+        {
+          "min_level": 3,
+          "min": 0.4,
+          "max": 0.8
+        },
+        {
+          "min_level": 9,
+          "min": 0.8,
+          "max": 1.4
+        }
+      ]
+    },
+    {
+      "id": "monolithic",
+      "name": "Monolithic",
+      "type": "prefix",
+      "slots": [
+        "chest",
+        "boots",
+        "talisman"
+      ],
+      "weight": 4,
+      "key": "max_health_pct",
+      "step": 0.01,
+      "tiers": [
+        {
+          "min_level": 5,
+          "min": 0.04,
+          "max": 0.08
+        },
+        {
+          "min_level": 10,
+          "min": 0.07,
+          "max": 0.12
+        }
+      ]
+    },
+    {
+      "id": "conductive",
+      "name": "Conductive",
+      "type": "prefix",
+      "slots": [
+        "helm",
+        "chest",
+        "gloves",
+        "talisman"
+      ],
+      "weight": 4,
+      "key": "max_energy_pct",
+      "step": 0.01,
+      "tiers": [
+        {
+          "min_level": 5,
+          "min": 0.06,
+          "max": 0.12
+        },
+        {
+          "min_level": 10,
+          "min": 0.1,
+          "max": 0.18
+        }
+      ]
+    },
+    {
+      "id": "verdigris",
+      "name": "Verdigris",
+      "type": "prefix",
+      "slots": [
+        "weapon",
+        "talisman"
+      ],
+      "weight": 3,
+      "key": "skill_rank",
+      "step": 1,
+      "tiers": [
+        {
+          "min_level": 7,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "min_level": 13,
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "skill_tag": "harmonic"
+    },
+    {
+      "id": "bedrock",
+      "name": "Bedrock",
+      "type": "prefix",
+      "slots": [
+        "weapon",
+        "talisman"
+      ],
+      "weight": 3,
+      "key": "skill_rank",
+      "step": 1,
+      "tiers": [
+        {
+          "min_level": 7,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "min_level": 13,
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "skill_tag": "quake"
+    },
+    {
+      "id": "trueflight",
+      "name": "Trueflight",
+      "type": "prefix",
+      "slots": [
+        "weapon",
+        "talisman"
+      ],
+      "weight": 3,
+      "key": "skill_rank",
+      "step": 1,
+      "tiers": [
+        {
+          "min_level": 7,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "min_level": 13,
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "skill_tag": "precision"
+    },
+    {
+      "id": "of_the_siphon",
+      "name": "of the Siphon",
+      "type": "suffix",
+      "slots": [
+        "weapon",
+        "helm",
+        "talisman"
+      ],
+      "weight": 6,
+      "key": "energy_on_kill",
+      "step": 1,
+      "tiers": [
+        {
+          "min_level": 2,
+          "min": 2,
+          "max": 4
+        },
+        {
+          "min_level": 7,
+          "min": 4,
+          "max": 6
+        },
+        {
+          "min_level": 12,
+          "min": 5,
+          "max": 8
+        }
+      ]
+    },
+    {
+      "id": "of_the_current",
+      "name": "of the Current",
+      "type": "suffix",
+      "slots": [
+        "weapon",
+        "gloves"
+      ],
+      "weight": 4,
+      "key": "energy_on_hit",
+      "step": 1,
+      "tiers": [
+        {
+          "min_level": 5,
+          "min": 1,
+          "max": 2
+        },
+        {
+          "min_level": 11,
+          "min": 2,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "id": "of_the_seeker",
+      "name": "of the Seeker",
+      "type": "suffix",
+      "slots": [
+        "helm",
+        "boots",
+        "talisman"
+      ],
+      "weight": 4,
+      "key": "relic_find_pct",
+      "step": 0.01,
+      "tiers": [
+        {
+          "min_level": 2,
+          "min": 0.08,
+          "max": 0.16
+        },
+        {
+          "min_level": 7,
+          "min": 0.16,
+          "max": 0.28
+        },
+        {
+          "min_level": 12,
+          "min": 0.26,
+          "max": 0.4
+        }
+      ]
+    },
+    {
+      "id": "of_the_scrapper",
+      "name": "of the Scrapper",
+      "type": "suffix",
+      "slots": [
+        "gloves",
+        "chest",
+        "boots"
+      ],
+      "weight": 4,
+      "key": "salvage_pct",
+      "step": 0.01,
+      "tiers": [
+        {
+          "min_level": 1,
+          "min": 0.1,
+          "max": 0.2
+        },
+        {
+          "min_level": 6,
+          "min": 0.2,
+          "max": 0.35
+        }
+      ]
+    },
+    {
+      "id": "of_lessons",
+      "name": "of Lessons",
+      "type": "suffix",
+      "slots": [
+        "helm",
+        "talisman",
+        "boots"
+      ],
+      "weight": 4,
+      "key": "skill_xp_pct",
+      "step": 0.01,
+      "tiers": [
+        {
+          "min_level": 1,
+          "min": 0.08,
+          "max": 0.14
+        },
+        {
+          "min_level": 6,
+          "min": 0.14,
+          "max": 0.24
         }
       ]
     }

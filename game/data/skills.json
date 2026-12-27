@@ -317,6 +317,236 @@
         "resonance": 6
       },
       "tablet_weight": 1
+    },
+    {
+      "id": "whirlwind_cleave",
+      "name": "Whirlwind Cleave",
+      "short_label": "WHIRL",
+      "owner_class": "delver",
+      "aim_mode": "self",
+      "cooldown": 1.6,
+      "energy_cost": 10,
+      "range": 88.0,
+      "color_hex": "#f0b860",
+      "xp_per_use": 16,
+      "base_xp_to_rank": 100,
+      "description": "Swing the full circle. Hits everything within reach, in every direction.",
+      "base_damage": 30,
+      "scaling": {
+        "might": 1.0
+      },
+      "knockback": 1.6,
+      "tags": [
+        "physical",
+        "melee"
+      ],
+      "requirements": {
+        "might": 11
+      },
+      "tablet_weight": 2
+    },
+    {
+      "id": "tectonic_spire",
+      "name": "Tectonic Spire",
+      "short_label": "SPIRE",
+      "owner_class": "delver",
+      "aim_mode": "line",
+      "cooldown": 5.0,
+      "energy_cost": 20,
+      "range": 160.0,
+      "color_hex": "#d9683a",
+      "xp_per_use": 32,
+      "base_xp_to_rank": 100,
+      "description": "Drive a spar of bedrock up through the pack ahead. Staggers and throws back whatever it hits.",
+      "base_damage": 62,
+      "scaling": {
+        "might": 0.7,
+        "grit": 0.3
+      },
+      "knockback": 6.0,
+      "heavy": true,
+      "tags": [
+        "physical",
+        "quake"
+      ],
+      "requirements": {
+        "might": 12,
+        "grit": 11
+      },
+      "tablet_weight": 2
+    },
+    {
+      "id": "resonance_nova",
+      "name": "Resonance Nova",
+      "short_label": "NOVA",
+      "owner_class": "resonant",
+      "aim_mode": "self",
+      "cooldown": 5.0,
+      "energy_cost": 22,
+      "range": 125.0,
+      "color_hex": "#5ce0ff",
+      "xp_per_use": 32,
+      "base_xp_to_rank": 100,
+      "description": "Release a held note in every direction at once. Staggers everything it reaches.",
+      "base_damage": 46,
+      "scaling": {
+        "resonance": 1.0
+      },
+      "knockback": 4.5,
+      "heavy": true,
+      "tags": [
+        "harmonic"
+      ],
+      "requirements": {
+        "resonance": 11
+      },
+      "tablet_weight": 2
+    },
+    {
+      "id": "crystal_aegis",
+      "name": "Crystal Aegis",
+      "short_label": "AEGIS",
+      "owner_class": "resonant",
+      "aim_mode": "self",
+      "cooldown": 11.0,
+      "energy_cost": 20,
+      "range": 72.0,
+      "color_hex": "#a6f4ff",
+      "xp_per_use": 36,
+      "base_xp_to_rank": 100,
+      "description": "Grow a shell of quartz that turns aside three quarters of all damage for 5 seconds.",
+      "base_damage": 14,
+      "scaling": {
+        "resonance": 0.6,
+        "grit": 0.4
+      },
+      "knockback": 2.2,
+      "guard": {
+        "seconds": 5.0,
+        "damage_taken_mult": 0.25
+      },
+      "tags": [
+        "harmonic",
+        "guard"
+      ],
+      "requirements": {
+        "resonance": 9,
+        "grit": 8
+      },
+      "tablet_weight": 2
+    },
+    {
+      "id": "phase_blink",
+      "name": "Phase Blink",
+      "short_label": "BLINK",
+      "owner_class": "resonant",
+      "aim_mode": "line",
+      "cooldown": 4.5,
+      "energy_cost": 14,
+      "range": 110.0,
+      "color_hex": "#8fb8ff",
+      "xp_per_use": 26,
+      "base_xp_to_rank": 100,
+      "description": "Slip between two notes and come out further on. Nothing can touch you on the way, and the exit cuts what stands ahead.",
+      "base_damage": 20,
+      "scaling": {
+        "resonance": 1.0
+      },
+      "knockback": 2.2,
+      "dash": {
+        "distance": 5.2,
+        "seconds": 0.16
+      },
+      "tags": [
+        "harmonic"
+      ],
+      "requirements": {
+        "resonance": 9
+      },
+      "tablet_weight": 2
+    },
+    {
+      "id": "volley_shot",
+      "name": "Volley Shot",
+      "short_label": "VOLLEY",
+      "owner_class": "surveyor",
+      "aim_mode": "harpoon_bolt",
+      "cooldown": 2.4,
+      "energy_cost": 12,
+      "range": 175.0,
+      "color_hex": "#c6e884",
+      "xp_per_use": 22,
+      "base_xp_to_rank": 100,
+      "description": "Loose a fan of harpoon bolts. Every enemy ahead takes one.",
+      "base_damage": 32,
+      "scaling": {
+        "dexterity": 1.0
+      },
+      "knockback": 2.4,
+      "tags": [
+        "physical",
+        "precision"
+      ],
+      "requirements": {
+        "dexterity": 10
+      },
+      "tablet_weight": 2
+    },
+    {
+      "id": "caltrop_trap",
+      "name": "Caltrop Trap",
+      "short_label": "CALTROP",
+      "owner_class": "surveyor",
+      "aim_mode": "self",
+      "cooldown": 6.0,
+      "energy_cost": 14,
+      "range": 110.0,
+      "color_hex": "#b8c46a",
+      "xp_per_use": 28,
+      "base_xp_to_rank": 100,
+      "description": "Scatter barbed caltrops at your feet. Cuts everything close and drives it back.",
+      "base_damage": 38,
+      "scaling": {
+        "dexterity": 0.8,
+        "might": 0.2
+      },
+      "knockback": 5.5,
+      "tags": [
+        "precision",
+        "trap"
+      ],
+      "requirements": {
+        "dexterity": 10
+      },
+      "tablet_weight": 2
+    },
+    {
+      "id": "shatter_lance",
+      "name": "Shatter Lance",
+      "short_label": "SHATTER",
+      "owner_class": "surveyor",
+      "aim_mode": "line",
+      "cooldown": 6.0,
+      "energy_cost": 20,
+      "range": 180.0,
+      "color_hex": "#8ee0c0",
+      "xp_per_use": 34,
+      "base_xp_to_rank": 100,
+      "description": "One overdrawn shot that bursts on stone. Slow to line up and brutal when it lands.",
+      "base_damage": 70,
+      "scaling": {
+        "dexterity": 0.7,
+        "resonance": 0.3
+      },
+      "knockback": 5.0,
+      "heavy": true,
+      "tags": [
+        "precision"
+      ],
+      "requirements": {
+        "dexterity": 12
+      },
+      "tablet_weight": 2
     }
   ]
 }
