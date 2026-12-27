@@ -495,17 +495,11 @@ func _test_delve_content() -> void:
 	_check(cistern_rewards.has("unique") and cistern_rewards.has("rare"), "the cistern pays a Relic and a Rare")
 
 
-## Plays the whole campaign through the same calls the game makes, on a world with 8 floors.
+## Plays the whole campaign through the same calls the game makes, first on a world with 4
+## floors and then on one with 8.
 func _test_campaign() -> void:
-	var strata: Array = data.regions_by_id["pale_shelf"]["strata"]
-	var copper: Dictionary = strata.filter(func(s: Dictionary) -> bool: return s["id"] == "copper_root")[0]
-	var had_dungeon := copper.has("dungeon")
-	var chalk: Dictionary = strata.filter(func(s: Dictionary) -> bool: return s["id"] == "chalk_foundations")[0]
-	var range_before: Array = chalk["depth_range"]
-
 	# Without Stratum II nobody may be sent to floors that are not there.
-	copper.erase("dungeon")
-	chalk["depth_range"] = [1, 4]
+	Delve._deepest_built_floor = 4
 	var delve: RefCounted = _new_delve()
 	_play_act_one(delve)
 	_equal(delve.get_current_act()["id"], "act_1", "Act II stays shut until its floors exist")
@@ -514,7 +508,7 @@ func _test_campaign() -> void:
 	for entry: Dictionary in delve.get_tasks():
 		_check(int(entry["task"]["objective"]["floors"][1]) <= 4, "%s is on a floor that exists" % entry["task"]["id"])
 
-	copper["dungeon"] = chalk["dungeon"]
+	Delve._deepest_built_floor = 8
 	delve = _new_delve()
 	var finished: Array[String] = []
 	delve.lead_completed.connect(func(lead: Dictionary) -> void: finished.append(lead["id"]))
@@ -543,9 +537,7 @@ func _test_campaign() -> void:
 			claimed += 1
 	_check(claimed >= 20, "%d tasks across the campaign" % claimed)
 
-	if not had_dungeon:
-		copper.erase("dungeon")
-	chalk["depth_range"] = range_before
+	Delve._deepest_built_floor = 0
 
 
 func _new_delve() -> RefCounted:
@@ -641,9 +633,7 @@ func _test_codex() -> void:
 	_equal(codex.get_kill_count("husk"), 5, "kills arrive through the campaign")
 	_check(codex.is_studied("husk"), "five kills are enough to study a husk")
 
-	var chalk: Dictionary = data.get_stratum_def("pale_shelf", "chalk_foundations")
-	var range_before: Array = chalk["depth_range"]
-	chalk["depth_range"] = [1, 8]
+	Delve._deepest_built_floor = 8
 	_play_act_one(delve)
 	for floor_number in range(1, 9):
 		_play_floor(delve, "chalk_foundations", floor_number)
@@ -664,7 +654,7 @@ func _test_codex() -> void:
 	late.bind(delve)
 	late.from_dict({})
 	_check(late.is_lore_unlocked("green_light"), "earlier progress still unlocks journals")
-	chalk["depth_range"] = range_before
+	Delve._deepest_built_floor = 0
 
 
 func _test_dialogue() -> void:

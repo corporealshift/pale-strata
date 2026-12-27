@@ -27,6 +27,7 @@ const ENEMY_KINDS: Array[String] = [
 const LEGACY_GUARDIAN_FLOOR: int = 4
 
 static var _data: Dictionary = {}
+static var _deepest_built_floor: int = 0
 
 var current_ruin_id: String = ""
 ## Floor the player is on. 0 and below are the camp, the overworld and the town.
@@ -133,15 +134,19 @@ static func roll_secrets(ruin_id: String, run_seed: int) -> Array[String]:
 	return []
 
 
-## The deepest floor the game can build today. Content for deeper strata stays hidden until
-## strata.json has a playable stratum there, so nobody is sent to a floor that isn't there.
+## The deepest floor the game can build today. Content below it stays hidden, so nobody is sent
+## to a floor that isn't there. Only the generator knows, and it answers for the ruin the player
+## is in, so it is asked once as if they stood in the main descent.
 static func get_deepest_built_floor() -> int:
-	var deepest := 0
-	for region: Dictionary in DataLoader.regions_by_id.values():
-		for stratum: Dictionary in region.get("strata", []):
-			if stratum.has("dungeon"):
-				deepest = maxi(deepest, int(stratum["depth_range"][1]))
-	return deepest
+	if _deepest_built_floor == 0:
+		var delve := GameState.delve
+		var ruin_id := delve.current_ruin_id
+		for ruin: Dictionary in get_ruins():
+			if ruin.get("kind", "") == "main":
+				delve.current_ruin_id = ruin["id"]
+		_deepest_built_floor = StratumGenerator.get_max_floor()
+		delve.current_ruin_id = ruin_id
+	return _deepest_built_floor
 
 
 ## The last floor of a ruin, as built today.
