@@ -262,6 +262,266 @@
           "value": 0.15
         }
       ]
+    },
+    {
+      "id": "relic_seeker",
+      "name": "Relic Seeker",
+      "owner_class": "any",
+      "min_level": 3,
+      "max_rank": 3,
+      "requires_perks": [],
+      "description": "Relics turn up 20% more often in ordinary drops per rank.",
+      "modifiers": [
+        {
+          "key": "relic_find_pct",
+          "value": 0.2
+        }
+      ]
+    },
+    {
+      "id": "crucible_savant",
+      "name": "Crucible Savant",
+      "owner_class": "any",
+      "min_level": 3,
+      "max_rank": 2,
+      "requires_perks": [],
+      "description": "Salvaged gear yields 25% more shards per rank.",
+      "modifiers": [
+        {
+          "key": "salvage_pct",
+          "value": 0.25
+        }
+      ]
+    },
+    {
+      "id": "slow_sip",
+      "name": "Slow Sip",
+      "owner_class": "any",
+      "min_level": 3,
+      "max_rank": 2,
+      "requires_perks": [],
+      "description": "Tonics last 20% longer per rank.",
+      "modifiers": [
+        {
+          "key": "tonic_duration_pct",
+          "value": 0.2
+        }
+      ]
+    },
+    {
+      "id": "bedrock_vow",
+      "name": "Bedrock Vow",
+      "owner_class": "any",
+      "min_level": 7,
+      "max_rank": 1,
+      "requires_perks": [
+        "load_bearing",
+        "deep_reservoir"
+      ],
+      "description": "Capstone. +15% maximum health, +15% maximum energy and 5% less damage taken.",
+      "modifiers": [
+        {
+          "key": "max_health_pct",
+          "value": 0.15
+        },
+        {
+          "key": "max_energy_pct",
+          "value": 0.15
+        },
+        {
+          "key": "damage_taken_pct",
+          "value": -0.05
+        }
+      ]
+    },
+    {
+      "id": "quake_mastery",
+      "name": "Quake Mastery",
+      "owner_class": "delver",
+      "min_level": 5,
+      "max_rank": 2,
+      "requires_perks": [
+        "breach_breaker"
+      ],
+      "description": "+1 to Quake skill ranks per rank.",
+      "modifiers": [
+        {
+          "key": "skill_rank",
+          "value": 1,
+          "skill_tag": "quake"
+        }
+      ]
+    },
+    {
+      "id": "retaliation",
+      "name": "Retaliation",
+      "owner_class": "delver",
+      "min_level": 5,
+      "max_rank": 2,
+      "requires_perks": [
+        "buttressed"
+      ],
+      "description": "Guard skills strike back 40% harder per rank.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.4,
+          "skill_tag": "guard"
+        }
+      ]
+    },
+    {
+      "id": "the_last_shift",
+      "name": "The Last Shift",
+      "owner_class": "delver",
+      "min_level": 8,
+      "max_rank": 1,
+      "requires_perks": [
+        "quake_mastery",
+        "weight_of_iron"
+      ],
+      "description": "Capstone. +25% Quake and Melee damage, and 10 health on each kill.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.25,
+          "skill_tag": "quake"
+        },
+        {
+          "key": "damage_pct",
+          "value": 0.25,
+          "skill_tag": "melee"
+        },
+        {
+          "key": "health_on_kill",
+          "value": 10
+        }
+      ]
+    },
+    {
+      "id": "harmonic_overcharge",
+      "name": "Harmonic Overcharge",
+      "owner_class": "resonant",
+      "min_level": 5,
+      "max_rank": 2,
+      "requires_perks": [
+        "sympathetic_tone"
+      ],
+      "description": "+1 to Harmonic skill ranks per rank.",
+      "modifiers": [
+        {
+          "key": "skill_rank",
+          "value": 1,
+          "skill_tag": "harmonic"
+        }
+      ]
+    },
+    {
+      "id": "held_note",
+      "name": "Held Note",
+      "owner_class": "resonant",
+      "min_level": 5,
+      "max_rank": 2,
+      "requires_perks": [
+        "standing_wave"
+      ],
+      "description": "Guards last 1s longer and strike 25% harder per rank.",
+      "modifiers": [
+        {
+          "key": "guard_seconds",
+          "value": 1.0
+        },
+        {
+          "key": "damage_pct",
+          "value": 0.25,
+          "skill_tag": "guard"
+        }
+      ]
+    },
+    {
+      "id": "glass_choir",
+      "name": "Glass Choir",
+      "owner_class": "resonant",
+      "min_level": 8,
+      "max_rank": 1,
+      "requires_perks": [
+        "harmonic_overcharge",
+        "borrowed_breath"
+      ],
+      "description": "Capstone. +40% Harmonic damage and +20% critical damage, but 12% less maximum health.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.4,
+          "skill_tag": "harmonic"
+        },
+        {
+          "key": "crit_damage",
+          "value": 0.2
+        },
+        {
+          "key": "max_health_pct",
+          "value": -0.12
+        }
+      ]
+    },
+    {
+      "id": "barbed_harvest",
+      "name": "Barbed Harvest",
+      "owner_class": "surveyor",
+      "min_level": 5,
+      "max_rank": 2,
+      "requires_perks": [
+        "true_bearing"
+      ],
+      "description": "Recover 2 health for every enemy hit per rank.",
+      "modifiers": [
+        {
+          "key": "health_on_hit",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "snare_craft",
+      "name": "Snare Craft",
+      "owner_class": "surveyor",
+      "min_level": 4,
+      "max_rank": 2,
+      "requires_perks": [
+        "light_pack"
+      ],
+      "description": "Trap skills deal 30% more damage per rank.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.3,
+          "skill_tag": "trap"
+        }
+      ]
+    },
+    {
+      "id": "dead_reckoning",
+      "name": "Dead Reckoning",
+      "owner_class": "surveyor",
+      "min_level": 8,
+      "max_rank": 1,
+      "requires_perks": [
+        "barbed_harvest",
+        "weak_seams"
+      ],
+      "description": "Capstone. +2 to Precision skill ranks and +35% critical damage.",
+      "modifiers": [
+        {
+          "key": "skill_rank",
+          "value": 2,
+          "skill_tag": "precision"
+        },
+        {
+          "key": "crit_damage",
+          "value": 0.35
+        }
+      ]
     }
   ]
 }

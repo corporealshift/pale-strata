@@ -5,6 +5,8 @@ extends RefCounted
 
 signal changed
 signal equipment_changed
+## Gear was broken down for shards.
+signal salvaged(count: int)
 
 const BAG_SIZE: int = 24
 const STASH_SIZE: int = 24
@@ -47,6 +49,7 @@ func add(item: Dictionary) -> bool:
 		return false
 	item["uid"] = _next_uid
 	_next_uid += 1
+	ItemGenerator.fill_identity(item)
 	bag.append(item)
 	changed.emit()
 	return true
@@ -94,18 +97,22 @@ func salvage(uid: int) -> int:
 	bag.remove_at(index)
 	shards += gained
 	changed.emit()
+	salvaged.emit(1)
 	return gained
 
 
 func salvage_all(rarity: String) -> int:
 	var gained := 0
+	var count := 0
 	for i in range(bag.size() - 1, -1, -1):
 		if bag[i]["rarity"] == rarity:
 			gained += ItemText.salvage_value(bag[i])
 			bag.remove_at(i)
-	if gained > 0:
+			count += 1
+	if count > 0:
 		shards += gained
 		changed.emit()
+		salvaged.emit(count)
 	return gained
 
 
@@ -182,6 +189,8 @@ func from_dict(data: Dictionary) -> void:
 			stash.append((entry as Dictionary).duplicate(true))
 	shards = int(data.get("shards", 0))
 	_next_uid = maxi(1, int(data.get("next_uid", 1)))
+	for item: Dictionary in equipped.values() + bag + stash:
+		ItemGenerator.fill_identity(item)
 	equipment_changed.emit()
 	changed.emit()
 

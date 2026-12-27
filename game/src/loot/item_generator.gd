@@ -1,9 +1,12 @@
 class_name ItemGenerator
 extends RefCounted
-## Rolls items from items.json + affixes.json. Pure apart from the RNG passed in.
+## Rolls items from items.json + affixes.json, using only the RNG passed in. The one outside
+## influence is the player's relic_find_pct, which makes unforced relics more common.
 ##
-## Item: { base_id, slot, rarity, item_level, name, unique_id,
+## Item: { base_id, slot, rarity, item_level, name, unique_id, set_id, flavor, visual_seed,
 ##         modifiers: [{ key, value, skill_tag?, source: "base" | "unique" | affix_id }] }
+## visual_seed (0 to 2^32 - 1) is fixed for the life of the item; 3D gear is built from it.
+## set_id and flavor are "" for items that have none. Set pieces have rarity "unique".
 
 
 ## Item-level scaling: base/unique flat stats scale strongly with ilvl (+30%/lvl + gentle curve);
@@ -24,21 +27,51 @@ const SCALED_PCT_KEYS: Array[String] = [
 
 
 static func make_starter_pick() -> Dictionary:
-	var base: Dictionary = DataLoader.item_bases_by_id.get("survey_pick", {})
+	return _make_starter("survey_pick")
+
+
+## The weapon a class begins with, and the spare it can take from the Guild rack.
+static func make_starter_weapon(class_id: String) -> Dictionary:
+	return _make_starter(String(DataLoader.get_class_def(class_id).get("starter_weapon", "survey_pick")))
+
+
+static func _make_starter(base_id: String) -> Dictionary:
+	var base: Dictionary = DataLoader.item_bases_by_id.get(base_id, {})
 	if base.is_empty():
 		return {}
-	return _make_item(base, "normal", 1)
+	var item := _make_item(base, "normal", 1)
+	# Guild issue: every starter weapon of a kind looks the same.
+	item["visual_seed"] = _seed_from(["starter", base_id])
+	return item
+
+
+## Completes items made before these fields existed, or by code that does not set them
+## (Crucible fusions). Loaded saves also need it, because JSON turns the seed into a float.
+static func fill_identity(item: Dictionary) -> void:
+	if item.has("visual_seed"):
+		item["visual_seed"] = int(item["visual_seed"])
+	else:
+		item["visual_seed"] = _seed_from([item.get("base_id", ""), item.get("name", ""), int(item.get("uid", 0))])
+	var unique: Dictionary = DataLoader.uniques_by_id.get(item.get("unique_id", ""), {})
+	item["set_id"] = String(unique.get("set_id", ""))
+	item["flavor"] = String(unique.get("lore", ""))
+
+
+static func _seed_from(parts: Array) -> int:
+	return hash(parts) & 0xFFFFFFFF
 
 
 static func roll(item_level: int, rng: RandomNumberGenerator, forced_rarity: String = "") -> Dictionary:
 	var rarity := forced_rarity
 	if rarity.is_empty():
-		rarity = String(_pick_weighted(DataLoader.rarities_by_id.values(), rng)["id"])
+		rarity = _roll_rarity(rng)
 
 	if rarity == "unique":
 		var unique := _pick_weighted(_available(DataLoader.uniques_by_id.values(), item_level), rng)
 		if not unique.is_empty():
-			return _make_unique(unique, item_level)
+			var relic := _make_unique(unique, item_level)
+			relic["visual_seed"] = rng.randi()
+			return relic
 		rarity = "rare"
 
 	var base := _pick_base_for_level(_available(DataLoader.item_bases_by_id.values(), item_level), rng)
@@ -47,7 +80,18 @@ static func roll(item_level: int, rng: RandomNumberGenerator, forced_rarity: Str
 	for affix in affixes:
 		item["modifiers"].append(_roll_modifier(affix, item_level, rng))
 	item["name"] = _make_name(String(base["name"]), rarity, affixes, rng)
+	item["visual_seed"] = rng.randi()
 	return item
+
+
+static func _roll_rarity(rng: RandomNumberGenerator) -> String:
+	var ids: Array[String] = []
+	var weights: PackedFloat32Array = []
+	for rarity: Dictionary in DataLoader.rarities_by_id.values():
+		ids.append(rarity["id"])
+		var bonus := GameState.get_modifier("relic_find_pct") if rarity["id"] == "unique" else 0.0
+		weights.append(float(rarity["weight"]) * (1.0 + bonus))
+	return ids[rng.rand_weighted(weights)]
 
 
 static func _make_item(base: Dictionary, rarity: String, item_level: int) -> Dictionary:
@@ -58,6 +102,9 @@ static func _make_item(base: Dictionary, rarity: String, item_level: int) -> Dic
 		"item_level": item_level,
 		"name": String(base["name"]),
 		"unique_id": "",
+		"set_id": "",
+		"flavor": "",
+		"visual_seed": 0,
 		"modifiers": [],
 	}
 	_append_fixed(item, base, "base")
@@ -68,6 +115,8 @@ static func _make_unique(unique: Dictionary, item_level: int) -> Dictionary:
 	var item := _make_item(DataLoader.item_bases_by_id[unique["base_id"]], "unique", item_level)
 	item["name"] = String(unique["name"])
 	item["unique_id"] = String(unique["id"])
+	item["set_id"] = String(unique.get("set_id", ""))
+	item["flavor"] = String(unique.get("lore", ""))
 	_append_fixed(item, unique, "unique")
 	return item
 
@@ -124,6 +173,9 @@ static func _roll_modifier(affix: Dictionary, item_level: int, rng: RandomNumber
 
 
 static func _scale_value(key: String, value: float, item_level: int, is_affix: bool = false) -> float:
+	# A relic's drawback stays as written, or it would outgrow the relic on deep floors.
+	if not ItemText.is_improvement(key, value):
+		return value
 	var lv := maxf(0.0, float(item_level - 1))
 	if SCALED_FLAT_KEYS.has(key):
 		var mult := (1.0 + AFFIX_FLAT_GROWTH * lv) if is_affix else (1.0 + BASE_FLAT_GROWTH * lv + BASE_FLAT_QUAD * lv * lv)

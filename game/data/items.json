@@ -214,7 +214,7 @@
         },
         {
           "key": "damage_pct",
-          "value": 0.10
+          "value": 0.1
         }
       ]
     },
@@ -340,7 +340,7 @@
         },
         {
           "key": "damage_pct",
-          "value": 0.10
+          "value": 0.1
         }
       ]
     },
@@ -451,7 +451,7 @@
         },
         {
           "key": "energy_regen_pct",
-          "value": 0.20
+          "value": 0.2
         }
       ]
     },
@@ -822,6 +822,792 @@
         {
           "key": "crit_damage",
           "value": 0.4
+        }
+      ]
+    },
+    {
+      "id": "dredgers_bell",
+      "name": "Dredger's Bell",
+      "base_id": "verdigris_diving_helm",
+      "min_level": 3,
+      "weight": 4,
+      "set_id": "dredgers_rig",
+      "lore": "The glass fogs from the inside.",
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 34
+        },
+        {
+          "key": "grit",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "dredgers_yoke",
+      "name": "Dredger's Yoke",
+      "base_id": "dredger_harness",
+      "min_level": 4,
+      "weight": 4,
+      "set_id": "dredgers_rig",
+      "lore": "The straps are worn through where another pair of hands held on.",
+      "modifiers": [
+        {
+          "key": "damage_taken_pct",
+          "value": -0.06
+        },
+        {
+          "key": "might",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "dredgers_ballast",
+      "name": "Dredger's Ballast",
+      "base_id": "dredger_greaves",
+      "min_level": 4,
+      "weight": 4,
+      "set_id": "dredgers_rig",
+      "lore": "Heavy enough to walk along the bottom. Too heavy to swim.",
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 30
+        },
+        {
+          "key": "damage_flat",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "id": "survey_cocked_hat",
+      "name": "Hat of the Ninth Survey",
+      "base_id": "surveyor_tricorne",
+      "min_level": 2,
+      "weight": 4,
+      "set_id": "survey_regalia",
+      "lore": "The first eight surveys are not discussed.",
+      "modifiers": [
+        {
+          "key": "max_energy",
+          "value": 24
+        },
+        {
+          "key": "resonance",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "survey_long_coat",
+      "name": "Coat of the Ninth Survey",
+      "base_id": "archivist_mantle",
+      "min_level": 3,
+      "weight": 4,
+      "set_id": "survey_regalia",
+      "lore": "Every pocket holds a map of the same room.",
+      "modifiers": [
+        {
+          "key": "max_energy",
+          "value": 22
+        },
+        {
+          "key": "max_health",
+          "value": 28
+        }
+      ]
+    },
+    {
+      "id": "survey_reading_hands",
+      "name": "Hands of the Ninth Survey",
+      "base_id": "crystal_gauntlets",
+      "min_level": 4,
+      "weight": 4,
+      "set_id": "survey_regalia",
+      "lore": "For reading by touch, where light upsets the stone.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.14,
+          "skill_tag": "harmonic"
+        },
+        {
+          "key": "resonance",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "ossuary_circlet",
+      "name": "Stalker's Circlet",
+      "base_id": "ossuary_crown",
+      "min_level": 3,
+      "weight": 4,
+      "set_id": "ossuary_kit",
+      "lore": "Finger bones, laced tight. It fits everyone.",
+      "modifiers": [
+        {
+          "key": "crit_damage",
+          "value": 0.18
+        },
+        {
+          "key": "dexterity",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "ossuary_ribs",
+      "name": "Stalker's Ribs",
+      "base_id": "stalker_carapace",
+      "min_level": 4,
+      "weight": 4,
+      "set_id": "ossuary_kit",
+      "lore": "Lighter than the ribs you came with.",
+      "modifiers": [
+        {
+          "key": "dexterity",
+          "value": 4
+        },
+        {
+          "key": "max_health",
+          "value": 24
+        }
+      ]
+    },
+    {
+      "id": "ossuary_treads",
+      "name": "Stalker's Treads",
+      "base_id": "shaft_runners",
+      "min_level": 4,
+      "weight": 4,
+      "set_id": "ossuary_kit",
+      "lore": "They leave someone else's footprints.",
+      "modifiers": [
+        {
+          "key": "crit_chance",
+          "value": 0.04
+        },
+        {
+          "key": "damage_flat",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "first_days_wage",
+      "name": "First Day's Wage",
+      "base_id": "survey_pick",
+      "min_level": 1,
+      "weight": 6,
+      "lore": "Paid in advance. Nobody came to ask for change.",
+      "modifiers": [
+        {
+          "key": "damage_flat",
+          "value": 7
+        },
+        {
+          "key": "skill_xp_pct",
+          "value": 0.35
+        },
+        {
+          "key": "health_on_kill",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "id": "answering_fork",
+      "name": "The Answering Fork",
+      "base_id": "tuning_stave",
+      "min_level": 2,
+      "weight": 6,
+      "lore": "Strike it, and something below strikes back.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.35,
+          "skill_tag": "harmonic"
+        },
+        {
+          "key": "energy_on_kill",
+          "value": 6
+        },
+        {
+          "key": "cooldown_pct",
+          "value": -0.06
+        }
+      ]
+    },
+    {
+      "id": "widows_line",
+      "name": "Widow's Line",
+      "base_id": "harpoon_bow",
+      "min_level": 2,
+      "weight": 6,
+      "lore": "The rope was cut at the far end.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.32,
+          "skill_tag": "precision"
+        },
+        {
+          "key": "crit_damage",
+          "value": 0.35
+        },
+        {
+          "key": "dexterity",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "keystone",
+      "name": "Keystone",
+      "base_id": "monolith_hammer",
+      "min_level": 6,
+      "weight": 4,
+      "lore": "Pulled from an arch that is, somehow, still standing.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.55,
+          "skill_tag": "quake"
+        },
+        {
+          "key": "max_health_pct",
+          "value": 0.12
+        },
+        {
+          "key": "cooldown_pct",
+          "value": 0.1
+        }
+      ]
+    },
+    {
+      "id": "the_open_seam",
+      "name": "The Open Seam",
+      "base_id": "fissure_glaive",
+      "min_level": 5,
+      "weight": 5,
+      "lore": "The edge is not metal. It is where the metal stops.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.3,
+          "skill_tag": "harmonic"
+        },
+        {
+          "key": "damage_pct",
+          "value": 0.3,
+          "skill_tag": "quake"
+        },
+        {
+          "key": "health_on_hit",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "last_argument",
+      "name": "Last Argument",
+      "base_id": "runed_waraxe",
+      "min_level": 7,
+      "weight": 4,
+      "lore": "Both sides of the dispute are carved on the blade. Both are unfinished.",
+      "modifiers": [
+        {
+          "key": "crit_damage",
+          "value": 0.7
+        },
+        {
+          "key": "damage_flat",
+          "value": 12
+        },
+        {
+          "key": "max_health_pct",
+          "value": -0.1
+        }
+      ]
+    },
+    {
+      "id": "canarys_hood",
+      "name": "Canary's Hood",
+      "base_id": "miners_hood",
+      "min_level": 1,
+      "weight": 6,
+      "lore": "The little cage sewn inside is empty, and the door is open.",
+      "modifiers": [
+        {
+          "key": "damage_taken_pct",
+          "value": -0.08
+        },
+        {
+          "key": "move_speed_pct",
+          "value": 0.08
+        },
+        {
+          "key": "light_radius_pct",
+          "value": 0.2
+        }
+      ]
+    },
+    {
+      "id": "face_of_the_choir",
+      "name": "Face of the Choir",
+      "base_id": "chalk_mask",
+      "min_level": 5,
+      "weight": 5,
+      "lore": "Wear it and you can hear where the others are standing.",
+      "modifiers": [
+        {
+          "key": "skill_rank",
+          "value": 2,
+          "skill_tag": "harmonic"
+        },
+        {
+          "key": "energy_regen_pct",
+          "value": 0.3
+        },
+        {
+          "key": "max_health_pct",
+          "value": -0.08
+        }
+      ]
+    },
+    {
+      "id": "drowned_lantern",
+      "name": "The Drowned Lantern",
+      "base_id": "verdigris_diving_helm",
+      "min_level": 6,
+      "weight": 4,
+      "lore": "It burned for eleven days under water. Then it was put out.",
+      "modifiers": [
+        {
+          "key": "light_radius_pct",
+          "value": 0.4
+        },
+        {
+          "key": "max_health_pct",
+          "value": 0.14
+        },
+        {
+          "key": "health_on_kill",
+          "value": 16
+        }
+      ]
+    },
+    {
+      "id": "crown_of_the_unlisted",
+      "name": "Crown of the Unlisted",
+      "base_id": "ossuary_crown",
+      "min_level": 9,
+      "weight": 3,
+      "lore": "For those the slab had no room to name.",
+      "modifiers": [
+        {
+          "key": "skill_rank",
+          "value": 1
+        },
+        {
+          "key": "crit_chance",
+          "value": 0.08
+        },
+        {
+          "key": "health_on_kill",
+          "value": 14
+        }
+      ]
+    },
+    {
+      "id": "magpies_corner",
+      "name": "Magpie's Corner",
+      "base_id": "surveyor_tricorne",
+      "min_level": 4,
+      "weight": 5,
+      "lore": "Something shiny is always tucked in the brim. Never the same thing twice.",
+      "modifiers": [
+        {
+          "key": "relic_find_pct",
+          "value": 0.6
+        },
+        {
+          "key": "salvage_pct",
+          "value": 0.4
+        },
+        {
+          "key": "dexterity",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "mantle_of_marginalia",
+      "name": "Mantle of Marginalia",
+      "base_id": "archivist_mantle",
+      "min_level": 7,
+      "weight": 4,
+      "lore": "The notes in the lining argue with the text on the outside.",
+      "modifiers": [
+        {
+          "key": "cooldown_pct",
+          "value": -0.14
+        },
+        {
+          "key": "skill_xp_pct",
+          "value": 0.4
+        },
+        {
+          "key": "max_energy_pct",
+          "value": 0.2
+        }
+      ]
+    },
+    {
+      "id": "quilt_of_small_mercies",
+      "name": "Quilt of Small Mercies",
+      "base_id": "padded_vest",
+      "min_level": 1,
+      "weight": 6,
+      "lore": "One square from every family that waited at the shaft head.",
+      "modifiers": [
+        {
+          "key": "max_health",
+          "value": 40
+        },
+        {
+          "key": "health_on_hit",
+          "value": 3
+        },
+        {
+          "key": "grit",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "ribs_of_the_shelf",
+      "name": "Ribs of the Shelf",
+      "base_id": "strata_cuirass",
+      "min_level": 10,
+      "weight": 3,
+      "lore": "Cut from the layer that holds the town up. They say a small piece will not matter.",
+      "modifiers": [
+        {
+          "key": "max_health_pct",
+          "value": 0.22
+        },
+        {
+          "key": "damage_taken_pct",
+          "value": -0.1
+        },
+        {
+          "key": "move_speed_pct",
+          "value": -0.06
+        }
+      ]
+    },
+    {
+      "id": "anchor_and_chain",
+      "name": "Anchor and Chain",
+      "base_id": "dredger_harness",
+      "min_level": 8,
+      "weight": 4,
+      "lore": "The chain runs down through the floor. Pull it if you like.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.35,
+          "skill_tag": "guard"
+        },
+        {
+          "key": "guard_seconds",
+          "value": 1.5
+        },
+        {
+          "key": "max_health",
+          "value": 60
+        }
+      ]
+    },
+    {
+      "id": "second_skin",
+      "name": "Second Skin",
+      "base_id": "stalker_carapace",
+      "min_level": 8,
+      "weight": 4,
+      "lore": "The first one is still down there, hunting.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.4,
+          "skill_tag": "trap"
+        },
+        {
+          "key": "move_speed_pct",
+          "value": 0.12
+        },
+        {
+          "key": "crit_chance",
+          "value": 0.07
+        }
+      ]
+    },
+    {
+      "id": "breakers_knuckles",
+      "name": "Breaker's Knuckles",
+      "base_id": "riveted_grips",
+      "min_level": 3,
+      "weight": 5,
+      "lore": "Each rivet marks a door that was meant to stay shut.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.3,
+          "skill_tag": "melee"
+        },
+        {
+          "key": "might",
+          "value": 6
+        },
+        {
+          "key": "health_on_hit",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "hands_like_windows",
+      "name": "Hands Like Windows",
+      "base_id": "crystal_gauntlets",
+      "min_level": 11,
+      "weight": 3,
+      "lore": "You can see the bones, and past the bones, the room below.",
+      "modifiers": [
+        {
+          "key": "skill_rank",
+          "value": 2
+        },
+        {
+          "key": "energy_on_hit",
+          "value": 2
+        },
+        {
+          "key": "damage_taken_pct",
+          "value": 0.08
+        }
+      ]
+    },
+    {
+      "id": "the_quiet_stair",
+      "name": "The Quiet Stair",
+      "base_id": "shaft_runners",
+      "min_level": 5,
+      "weight": 5,
+      "lore": "Four hundred steps down. Nobody has counted the same number going up.",
+      "modifiers": [
+        {
+          "key": "move_speed_pct",
+          "value": 0.14
+        },
+        {
+          "key": "cooldown_pct",
+          "value": -0.08
+        },
+        {
+          "key": "dexterity",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "what_the_flood_left",
+      "name": "What the Flood Left",
+      "base_id": "dredger_greaves",
+      "min_level": 12,
+      "weight": 3,
+      "lore": "Two boots, laced together, standing upright in dry silt.",
+      "modifiers": [
+        {
+          "key": "max_health_pct",
+          "value": 0.18
+        },
+        {
+          "key": "health_on_kill",
+          "value": 22
+        },
+        {
+          "key": "damage_pct",
+          "value": 0.25,
+          "skill_tag": "quake"
+        }
+      ]
+    },
+    {
+      "id": "tear_of_the_cistern",
+      "name": "Tear of the Cistern",
+      "base_id": "quartz_pendant",
+      "min_level": 6,
+      "weight": 4,
+      "lore": "The last water in the building. It will not evaporate.",
+      "modifiers": [
+        {
+          "key": "max_energy_pct",
+          "value": 0.3
+        },
+        {
+          "key": "energy_on_kill",
+          "value": 8
+        },
+        {
+          "key": "damage_pct",
+          "value": 0.2,
+          "skill_tag": "harmonic"
+        }
+      ]
+    },
+    {
+      "id": "seal_of_no_builder",
+      "name": "Seal of No Builder",
+      "base_id": "first_builder_seal",
+      "min_level": 14,
+      "weight": 2,
+      "lore": "The mark matches nothing in the ledger. It is older than the ledger.",
+      "modifiers": [
+        {
+          "key": "skill_rank",
+          "value": 3
+        },
+        {
+          "key": "damage_pct",
+          "value": 0.3
+        },
+        {
+          "key": "max_health_pct",
+          "value": -0.15
+        }
+      ]
+    }
+  ],
+  "sets": [
+    {
+      "id": "dredgers_rig",
+      "name": "Verdigris Dredger's Rig",
+      "lore": "Three men wore it down. The rig came back up on its own.",
+      "pieces": [
+        "verdigris_diving_helm",
+        "dredger_harness",
+        "dredger_greaves"
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "modifiers": [
+            {
+              "key": "max_health_pct",
+              "value": 0.18
+            },
+            {
+              "key": "damage_taken_pct",
+              "value": -0.1
+            }
+          ]
+        },
+        {
+          "pieces": 3,
+          "modifiers": [
+            {
+              "key": "damage_pct",
+              "value": 0.35,
+              "skill_tag": "quake"
+            },
+            {
+              "key": "health_on_hit",
+              "value": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "survey_regalia",
+      "name": "Archivist's Survey Regalia",
+      "lore": "Issued to one surveyor a generation. The Guild has stopped asking for it back.",
+      "pieces": [
+        "surveyor_tricorne",
+        "archivist_mantle",
+        "crystal_gauntlets"
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "modifiers": [
+            {
+              "key": "energy_regen_pct",
+              "value": 0.3
+            },
+            {
+              "key": "cooldown_pct",
+              "value": -0.12
+            }
+          ]
+        },
+        {
+          "pieces": 3,
+          "modifiers": [
+            {
+              "key": "damage_pct",
+              "value": 0.38,
+              "skill_tag": "harmonic"
+            },
+            {
+              "key": "energy_on_kill",
+              "value": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ossuary_kit",
+      "name": "Ossuary Stalker's Kit",
+      "lore": "Nothing in the ossuary was buried with shoes. These were made afterwards.",
+      "pieces": [
+        "ossuary_crown",
+        "stalker_carapace",
+        "shaft_runners"
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "modifiers": [
+            {
+              "key": "crit_chance",
+              "value": 0.12
+            },
+            {
+              "key": "move_speed_pct",
+              "value": 0.14
+            }
+          ]
+        },
+        {
+          "pieces": 3,
+          "modifiers": [
+            {
+              "key": "crit_damage",
+              "value": 0.5
+            },
+            {
+              "key": "damage_pct",
+              "value": 0.3,
+              "skill_tag": "precision"
+            }
+          ]
         }
       ]
     }

@@ -2,6 +2,9 @@ class_name ItemText
 extends RefCounted
 ## Player-facing text and comparison helpers for items and modifiers.
 
+## Emerald for set pieces, and for the set bonuses that are active.
+const SET_COLOR := Color(0.36, 0.86, 0.58)
+
 ## key -> what follows the signed number
 const FLAT_LABELS: Dictionary = {
 	"might": "Might",
@@ -14,6 +17,7 @@ const FLAT_LABELS: Dictionary = {
 	"health_on_hit": "health per hit",
 	"health_on_kill": "health per kill",
 	"energy_on_kill": "energy per kill",
+	"energy_on_hit": "energy per hit",
 }
 const PERCENT_LABELS: Dictionary = {
 	"crit_chance": "critical chance",
@@ -26,6 +30,9 @@ const PERCENT_LABELS: Dictionary = {
 	"move_speed_pct": "movement speed",
 	"light_radius_pct": "light radius",
 	"skill_xp_pct": "skill XP",
+	"relic_find_pct": "chance of finding relics",
+	"salvage_pct": "shards from salvage",
+	"tonic_duration_pct": "tonic duration",
 }
 const LOWER_IS_BETTER: Array[String] = ["cooldown_pct", "damage_taken_pct"]
 
@@ -84,18 +91,47 @@ static func compare(from: Dictionary, to: Dictionary) -> Dictionary:
 
 
 static func rarity_color(item: Dictionary) -> Color:
+	if not String(item.get("set_id", "")).is_empty():
+		return SET_COLOR
 	return Color(String(DataLoader.rarities_by_id[item["rarity"]]["color_hex"]))
 
 
 static func salvage_value(item: Dictionary) -> int:
-	return int(DataLoader.rarities_by_id[item["rarity"]]["salvage_shards"])
+	var shards := float(DataLoader.rarities_by_id[item["rarity"]]["salvage_shards"])
+	return roundi(shards * (1.0 + GameState.get_modifier("salvage_pct")))
+
+
+static func rarity_name(item: Dictionary) -> String:
+	if not String(item.get("set_id", "")).is_empty():
+		return "Set Relic"
+	return String(DataLoader.rarities_by_id[item["rarity"]]["name"])
+
+
+## Lines describing the set an item belongs to, for the gear worn in `equipped`:
+## [{ text, active }]. Empty for items outside a set.
+static func set_lines(item: Dictionary, equipped: Dictionary) -> Array[Dictionary]:
+	var lines: Array[Dictionary] = []
+	var set_def: Dictionary = DataLoader.sets_by_id.get(item.get("set_id", ""), {})
+	if set_def.is_empty():
+		return lines
+	var status := SetBonuses.get_status(set_def, equipped)
+	lines.append({"text": "%s  (%d/%d)" % [set_def["name"], status["count"], status["total"]], "active": int(status["count"]) > 0})
+	for bonus: Dictionary in status["bonuses"]:
+		var parts: PackedStringArray = []
+		for modifier: Dictionary in bonus["modifiers"]:
+			parts.append(describe(modifier_id(modifier), float(modifier["value"])))
+		lines.append({
+			"text": "(%d/%d)  %s" % [int(bonus["pieces"]), status["total"], ", ".join(parts)],
+			"active": bonus["active"],
+		})
+	return lines
 
 
 ## "Level 3 Rare Breach Maul  ·  Weapon"
 static func type_line(item: Dictionary) -> String:
 	var base := "Level %d %s %s  ·  %s" % [
 		int(item["item_level"]),
-		DataLoader.rarities_by_id[item["rarity"]]["name"],
+		rarity_name(item),
 		DataLoader.item_bases_by_id[item["base_id"]]["name"],
 		DataLoader.item_slot_names[item["slot"]],
 	]

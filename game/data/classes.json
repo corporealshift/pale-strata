@@ -18,7 +18,23 @@
         "seismic_slam",
         "iron_brace"
       ],
-      "lore_tags": ["excavation_guild", "heavy_relic", "lantern_bearer"]
+      "lore_tags": [
+        "excavation_guild",
+        "heavy_relic",
+        "lantern_bearer"
+      ],
+      "starter_weapon": "survey_pick",
+      "recommended_armor": [
+        "miners_hood",
+        "shoring_plate",
+        "riveted_grips"
+      ],
+      "identity": "Stand in the middle of the pack and break it. High health, heavy staggering blows, and a guard that eats the worst of a hit.",
+      "strengths": [
+        "Quake",
+        "Melee",
+        "Guard"
+      ]
     },
     {
       "id": "resonant",
@@ -37,7 +53,23 @@
         "fault_line",
         "harmonic_ward"
       ],
-      "lore_tags": ["acoustic_order", "monolith_reader", "crystal_attuned"]
+      "lore_tags": [
+        "acoustic_order",
+        "monolith_reader",
+        "crystal_attuned"
+      ],
+      "starter_weapon": "tuning_stave",
+      "recommended_armor": [
+        "chalk_mask",
+        "archivist_mantle",
+        "crystal_gauntlets"
+      ],
+      "identity": "Clear a room before it reaches you. Long harmonic pulses feed your energy back, so every hit pays for the next spell. Fragile up close.",
+      "strengths": [
+        "Harmonic",
+        "Energy",
+        "Ward"
+      ]
     },
     {
       "id": "surveyor",
@@ -56,7 +88,23 @@
         "fissure_snare",
         "chalk_step"
       ],
-      "lore_tags": ["frontier_scout", "trapper", "tonic_brewer"]
+      "lore_tags": [
+        "frontier_scout",
+        "trapper",
+        "tonic_brewer"
+      ],
+      "starter_weapon": "harpoon_bow",
+      "recommended_armor": [
+        "surveyor_tricorne",
+        "stalker_carapace",
+        "shaft_runners"
+      ],
+      "identity": "Never be where the blow lands. Fast bolts, high critical chance and a dash that slips through attacks.",
+      "strengths": [
+        "Precision",
+        "Critical",
+        "Mobility"
+      ]
     }
   ]
 }
