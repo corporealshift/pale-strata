@@ -7,6 +7,7 @@ extends RefCounted
 
 const OW_KIT := "res://assets/models/overworld_kit.glb"
 const S1_KIT := "res://assets/models/stratum1_kit.glb"
+const NPC_KIT := "res://assets/models/npc_kit.glb"
 const TILE: float = 4.5
 
 
@@ -109,6 +110,7 @@ static func build(run_seed: int, player: Player3D) -> StratumFloor:
 
 	var ow_kit := (load(OW_KIT) as PackedScene).instantiate()
 	var s1_kit := (load(S1_KIT) as PackedScene).instantiate()
+	var npc_kit := (load(NPC_KIT) as PackedScene).instantiate()
 
 	# --- Zone 0: South Gate Trailhead (Return to Chalkhead Settlement) ---
 	var town_gate_pos := Vector3(0.0, 0.0, 24.4)
@@ -263,7 +265,67 @@ static func build(run_seed: int, player: Player3D) -> StratumFloor:
 		_place_kit_scaled(floor_map, ow_kit, "ScrubCypress", tp, tp.z * 37.0, Vector3(tsc, tsc, tsc))
 		_add_post(floor_map, tp, 0.62)
 
-	# 4. Storytelling Surface Goodies: Weathered Obelisks, Abandoned Guild Supply Wagons & Breakable Crates!
+	# 4. Storytelling Surface Goodies: Ruined Watchtower, Way-Shrines, Aqueduct Waterfalls,
+	#    Weathered Obelisks, Abandoned Guild Supply Wagons, Wind Pollen & Breakable Crates!
+	var wt_pos := Vector3(-15.2, -0.02, -23.2)
+	_place_kit_scaled(floor_map, ow_kit, "OverworldMossPatch", wt_pos + Vector3(0.0, 0.01, 0.0), 18.0, Vector3(2.2, 1.0, 2.2))
+	_place_kit_scaled(floor_map, npc_kit, "RuinedWatchtower", wt_pos, 26.0, Vector3(1.08, 1.08, 1.08))
+	_add_post(floor_map, wt_pos, 2.55)
+	_add_light(floor_map, wt_pos + Vector3(0.0, 8.2, 0.0), Color(1.0, 0.68, 0.24), 4.2, 16.0)
+
+	# Seam-blending rocky outcrops, turf mounds, gnarled trees & scrub along the outer steppe
+	# pockets between Zones 0–4 so the plateau blends organically into the Pale Shelf wilderness!
+	for seam_p in [
+		[Vector3(-9.0, -0.03, -9.8), "OverworldMossPatch", 2.3, 18.0],
+		[Vector3(-10.5, -0.03, -12.5), "LayeredMesaRock", 1.35, 35.0],
+		[Vector3(-7.2, -0.03, -13.6), "MossyBoulderCluster", 1.25, 110.0],
+		[Vector3(-11.2, -0.03, -8.2), "AncientGnarledTree", 1.18, 42.0],
+		[Vector3(-8.5, -0.03, -15.2), "ScrubCypress", 1.20, 74.0],
+		[Vector3(-6.2, -0.03, -9.4), "FloweringScrubBush", 1.25, 25.0],
+		[Vector3(-12.8, -0.03, -11.0), "FloweringScrubBush", 1.15, 160.0],
+		[Vector3(8.5, -0.03, -10.5), "OverworldEarthPatch", 2.2, -30.0],
+		[Vector3(9.4, -0.03, -12.8), "LayeredMesaRock", 1.45, -22.0],
+		[Vector3(7.0, -0.03, -8.8), "MossyBoulderCluster", 1.20, 68.0],
+		[Vector3(11.4, -0.03, -9.6), "AncientGnarledTree", 1.25, -45.0],
+		[Vector3(8.8, -0.03, -16.5), "ScrubCypress", 1.25, 12.0],
+		[Vector3(12.2, -0.03, -14.2), "FloweringScrubBush", 1.20, 88.0],
+		[Vector3(-12.5, -0.03, 9.8), "OverworldMossPatch", 2.0, 44.0],
+		[Vector3(-13.8, -0.03, 12.5), "MossyBoulderCluster", 1.35, 15.0],
+		[Vector3(-11.8, -0.03, 15.8), "AncientGnarledTree", 1.15, 92.0],
+		[Vector3(12.5, -0.03, 11.2), "OverworldMossPatch", 2.1, -18.0],
+		[Vector3(13.8, -0.03, 13.8), "LayeredMesaRock", 1.30, 52.0],
+		[Vector3(11.6, -0.03, 16.5), "ScrubCypress", 1.22, -60.0],
+		[Vector3(-19.2, -0.03, -21.8), "MossyBoulderCluster", 1.35, 32.0],
+		[Vector3(-16.5, -0.03, -26.8), "AncientGnarledTree", 1.28, 125.0],
+		[Vector3(-13.2, -0.03, -26.2), "FloweringScrubBush", 1.15, 18.0],
+	]:
+		var sp_sc: float = float(seam_p[2])
+		var sp_name := String(seam_p[1])
+		var sp_scale := Vector3(sp_sc, 1.0, sp_sc) if sp_name.ends_with("Patch") else Vector3(sp_sc, sp_sc, sp_sc)
+		_place_kit_scaled(floor_map, ow_kit, sp_name, seam_p[0] as Vector3, float(seam_p[3]), sp_scale)
+
+	# Roadside Way-Shrine Alcoves & Village Signpost at the Dry Aqueduct Crossroads
+	_place_kit(floor_map, npc_kit, "WayShrineAlcove", Vector3(9.4, 0.0, 17.5), -32.0)
+	_add_post(floor_map, Vector3(9.4, 0.0, 17.5), 1.1)
+	_add_light(floor_map, Vector3(9.0, 1.4, 17.2), Color(1.0, 0.72, 0.30), 2.2, 7.5)
+	_place_kit(floor_map, npc_kit, "VillageSignpost", Vector3(-4.2, 0.0, 14.8), 18.0)
+	_add_post(floor_map, Vector3(-4.2, 0.0, 14.8), 0.45)
+
+	# Cascading mineral spring water falling off the ancient Dry Aqueduct into shimmering pools!
+	for w_pos in [Vector3(-6.2, 0.0, 2.2), Vector3(6.4, 0.0, 2.2)]:
+		var fall := RuinWater.create_wall_leak(3.8, 0.0)
+		fall.position = w_pos + Vector3(0.0, 0.0, -0.4)
+		floor_map.add_child(fall)
+		var pool := RuinWater.create_puddle(3.6, 2.8)
+		pool.position = w_pos + Vector3(0.0, 0.01, 1.4)
+		floor_map.add_child(pool)
+		_add_light(floor_map, w_pos + Vector3(0.0, 1.2, 0.6), Color(0.32, 0.88, 1.0), 1.8, 6.5)
+
+	# Sunlit drifting plateau pollen motes across the open shelf
+	var ow_pollen := WorldParticles.create_surface_pollen()
+	ow_pollen.position = Vector3(0.0, 2.4, 0.0)
+	floor_map.add_child(ow_pollen)
+
 	for opos in [Vector3(-4.8, 0.0, 11.2), Vector3(18.2, 0.0, 1.8), Vector3(-19.5, 0.0, -16.8)]:
 		_place_kit(floor_map, ow_kit, "WeatheredObelisk", opos, opos.x * 19.0)
 		_add_post(floor_map, opos, 0.85)
@@ -271,10 +333,16 @@ static func build(run_seed: int, player: Player3D) -> StratumFloor:
 		_place_kit(floor_map, ow_kit, "RuinedSupplyWagon", wpos, wpos.z * 23.0)
 		_add_post(floor_map, wpos, 1.35)
 	for crate_pos in [Vector3(4.2, 0.0, 17.5), Vector3(28.5, 0.0, 3.2), Vector3(-20.2, 0.0, -12.0), Vector3(5.2, 0.0, -25.2)]:
-		var brk := BreakableProp3D.new()
-		brk.prop_kind = "crate" if rng.randf() < 0.55 else "barrel"
-		brk.position = crate_pos
-		floor_map.add_child(brk)
+		var is_barrel := rng.randf() < 0.45
+		var src := s1_kit.find_child("BreakableBarrel" if is_barrel else "BreakableCrate", true, false) as Node3D
+		if src != null:
+			var vis := src.duplicate() as Node3D
+			vis.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+			var brk := BreakableProp3D.new()
+			brk.position = crate_pos
+			brk.setup(vis, "barrel" if is_barrel else "crate")
+			floor_map.add_child(brk)
+			floor_map.add_prop(crate_pos, 0.52)
 
 	# 5. Rich Organic Surface Flora Scatter: Wild Grass Tufts, Flowering Scrub Bushes, Agaves & Ferns!
 	for zi in range(zone_rects.size()):
@@ -346,6 +414,7 @@ static func build(run_seed: int, player: Player3D) -> StratumFloor:
 
 	ow_kit.free()
 	s1_kit.free()
+	npc_kit.free()
 	return floor_map
 
 

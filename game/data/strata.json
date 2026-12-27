@@ -185,6 +185,28 @@
                   "dredger",
                   "arbalest"
                 ]
+              },
+              {
+                "id": "copper_sluice_guard",
+                "min_floor": 5,
+                "weight": 4,
+                "members": [
+                  "dredger",
+                  "dredger",
+                  "acolyte",
+                  "arbalest"
+                ]
+              },
+              {
+                "id": "copper_colossus_choir",
+                "min_floor": 5,
+                "weight": 4,
+                "members": [
+                  "colossus",
+                  "acolyte",
+                  "acolyte",
+                  "dredger"
+                ]
               }
             ],
             "enemy_hp_base": 1.45,

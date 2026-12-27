@@ -9,6 +9,7 @@ extends RefCounted
 
 const OW_KIT := "res://assets/models/overworld_kit.glb"
 const S1_KIT := "res://assets/models/stratum1_kit.glb"
+const NPC_KIT := "res://assets/models/npc_kit.glb"
 
 
 static func build() -> StratumFloor:
@@ -124,6 +125,7 @@ static func build() -> StratumFloor:
 
 	var ow_kit := (load(OW_KIT) as PackedScene).instantiate()
 	var s1_kit := (load(S1_KIT) as PackedScene).instantiate()
+	var npc_kit := (load(NPC_KIT) as PackedScene).instantiate()
 
 	# Low weathered village boundary walls along North & West (leaving open road north) & low curbs South/East
 	for nx in [-21.0, -17.0, -13.0, -9.0, -5.8, 5.8, 9.0, 13.0, 17.0, 21.0]:
@@ -215,6 +217,17 @@ static func build() -> StratumFloor:
 	orin_st.setup("archivist", "Archivist Orin", "SPEAK / REST", Color(0.95, 0.86, 0.60), 2.2, 3.0)
 	floor_map.add_child(orin_st)
 	floor_map.extra_interactables.append(orin_st)
+	_place_npc(floor_map, npc_kit, "NPC_ArchivistOrin", Vector3(-12.6, 0.0, -7.5), 24.0, "archivist", 0.2)
+
+	# North Gatehouse Frontier Sentries + Archivist Guild Banners & Village Signpost!
+	_place_npc(floor_map, npc_kit, "NPC_TownGuard", Vector3(-3.8, 0.0, -16.8), 16.0, "idle", 1.1)
+	_place_npc(floor_map, npc_kit, "NPC_TownGuard", Vector3(3.8, 0.0, -16.8), -16.0, "idle", 2.4)
+	_place_kit(floor_map, npc_kit, "GuildBannerPost", Vector3(-4.8, 0.0, -15.2), 10.0)
+	_place_kit(floor_map, npc_kit, "GuildBannerPost", Vector3(4.8, 0.0, -15.2), -10.0)
+	_place_kit(floor_map, npc_kit, "GuildBannerPost", Vector3(-8.8, 0.0, -12.6), 20.0)
+	_place_kit(floor_map, npc_kit, "VillageSignpost", Vector3(-4.2, 0.0, 7.6), 28.0)
+	_add_post(floor_map, Vector3(-4.2, 0.0, 7.6), 0.45)
+	_add_light(floor_map, Vector3(-3.8, 2.3, 7.6), Color(1.0, 0.76, 0.34), 1.8, 7.5)
 
 	# =========================================================================
 	# 4. WEST CRAFT COURTYARD — Sera's Forge & The Lithic Crucible
@@ -228,11 +241,21 @@ static func build() -> StratumFloor:
 	ench_st.setup("enchanter", "Sera · Forge & Tonics", "ENCHANT / TONICS", Color(0.46, 0.90, 1.0), 2.4, 3.2)
 	floor_map.add_child(ench_st)
 	floor_map.extra_interactables.append(ench_st)
+	_place_npc(floor_map, npc_kit, "NPC_SeraSmith", forge_pos + Vector3(2.15, 0.0, -1.0), 68.0, "smith", 0.7)
+	var f_sparks := WorldParticles.create_forge_sparks(Color(1.0, 0.62, 0.20))
+	f_sparks.position = forge_pos + Vector3(0.4, 1.35, 0.0)
+	floor_map.add_child(f_sparks)
+	var f_smoke := WorldParticles.create_chimney_smoke()
+	f_smoke.position = forge_pos + Vector3(-0.3, 3.1, 0.0)
+	floor_map.add_child(f_smoke)
 
 	var cruc_pos := Vector3(-10.2, 0.0, 7.6)
 	_place_kit(floor_map, s1_kit, "EnchanterAnvil", cruc_pos, -24.0)
 	_add_post(floor_map, cruc_pos, 0.92)
 	_add_light(floor_map, cruc_pos + Vector3(0.0, 1.8, 0.0), Color(0.95, 0.72, 0.28), 3.0, 9.5)
+	var c_sparks := WorldParticles.create_forge_sparks(Color(0.38, 0.94, 1.0))
+	c_sparks.position = cruc_pos + Vector3(0.0, 1.15, 0.0)
+	floor_map.add_child(c_sparks)
 	var cruc_st := CampStation3D.new()
 	cruc_st.position = cruc_pos
 	cruc_st.setup("crucible", "Lithic Crucible", "COMBINE / FUSE GEAR", Color(0.98, 0.78, 0.34), 2.3, 3.1)
@@ -251,6 +274,7 @@ static func build() -> StratumFloor:
 	merch_st.setup("enchanter", "Quartermaster Bram", "BUY TONICS / IMBUE", Color(1.0, 0.82, 0.42), 2.4, 3.1)
 	floor_map.add_child(merch_st)
 	floor_map.extra_interactables.append(merch_st)
+	_place_npc(floor_map, npc_kit, "NPC_QuartermasterBram", stall_pos + Vector3(-1.3, 0.0, -0.9), -72.0, "idle", 1.8)
 
 	var stash_pos := Vector3(13.4, 0.0, 5.2)
 	_place_kit(floor_map, s1_kit, "TreasureChestClosed", stash_pos, -45.0)
@@ -285,6 +309,21 @@ static func build() -> StratumFloor:
 		var hsc: float = float(hspec[2])
 		_place_kit_scaled(floor_map, ow_kit, "FrontierHouse", hpos, float(hspec[1]), Vector3(hsc, hsc, hsc))
 		_add_box_blocker(floor_map, hpos, Vector3(5.0 * hsc, 3.6, 4.2 * hsc))
+		var h_smoke := WorldParticles.create_chimney_smoke()
+		h_smoke.position = hpos + Vector3(0.8, 4.2 * hsc, -0.4)
+		floor_map.add_child(h_smoke)
+
+	# Village garden timber fences & sunlit drifting pollen motes!
+	for fspec in [
+		[Vector3(-12.5, 0.0, 11.4), 12.0],
+		[Vector3(11.4, 0.0, 11.2), -14.0],
+		[Vector3(11.2, 0.0, -8.8), 8.0],
+		[Vector3(-14.2, 0.0, -2.6), 90.0],
+	]:
+		_place_kit(floor_map, npc_kit, "TimberFenceSpan", fspec[0] as Vector3, float(fspec[1]))
+	var pollen := WorldParticles.create_surface_pollen()
+	pollen.position = Vector3(0.0, 2.2, 0.0)
+	floor_map.add_child(pollen)
 
 	# Warm community campfire in South Commons
 	var hearth_pos := Vector3(-6.4, 0.0, 13.8)
@@ -298,7 +337,6 @@ static func build() -> StratumFloor:
 		[Vector3(9.6, 0.015, 14.5), -40.0, 1.40, true],
 		[Vector3(-11.2, 0.015, 16.0), 55.0, 1.30, false],
 		[Vector3(9.8, 0.015, -10.8), 110.0, 1.25, true],
-		[Vector3(-18.5, 0.015, -4.8), 60.0, 1.25, false],
 		[Vector3(-7.4, 0.015, -15.6), 15.0, 1.15, true],
 	]:
 		var sc: float = float(mpatch[2])
@@ -405,7 +443,19 @@ static func build() -> StratumFloor:
 
 	ow_kit.free()
 	s1_kit.free()
+	npc_kit.free()
 	return floor_map
+
+
+static func _place_npc(floor_map: StratumFloor, kit: Node3D, prop: String, pos: Vector3, yaw: float, style: String, phase: float) -> void:
+	var src := kit.find_child(prop, true, false) as Node3D
+	if src == null:
+		return
+	var npc := TownNpc3D.new()
+	npc.position = pos
+	npc.setup(src.duplicate() as Node3D, yaw, style, phase)
+	floor_map.add_child(npc)
+	_add_post(floor_map, pos, 0.45)
 
 
 static func _make_ground_meadow(tint: Color, uv_scale: float) -> StandardMaterial3D:

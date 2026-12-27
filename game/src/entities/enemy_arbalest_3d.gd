@@ -186,7 +186,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _fire_sniper_bolt(dir: Vector3) -> void:
-	AudioManager.play_sfx("stalker_lunge", 0.10, -2.5, 120)
+	AudioManager.play_sfx("arbalest_snap", 0.08, -2.5, 120)
 	var bolt := QuartzBolt3D.new()
 	bolt.position = global_position + Vector3(0.0, 1.32, 0.0) + dir * 0.75
 	bolt.dir = Vector3(dir.x, 0.0, dir.z).normalized()

@@ -52,6 +52,7 @@ var _aim_strength: float = 0.0
 var _active_vfx: Array[Dictionary] = []
 var _enemies: Array[Node3D] = []
 var _equip_kit: Node3D
+var _parts_kit: Node3D
 var _default_weapon_mesh: Node3D
 var _bone_sockets: Dictionary = {}
 var _equip_instances: Dictionary = {}
@@ -211,6 +212,7 @@ func _physics_process(delta: float) -> void:
 			if is_on_floor() and _footstep_timer <= 0.0:
 				_footstep_timer = 0.30
 				AudioManager.play_sfx("footstep", 0.10, -13.5, 220)
+				CombatVFX3D.spawn_footstep_dust(get_parent(), global_position)
 	else:
 		_footstep_timer = 0.08
 		velocity.x = move_toward(velocity.x, 0.0, 26.0 * delta)
@@ -749,6 +751,8 @@ func _play_anim(anim_name: String, force: bool = false) -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(_equip_kit):
 		_equip_kit.free()
+	if is_instance_valid(_parts_kit):
+		_parts_kit.free()
 
 
 func _setup_equipment_sockets(delver_inst: Node) -> void:
@@ -759,6 +763,9 @@ func _setup_equipment_sockets(delver_inst: Node) -> void:
 	var kit_scene := load("res://assets/models/equipment_kit.glb") as PackedScene
 	if kit_scene != null:
 		_equip_kit = kit_scene.instantiate()
+	var parts_scene := load("res://assets/models/equipment_parts.glb") as PackedScene
+	if parts_scene != null:
+		_parts_kit = parts_scene.instantiate()
 
 	for bone_name in ["DEF-hand.R", "DEF-head", "DEF-spine.003", "DEF-forearm.L", "DEF-forearm.R", "DEF-shin.L", "DEF-shin.R"]:
 		if skel.find_bone(bone_name) >= 0:
@@ -779,129 +786,60 @@ func _sync_equipment_visuals() -> void:
 	_equip_instances.clear()
 
 	var eq: Dictionary = GameState.inventory.equipped
-	# 1. Weapon (always hide baked default hammer so unarmed after death shows truly empty hands!)
+	# 1. Procedural 3D Weapon (assembled from shafts, guards, heads, pommels & elemental affix crests!)
 	var w_item: Dictionary = eq.get("weapon", {})
-	var w_base := String(w_item.get("base_id", ""))
 	if _default_weapon_mesh != null:
 		_default_weapon_mesh.visible = false
-	if not w_base.is_empty():
-		var wn := _attach_equip_mesh("Weapon_" + w_base, "DEF-hand.R", Vector3(0.0, 0.04, 0.0))
+	if not w_item.is_empty():
+		var wn := _attach_procedural_item(w_item, "DEF-hand.R", Vector3(0.0, 0.04, 0.0))
 		if wn != null:
 			_equip_instances["weapon"] = wn
-			_apply_rarity_sheen(wn, String(w_item.get("rarity", "common")))
-			if w_base in ["tuning_stave", "monolith_hammer", "runed_waraxe", "fissure_glaive"]:
-				var wl := OmniLight3D.new()
-				wl.light_color = Color(1.0, 0.62, 0.24) if w_base == "fissure_glaive" else Color(0.28, 0.88, 1.0)
-				wl.light_energy = 1.75
-				wl.omni_range = 4.8
-				wl.position = Vector3(0.0, 0.0, 1.25)
-				wn.add_child(wl)
 
-	# 2. Helm (Miner's Hood, Lamp Helm, Chalk Mask, Diving Helm, Ossuary Crown, or Surveyor Tricorne)
+	# 2. Procedural 3D Helm (base helm + seed-rolled horns/crests/goggles/crystal tiaras & palette!)
 	var h_item: Dictionary = eq.get("helm", {})
-	var h_base := String(h_item.get("base_id", ""))
-	if not h_base.is_empty():
-		var hn := _attach_equip_mesh("Helm_" + h_base, "DEF-head", Vector3.ZERO)
+	if not h_item.is_empty():
+		var hn := _attach_procedural_item(h_item, "DEF-head", Vector3.ZERO)
 		if hn != null:
 			_equip_instances["helm"] = hn
-			_apply_rarity_sheen(hn, String(h_item.get("rarity", "common")))
-			if h_base in ["lamp_helm", "verdigris_diving_helm", "ossuary_crown"]:
-				var hl := OmniLight3D.new()
-				if h_base == "ossuary_crown":
-					hl.light_color = Color(0.32, 0.96, 0.56)
-				else:
-					hl.light_color = Color(1.0, 0.78, 0.34)
-				hl.light_energy = 1.8
-				hl.omni_range = 6.5
-				hl.position = Vector3(0.0, 0.22, 0.45)
-				hn.add_child(hl)
 
-	# 3. Chest Armor & Pauldrons (6 distinct silhouettes!)
+	# 3. Procedural 3D Chest Armor (base cuirass + procedural pauldrons, back-packs/tanks/mantles & chest core!)
 	var c_item: Dictionary = eq.get("chest", {})
-	var c_base := String(c_item.get("base_id", ""))
-	if not c_base.is_empty():
-		var cn := _attach_equip_mesh("Chest_" + c_base, "DEF-spine.003", Vector3(0.0, 0.04, 0.0))
+	if not c_item.is_empty():
+		var cn := _attach_procedural_item(c_item, "DEF-spine.003", Vector3(0.0, 0.04, 0.0))
 		if cn != null:
 			_equip_instances["chest"] = cn
-			_apply_rarity_sheen(cn, String(c_item.get("rarity", "common")))
 
-	# 4. Gloves (Forearm cuffs / crystal gauntlets on both arms)
+	# 4. Gloves (both forearms)
 	var g_item: Dictionary = eq.get("gloves", {})
-	var g_base := String(g_item.get("base_id", ""))
-	if not g_base.is_empty():
-		var g_rar := String(g_item.get("rarity", "common"))
-		var gl := _attach_equip_mesh("Glove_" + g_base, "DEF-forearm.L", Vector3.ZERO)
-		var gr := _attach_equip_mesh("Glove_" + g_base, "DEF-forearm.R", Vector3.ZERO)
+	if not g_item.is_empty():
+		var gl := _attach_procedural_item(g_item, "DEF-forearm.L", Vector3.ZERO)
+		var gr := _attach_procedural_item(g_item, "DEF-forearm.R", Vector3.ZERO)
 		if gl != null:
 			_equip_instances["glove_l"] = gl
-			_apply_rarity_sheen(gl, g_rar)
 		if gr != null:
 			_equip_instances["glove_r"] = gr
-			_apply_rarity_sheen(gr, g_rar)
 
-	# 5. Boots (Greaves on both shins)
+	# 5. Boots (both shins)
 	var b_item: Dictionary = eq.get("boots", {})
-	var b_base := String(b_item.get("base_id", ""))
-	if not b_base.is_empty():
-		var b_rar := String(b_item.get("rarity", "common"))
-		var bl := _attach_equip_mesh("Boot_" + b_base, "DEF-shin.L", Vector3.ZERO)
-		var br := _attach_equip_mesh("Boot_" + b_base, "DEF-shin.R", Vector3.ZERO)
+	if not b_item.is_empty():
+		var bl := _attach_procedural_item(b_item, "DEF-shin.L", Vector3.ZERO)
+		var br := _attach_procedural_item(b_item, "DEF-shin.R", Vector3.ZERO)
 		if bl != null:
 			_equip_instances["boot_l"] = bl
-			_apply_rarity_sheen(bl, b_rar)
 		if br != null:
 			_equip_instances["boot_r"] = br
-			_apply_rarity_sheen(br, b_rar)
 
 
-## Gives Magic (subtle cobalt glint), Rare (gilded bronze-gold glint), and Relic/Unique (refined
-## turquoise metallic sheen) gear distinct finishes without washing out the sculpted PBR materials!
-func _apply_rarity_sheen(root: Node, rarity: String) -> void:
-	if rarity == "common" or rarity == "normal" or rarity.is_empty():
-		return
-	var mat := StandardMaterial3D.new()
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	mat.metallic = 0.85
-	mat.roughness = 0.28
-	mat.rim_enabled = true
-	mat.rim = 0.55
-	match rarity:
-		"magic":
-			mat.albedo_color = Color(0.22, 0.50, 0.96, 0.07)
-			mat.rim_tint = 0.75
-		"rare":
-			mat.albedo_color = Color(0.95, 0.72, 0.22, 0.09)
-			mat.rim_tint = 0.80
-		"unique":
-			mat.albedo_color = Color(0.24, 0.86, 0.82, 0.11)
-			mat.rim_tint = 0.90
-			mat.emission_enabled = true
-			mat.emission = Color(0.18, 0.72, 0.68)
-			mat.emission_energy_multiplier = 0.22
-		_:
-			return
-	_assign_overlay_recursive(root, mat)
-
-
-func _assign_overlay_recursive(node: Node, mat: Material) -> void:
-	if node is MeshInstance3D:
-		(node as MeshInstance3D).material_overlay = mat
-	for child in node.get_children():
-		_assign_overlay_recursive(child, mat)
-
-
-func _attach_equip_mesh(mesh_name: String, bone_name: String, local_offset: Vector3) -> Node3D:
+func _attach_procedural_item(item: Dictionary, bone_name: String, local_offset: Vector3) -> Node3D:
 	if not _bone_sockets.has(bone_name):
 		return null
-	var src := _equip_kit.find_child(mesh_name, true, false) as Node3D
-	if src == null:
+	var built := ProceduralGear3D.build_item_node(item, _equip_kit, _parts_kit)
+	if built == null:
 		return null
-	var copy := src.duplicate() as Node3D
-	copy.position = local_offset
-	copy.rotation = Vector3.ZERO
-	(_bone_sockets[bone_name] as Node3D).add_child(copy)
-	return copy
+	built.position = local_offset
+	built.rotation = Vector3.ZERO
+	(_bone_sockets[bone_name] as Node3D).add_child(built)
+	return built
 
 
 func _find_skeleton(root: Node) -> Skeleton3D:

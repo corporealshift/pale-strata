@@ -91,7 +91,8 @@ func _ready() -> void:
 	GameState.run_seed = _run_seed
 
 	var has_inspect := _has_arg_prefix("--visual-inspect=")
-	var skip_menu := _has_flag("--skip-menu") or has_inspect or _has_arg_prefix("--floor=")
+	var has_smoke := _has_flag("--smoke-floors")
+	var skip_menu := _has_flag("--skip-menu") or has_inspect or has_smoke or _has_arg_prefix("--floor=")
 	if skip_menu:
 		var start_floor := int(_get_arg("--floor", "1"))
 		_load_floor(clampi(start_floor, -2, 20), false)
@@ -103,7 +104,9 @@ func _ready() -> void:
 		_load_floor(-2, false)
 		_open_title_menu()
 
-	if has_inspect:
+	if has_smoke:
+		_run_smoke_floors()
+	elif has_inspect:
 		_check_visual_inspect_arg()
 
 
@@ -457,31 +460,43 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 	GameState.unspent_stat_points = 3
 	GameState.unspent_perk_points = 1
 
-	# Visual inspection verifying expanded Town (center, NW corner, SE corner) & grounded Overworld!
+	# Visual inspection showcasing Procedural 3D Gear Variations, Living Town NPCs, Overworld Landmarks & Stratum II Copper Root!
 	var shots: Array[Dictionary] = [
 		{
-			"name": "01_town_center.png", "floor": -2, "mode": "town_center",
-			"rarity": "rare",
+			"name": "01_proc_gear_quake.png", "floor": -2, "mode": "proc_a",
+			"rarity": "rare", "vseed": 1001, "tag": "quake",
 			"equip": ["runed_waraxe", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
-			"cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 0.9, 0.0),
+			"cam": Vector3(3.4, 3.8, 4.2), "look": Vector3(0.0, 1.05, 0.0),
 		},
 		{
-			"name": "02_town_nw_edge.png", "floor": -2, "mode": "town_nw",
-			"rarity": "rare",
+			"name": "02_proc_gear_harmonic.png", "floor": -2, "mode": "proc_b",
+			"rarity": "unique", "vseed": 7749, "tag": "harmonic",
 			"equip": ["runed_waraxe", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
-			"cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 0.9, 0.0),
+			"cam": Vector3(3.4, 3.8, 4.2), "look": Vector3(0.0, 1.05, 0.0),
 		},
 		{
-			"name": "03_town_se_edge.png", "floor": -2, "mode": "town_se",
-			"rarity": "rare",
-			"equip": ["runed_waraxe", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
-			"cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 0.9, 0.0),
-		},
-		{
-			"name": "04_overworld_grounded.png", "floor": -1, "mode": "ow_center",
-			"rarity": "rare",
+			"name": "03_living_town_npcs.png", "floor": -2, "mode": "town_npcs",
+			"rarity": "rare", "vseed": 3022, "tag": "precision",
 			"equip": ["fissure_glaive", "surveyor_tricorne", "archivist_mantle", "crystal_gauntlets", "shaft_runners"],
-			"cam": Vector3(11.5, 16.5, 14.5), "look": Vector3(0.0, 0.9, 0.0),
+			"cam": Vector3(11.5, 15.5, 14.0), "look": Vector3(-1.5, 0.9, -1.0),
+		},
+		{
+			"name": "04_overworld_landmarks.png", "floor": -1, "mode": "ow_watch",
+			"rarity": "rare", "vseed": 4411, "tag": "quake",
+			"equip": ["monolith_hammer", "ossuary_crown", "stalker_carapace", "riveted_grips", "dredger_greaves"],
+			"cam": Vector3(13.5, 17.5, 16.5), "look": Vector3(-1.5, 1.8, -3.5),
+		},
+		{
+			"name": "05_stratum2_copper_root.png", "floor": 5, "mode": "stratum2",
+			"rarity": "unique", "vseed": 8899, "tag": "harmonic",
+			"equip": ["fissure_glaive", "verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves"],
+			"cam": Vector3(10.5, 14.0, 13.0), "look": Vector3(0.0, 0.9, -0.5),
+		},
+		{
+			"name": "06_town_gate_guards.png", "floor": -2, "mode": "town_gate",
+			"rarity": "rare", "vseed": 3307, "tag": "precision",
+			"equip": ["survey_pick", "lamp_helm", "survey_rig", "riveted_grips", "iron_shod_boots"],
+			"cam": Vector3(8.5, 11.5, 12.5), "look": Vector3(0.0, 1.2, -3.0),
 		},
 	]
 
@@ -500,35 +515,52 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 
 		GameState.inventory.clear()
 		var item_rar := String(s.get("rarity", "rare"))
+		var base_seed := int(s.get("vseed", 1001))
+		var tag := String(s.get("tag", "quake"))
+		var slot_idx := 0
 		for base_id: String in s.get("equip", []):
 			var bdef: Dictionary = DataLoader.item_bases_by_id.get(base_id, {})
 			if bdef.is_empty():
 				continue
+			var mods: Array = bdef.get("modifiers", []).duplicate(true)
+			mods.append({"key": "damage_pct", "skill_tag": tag, "value": 0.25, "source": "affix"})
 			var fake_item := {
 				"base_id": base_id,
 				"name": String(bdef["name"]),
 				"slot": String(bdef["slot"]),
 				"rarity": item_rar,
-				"item_level": 6,
-				"modifiers": bdef.get("modifiers", []),
+				"item_level": 7,
+				"visual_seed": base_seed + slot_idx * 37,
+				"modifiers": mods,
 			}
+			slot_idx += 1
 			GameState.inventory.add(fake_item)
 			GameState.inventory.equip(int(fake_item["uid"]))
 
 		_hud.visible = true
 		var mode := String(s["mode"])
-		if mode == "town_center":
-			_player.place_at(Vector3(0.0, 0.08, 7.0), Vector3.FORWARD)
-			_camera_pivot.position = Vector3(0.0, 0.0, 4.0)
-		elif mode == "town_nw":
-			_player.place_at(Vector3(-20.0, 0.08, -16.5), Vector3.FORWARD)
-			_camera_pivot.position = Vector3(-20.0, 0.0, -16.5)
-		elif mode == "town_se":
-			_player.place_at(Vector3(20.0, 0.08, 16.0), Vector3.FORWARD)
-			_camera_pivot.position = Vector3(20.0, 0.0, 16.0)
-		elif mode == "ow_center":
-			_player.place_at(Vector3(-6.0, 0.08, 2.0), Vector3.FORWARD)
-			_camera_pivot.position = Vector3(-6.0, 0.0, 2.0)
+		if mode == "proc_a" or mode == "proc_b":
+			_player.place_at(Vector3(0.0, 0.08, 7.0), Vector3(0.48, 0.0, 0.88).normalized())
+			_camera_pivot.position = Vector3(0.0, 0.0, 7.0)
+		elif mode == "town_npcs":
+			_player.place_at(Vector3(-11.8, 0.08, 4.4), Vector3(-0.7, 0.0, -0.7).normalized())
+			_camera_pivot.position = Vector3(-13.2, 0.0, 3.8)
+		elif mode == "ow_watch":
+			_player.place_at(Vector3(-8.5, 0.08, -19.5), Vector3(-0.65, 0.0, -0.76).normalized())
+			_camera_pivot.position = Vector3(-11.0, 0.0, -19.5)
+		elif mode == "town_gate":
+			_player.place_at(Vector3(0.0, 0.08, -12.5), Vector3.FORWARD)
+			_camera_pivot.position = Vector3(0.0, 0.0, -14.0)
+		elif mode == "stratum2":
+			var r1 := _floor.get_room_center(mini(1, _floor.rooms.size() - 1))
+			_player.place_at(r1 + Vector3(0.0, 0.08, 3.2), Vector3.FORWARD)
+			_camera_pivot.position = r1
+			var s2fill := OmniLight3D.new()
+			s2fill.light_color = Color(0.75, 0.98, 0.90)
+			s2fill.light_energy = 2.6
+			s2fill.omni_range = 16.0
+			s2fill.position = r1 + Vector3(0.0, 4.5, 2.5)
+			_floor.add_child(s2fill)
 		_camera.position = s["cam"]
 		_camera.look_at(_camera_pivot.global_position + s["look"], Vector3.UP)
 
@@ -540,6 +572,47 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 		img.save_png(path)
 		print("VISUAL_INSPECT_SAVED: ", path)
 	get_tree().quit()
+
+
+func _run_smoke_floors() -> void:
+	_inspect_mode = true
+	await get_tree().process_frame
+	var errs := 0
+	for fnum: int in [-2, -1, 0, 1, 2, 4, 5, 8]:
+		_load_floor(fnum, false)
+		if _floor == null or _floor.rooms.is_empty():
+			push_error("SMOKE_FAIL: floor %d failed to build" % fnum)
+			errs += 1
+		else:
+			print("SMOKE_OK floor=%d rooms=%d enemies=%d interactables=%d" % [
+				fnum, _floor.rooms.size(), _floor.enemies.size(), _floor.extra_interactables.size()
+			])
+	# Verify procedural 3D weapon & armor assembly across every base archetype
+	var eq_count := 0
+	for base_id: String in [
+		"survey_pick", "breach_maul", "monolith_hammer", "tuning_stave",
+		"fissure_glaive", "runed_waraxe", "harpoon_bow",
+		"verdigris_diving_helm", "dredger_harness", "crystal_gauntlets", "dredger_greaves",
+	]:
+		var bdef: Dictionary = DataLoader.item_bases_by_id.get(base_id, {})
+		if bdef.is_empty():
+			continue
+		var fake := {
+			"base_id": base_id, "name": String(bdef["name"]), "slot": String(bdef["slot"]),
+			"rarity": "unique", "item_level": 7, "visual_seed": 700 + eq_count * 19,
+			"modifiers": [{"key": "damage_pct", "skill_tag": "harmonic", "value": 0.25}],
+		}
+		GameState.inventory.clear()
+		GameState.inventory.add(fake)
+		GameState.inventory.equip(int(fake["uid"]))
+		eq_count += 1
+	print("SMOKE_OK procedural_gear=%d" % eq_count)
+	for wav in ["ambience_stratum2", "crucible_transmute", "colossus_slam", "acolyte_chant", "arbalest_snap"]:
+		if not ResourceLoader.exists("res://assets/audio/%s.wav" % wav):
+			push_error("SMOKE_FAIL missing audio: %s" % wav)
+			errs += 1
+	print("SMOKE_DONE errors=%d" % errs)
+	get_tree().quit(errs)
 
 
 func _process(delta: float) -> void:
@@ -645,11 +718,27 @@ func _apply_lighting_for_floor(floor_number: int) -> void:
 		if _vista_mesh != null:
 			_vista_mesh.visible = true
 		_update_vista_backdrop("res://assets/textures/vista_citadel_chasm.jpg", Color(0.76, 0.82, 0.90))
+	elif floor_number >= 5:
+		# Stratum II — Copper Root (Floors 5-8): deep verdigris-emerald abyssal aqueduct atmosphere!
+		_sky_mat.sky_top_color = Color(0.018, 0.055, 0.052)
+		_sky_mat.sky_horizon_color = Color(0.06, 0.16, 0.14)
+		_sky_mat.ground_horizon_color = Color(0.03, 0.09, 0.08)
+		env.ambient_light_color = Color(0.09, 0.22, 0.19)
+		env.ambient_light_energy = 0.19
+		env.tonemap_exposure = 1.00
+		env.fog_light_color = Color(0.025, 0.075, 0.068)
+		env.fog_density = 0.019
+		_dir_light.light_color = Color(0.46, 0.88, 0.74)
+		_dir_light.light_energy = 0.20
+		if _vista_mesh != null:
+			_vista_mesh.visible = true
+		_update_vista_backdrop("res://assets/textures/vista_citadel_chasm.jpg", Color(0.32, 0.62, 0.54))
 	else:
-		# Deep Diablo-1 dungeon dread: lantern, braziers, crystals & shrines carve light out of the dark!
+		# Stratum I — Chalk Foundations (Floors 1-4): deep Diablo-1 dungeon dread!
 		_sky_mat.sky_top_color = Color(0.025, 0.04, 0.075)
 		_sky_mat.sky_horizon_color = Color(0.09, 0.14, 0.21)
 		_sky_mat.ground_horizon_color = Color(0.05, 0.08, 0.13)
+		env.ambient_light_color = Color(0.12, 0.17, 0.25)
 		env.ambient_light_energy = 0.15
 		env.tonemap_exposure = 0.98
 		env.fog_light_color = Color(0.035, 0.055, 0.09)

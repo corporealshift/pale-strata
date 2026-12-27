@@ -206,7 +206,7 @@ func _start_cast(dir: Vector3, is_heal: bool) -> void:
 	m.emission = Color(0.45, 1.0, 0.62) if is_heal else Color(0.32, 0.95, 1.0)
 	_face_dir(dir, 1.0)
 	_play_anim("Attack", true)
-	AudioManager.play_sfx("spitter_charge", 0.08, -4.5, 220)
+	AudioManager.play_sfx("acolyte_chant", 0.08, -3.5, 220)
 
 
 func _fire_twin_bolts(dir: Vector3) -> void:

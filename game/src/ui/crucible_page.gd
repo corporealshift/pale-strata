@@ -123,7 +123,7 @@ func _on_combine() -> void:
 	var res := ItemCombiner.execute(_selected_uids)
 	if res.is_empty():
 		return
-	AudioManager.play_sfx("level_up", 0.04, -3.5)
+	AudioManager.play_sfx("crucible_transmute", 0.04, -2.5)
 	_selected_uids.clear()
 	_last_result_item = res["item"]
 	_last_feedback = String(res["text"])

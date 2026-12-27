@@ -13,6 +13,7 @@ extends RefCounted
 ## Preserves 100% of StratumFloor's navigation, FloorPopulation, and GroundLoot contracts.
 
 const KIT_PATH := "res://assets/models/stratum1_kit.glb"
+const KIT2_PATH := "res://assets/models/stratum2_kit.glb"
 const CHASM_GAP: float = 7.0
 const PASSAGE_GAP: float = 2.2
 const BRIDGE_LENGTH: float = 7.2
@@ -41,6 +42,9 @@ var _config: Dictionary
 var _rng := RandomNumberGenerator.new()
 var _floor: StratumFloor
 var _kit: Node3D
+var _kit2: Node3D
+var _is_stratum2: bool = false
+var _is_cistern_ruin: bool = false
 var _flagstone: StandardMaterial3D
 var _stone: StandardMaterial3D
 var _damp_stone: StandardMaterial3D
@@ -63,9 +67,10 @@ static func get_config() -> Dictionary:
 
 
 static func get_max_floor() -> int:
-	var stratum := DataLoader.get_stratum_def("pale_shelf", "chalk_foundations")
-	var dr: Array = stratum.get("depth_range", [1, 4])
-	return int(dr[1]) if dr.size() >= 2 else 4
+	# Stratum I (Floors 1-4: Chalk Foundations) descends directly into Stratum II (Floors 5-8: Copper Root)!
+	if GameState.delve != null and GameState.delve.current_ruin_id == "collapsed_cistern":
+		return 2
+	return 8
 
 
 static func is_final_floor(floor_number: int) -> bool:
@@ -73,7 +78,9 @@ static func is_final_floor(floor_number: int) -> bool:
 
 
 static func is_guardian_floor(floor_number: int) -> bool:
-	return floor_number == get_max_floor() or floor_number % int(get_config().get("guardian_every", 4)) == 0
+	if floor_number == get_max_floor():
+		return true
+	return floor_number % int(get_config().get("guardian_every", 4)) == 0
 
 
 static func generate(floor_number: int, run_seed: int) -> StratumFloor:
@@ -82,7 +89,9 @@ static func generate(floor_number: int, run_seed: int) -> StratumFloor:
 
 func _generate(floor_number: int, run_seed: int) -> StratumFloor:
 	_config = get_config()
-	_rng.seed = hash([run_seed, floor_number])
+	_is_stratum2 = floor_number >= 5
+	_is_cistern_ruin = (GameState.delve != null and GameState.delve.current_ruin_id == "collapsed_cistern" and not _is_stratum2)
+	_rng.seed = hash([run_seed, floor_number, "cistern" if _is_cistern_ruin else "main"])
 	_floor = StratumFloor.new()
 	_floor.name = "StratumFloor_%d" % floor_number
 	_floor.floor_number = floor_number
@@ -95,6 +104,9 @@ func _generate(floor_number: int, run_seed: int) -> StratumFloor:
 
 	_build_materials()
 	_kit = (load(KIT_PATH) as PackedScene).instantiate()
+	var k2_scene := load(KIT2_PATH) as PackedScene
+	if k2_scene != null:
+		_kit2 = k2_scene.instantiate()
 	for i in range(_floor.rooms.size()):
 		_build_room_shell(i)
 	for link in _links:
@@ -106,6 +118,9 @@ func _generate(floor_number: int, run_seed: int) -> StratumFloor:
 	_build_exterior_vistas()
 	_build_abyss()
 	_kit.free()
+	if _kit2 != null:
+		_kit2.free()
+		_kit2 = null
 	return _floor
 
 
@@ -304,6 +319,18 @@ func _build_materials() -> void:
 	_slate_floor.albedo_color = Color(0.58, 0.66, 0.76)
 	_warm_stone = _make_stone("stone_flagstone", 1.15, 0.86, 0.30)
 	_warm_stone.albedo_color = Color(1.02, 0.94, 0.82)
+	if _is_stratum2:
+		# Stratum II — Copper Root: wet oxidized verdigris-basalt & deep teal aqueduct stone!
+		_flagstone.albedo_color = Color(0.64, 0.78, 0.74)
+		_flagstone.roughness = 0.74
+		_stone.albedo_color = Color(0.56, 0.72, 0.68)
+		_damp_stone.albedo_color = Color(0.46, 0.68, 0.62)
+		_slate_floor.albedo_color = Color(0.42, 0.58, 0.56)
+		_warm_stone.albedo_color = Color(0.78, 0.72, 0.58)
+	elif _is_cistern_ruin:
+		# Flooded Collapsed Cistern side ruin: slick cool rain-soaked limestone!
+		_flagstone.albedo_color = Color(0.74, 0.84, 0.86)
+		_flagstone.roughness = 0.62
 
 
 func _make_stone(stem: String, normal_scale: float, roughness: float, uv_scale: float) -> StandardMaterial3D:
@@ -900,6 +927,59 @@ func _decorate_room(index: int) -> void:
 		if spot != Vector3.INF:
 			_place_prop("StoneRubble", spot, _rng.randf_range(0.0, 360.0))
 
+	# 7. Interactive Volatile Crystal Clusters, Wall Sconces, Stratum II Copper Root Props & Spores!
+	if _kit2 != null:
+		# Volatile exploding crystal hazards in room 1 + ~50% of deeper combat rooms (tactical AoE traps!)
+		if index >= 1 and (index == 1 or _rng.randf() < 0.50):
+			var vspot := _find_wall_spot(rect, 2.0, 0.95)
+			if vspot != Vector3.INF:
+				_place_volatile_crystal(vspot)
+
+		# Flickering wrought-iron wall sconces along north/west high walls
+		if _rng.randf() < 0.75:
+			var sx := _rng.randf_range(rect.position.x + 2.8, rect.end.x - 2.8)
+			var sc_pos := Vector3(sx, 2.25, rect.position.y + 0.08)
+			_place_prop2("WallSconce", sc_pos, 0.0, Vector3.ONE)
+			var scol := Color(0.32, 0.96, 0.66) if _is_stratum2 else Color(1.0, 0.64, 0.24)
+			_add_light(sc_pos + Vector3(0.0, 0.35, 0.55), scol, 1.85, 6.8)
+
+		# Stratum II — Copper Root signature industrial aqueduct architecture & glowing fungal colonies!
+		if _is_stratum2 or _is_cistern_ruin:
+			if _is_stratum2:
+				var arch_pos := Vector3(center2.x, 0.0, rect.position.y + 1.55)
+				_place_prop2("CopperPipeArch", arch_pos, 0.0, Vector3.ONE)
+				var grate := _find_wall_spot(rect, 2.6, 0.65)
+				if grate != Vector3.INF:
+					_place_prop2("CopperGrateInlay", grate, 0.0, Vector3.ONE)
+				var pspot := _find_wall_spot(rect, 1.5, 0.95)
+				if pspot != Vector3.INF:
+					_place_prop2("CopperConduitPillar", pspot, _rng.randf_range(0.0, 360.0), Vector3.ONE)
+					_add_post(pspot, 0.65)
+					_add_light(pspot + Vector3(0.0, 2.0, 0.0), Color(0.24, 0.95, 0.66), 2.1, 7.5)
+				for fi in range(_rng.randi_range(2, 4)):
+					var fsp := _find_wall_spot(rect, 1.0, 0.75)
+					if fsp != Vector3.INF:
+						var fsc := _rng.randf_range(0.95, 1.45)
+						_place_prop2("PhosphorFungusCluster", fsp, _rng.randf_range(0.0, 360.0), Vector3(fsc, fsc, fsc))
+						_add_light(fsp + Vector3(0.0, 1.0, 0.0), Color(0.24, 0.96, 0.64), 2.0, 7.0)
+			if _rng.randf() < 0.65:
+				var sw := _find_wall_spot(rect, 1.8, 1.45)
+				if sw != Vector3.INF:
+					_place_prop2("SluiceWheel", sw, 0.0 if _rng.randf() < 0.5 else 90.0, Vector3.ONE)
+					_add_post(sw, 1.25)
+			if _rng.randf() < 0.55:
+				var vp := _find_wall_spot(rect, 1.4, 0.85)
+				if vp != Vector3.INF:
+					_place_prop2("BronzeValvePedestal", vp, _rng.randf_range(0.0, 360.0), Vector3.ONE)
+					_add_post(vp, 0.55)
+
+		# Subtle floating glowing dungeon spores (cyan in Stratum I, emerald in Stratum II!)
+		if _is_stratum2 or theme in ["crystalline_incursion", "overgrown_cloister", "flooded_cistern"]:
+			var sp_col := Color(0.28, 0.96, 0.66) if _is_stratum2 else Color(0.32, 0.88, 1.0)
+			var spores := WorldParticles.create_dungeon_spores(sp_col)
+			spores.position = Vector3(center2.x, 1.6, center2.y)
+			_floor.add_child(spores)
+
 
 func _try_place_high_wall_furniture(rect: Rect2, prop_name: String, inset: float) -> void:
 	for _attempt in range(8):
@@ -998,7 +1078,8 @@ func _find_wall_spot(rect: Rect2, inset: float, radius: float) -> Vector3:
 func _place_crystal(pos: Vector3) -> void:
 	_place_prop("QuartzCluster", pos, _rng.randf_range(0.0, 360.0))
 	_add_post(pos, 0.45)
-	var light := _add_light(pos + Vector3(0.0, 0.85, 0.0), Color(0.26, 0.88, 1.0), 1.75, 6.2)
+	var col := Color(0.24, 0.96, 0.64) if _is_stratum2 else Color(0.26, 0.88, 1.0)
+	var light := _add_light(pos + Vector3(0.0, 0.85, 0.0), col, 1.75, 6.2)
 	light.omni_attenuation = 1.5
 	_floor.crystal_lights.append(light)
 	var haze := CrystalHaze.create_cluster_haze()
@@ -1010,7 +1091,8 @@ func _place_giant_crystal(pos: Vector3) -> void:
 	var sc := _rng.randf_range(0.92, 1.22)
 	_place_prop_scaled("GiantCrystalIncursion", pos, _rng.randf_range(0.0, 360.0), Vector3(sc, sc, sc))
 	_add_post(pos, 1.15 * sc)
-	var light := _add_light(pos + Vector3(0.0, 1.85, 0.0), Color(0.22, 0.90, 1.0), 2.8, 9.5)
+	var col := Color(0.20, 0.96, 0.62) if _is_stratum2 else Color(0.22, 0.90, 1.0)
+	var light := _add_light(pos + Vector3(0.0, 1.85, 0.0), col, 2.8, 9.5)
 	light.omni_attenuation = 1.35
 	_floor.crystal_lights.append(light)
 	var haze := CrystalHaze.create_cluster_haze()
@@ -1187,6 +1269,34 @@ func _place_prop_scaled(prop: String, pos: Vector3, yaw_degrees: float, prop_sca
 	copy.rotation_degrees.y = yaw_degrees
 	copy.scale = prop_scale
 	_floor.add_child(copy)
+
+
+func _place_prop2(prop: String, pos: Vector3, yaw_degrees: float, prop_scale: Vector3) -> void:
+	if _kit2 == null:
+		return
+	var source := _kit2.find_child(prop, true, false) as Node3D
+	if source == null:
+		return
+	var copy := source.duplicate() as Node3D
+	copy.position = pos
+	copy.rotation_degrees.y = yaw_degrees
+	copy.scale = prop_scale
+	_floor.add_child(copy)
+
+
+func _place_volatile_crystal(pos: Vector3) -> void:
+	if _kit2 == null:
+		return
+	var src := _kit2.find_child("VolatileCrystalNode", true, false) as Node3D
+	if src == null:
+		return
+	var vis := src.duplicate() as Node3D
+	vis.rotation_degrees.y = _rng.randf_range(0.0, 360.0)
+	var vc := VolatileCrystal3D.new()
+	vc.position = pos
+	vc.setup_volatile(vis, _floor.floor_number)
+	_floor.add_child(vc)
+	_floor.add_prop(pos, 0.65)
 
 
 func _add_light(pos: Vector3, color: Color, energy: float, reach: float) -> OmniLight3D:

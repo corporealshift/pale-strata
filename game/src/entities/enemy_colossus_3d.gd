@@ -154,7 +154,7 @@ func _physics_process(delta: float) -> void:
 					_telegraph_mesh.visible = false
 					_glow_light.light_energy = 2.4
 					CombatVFX3D.spawn_skill_vfx(get_parent(), "self", global_position, dir, 3.8, Color(1.0, 0.44, 0.12), true)
-					AudioManager.play_sfx("seismic_slam", 0.06, -0.5, 160)
+					AudioManager.play_sfx("colossus_slam", 0.07, -0.5, 160)
 					if dist <= 3.75:
 						CombatVFX3D.spawn_hit_burst(get_parent(), target_player.global_position + Vector3(0.0, 1.2, 0.0), Color(1.0, 0.48, 0.14), true)
 						target_player.take_damage(29.0 * damage_mult)

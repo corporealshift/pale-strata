@@ -539,6 +539,87 @@ def gen_ambience_town() -> np.ndarray:
     return _loop_crossfade(breeze + fire_bed + crackles + chimes, loop_s, xfade_s, peak=0.42)
 
 
+def gen_ambience_stratum2() -> np.ndarray:
+    """14-second Stratum II (Copper Root) ambience: hollow oxidized-bronze pipe hum, hydraulic sluice rush & emerald resonance."""
+    loop_s, xfade_s = 14.0, 2.5
+    n_tot = int(SR * (loop_s + xfade_s))
+    t = np.arange(n_tot) / SR
+
+    # 1. Resonant hollow copper-aqueduct pipe air & rushing distant sluice water
+    sluice = fft_filter(pink_noise(n_tot, 911), lo=110.0, hi=920.0, order=2.2)
+    sluice *= (0.64 + 0.36 * np.sin(math.tau * t / 7.0) * np.cos(math.tau * t / 4.66)) * 0.56
+
+    # 2. Deep metallic copper-tube harmonic drone (E2 + B2 + F#3)
+    drone = (
+        0.15 * np.sin(math.tau * 82.41 * t + 0.25 * np.sin(math.tau * t / 7.0))
+        + 0.10 * np.sin(math.tau * 123.47 * t + 0.4)
+        + 0.05 * np.sin(math.tau * 185.00 * t) * (0.55 + 0.45 * np.cos(math.tau * t / 3.5))
+    )
+
+    # 3. Occasional distant metallic pipe knocks / valve creaks & water splashes
+    g = rng(915)
+    clangs = np.zeros(n_tot)
+    for c_time in [2.1, 6.3, 10.4, 13.8]:
+        idx = int(c_time * SR)
+        f0 = g.uniform(210.0, 340.0)
+        ch = modal_ping(0.65, [(f0, 0.14, 4.8), (f0 * 2.38, 0.08, 7.2), (f0 * 3.9, 0.04, 11.0)], phase_seed=int(f0))
+        end = min(n_tot, idx + len(ch))
+        clangs[idx:end] += ch[: end - idx]
+    clangs = add_reverb(clangs, wet=0.58, tail_s=0.0)[:n_tot]
+
+    return _loop_crossfade(sluice + drone + clangs, loop_s, xfade_s, peak=0.54)
+
+
+def gen_crucible_transmute() -> np.ndarray:
+    """Deep anvil strike blooming into an ascending crystalline fusion chord."""
+    dur = 0.95
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    anvil = modal_ping(dur, [(520.0, 0.45, 7.5), (1048.0, 0.32, 9.0), (1860.0, 0.22, 12.0)], phase_seed=921)
+    chord = modal_ping(dur, [
+        (293.66, 0.30, 2.6),
+        (440.00, 0.28, 2.8),
+        (587.33, 0.24, 3.0),
+        (880.00, 0.20, 3.6),
+        (1174.66, 0.14, 4.4),
+    ], phase_seed=922) * (1.0 - np.exp(-t * 14.0))
+    sparkle = swept_noise(dur, 900.0, 3800.0, 0.38, seed=923) * np.exp(-t * 3.8) * 0.24
+    return fade_edges(soft_clip(add_reverb(anvil * 0.75 + chord + sparkle, wet=0.22, tail_s=0.35), drive=1.22, peak=0.88))
+
+
+def gen_colossus_slam() -> np.ndarray:
+    """Gargantuan sub-bass obsidian magma-golem shockwave."""
+    dur = 0.92
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    sub = pitch_drop_thump(dur, 88.0, 24.0, 3.8) * 1.55
+    crackle = fft_filter(pink_noise(n, 931), lo=120.0, hi=2600.0) * np.exp(-t * 12.0) * 1.05
+    rumble = fft_filter(pink_noise(n, 932), lo=28.0, hi=180.0) * np.exp(-t * 2.8) * 1.10
+    return fade_edges(soft_clip(sub + crackle + rumble, drive=1.85, peak=0.96))
+
+
+def gen_acolyte_chant() -> np.ndarray:
+    """Hollow ancient chalk-organ liturgical resonance cast."""
+    dur = 0.56
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    tone = modal_ping(dur, [(220.0, 0.36, 4.2), (329.63, 0.28, 4.6), (493.88, 0.20, 5.4), (659.25, 0.14, 6.2)], phase_seed=941)
+    env = (1.0 - np.exp(-t * 16.0)) * np.exp(-t * 2.6)
+    breath = swept_noise(dur, 380.0, 1400.0, 0.35, seed=942) * env * 0.38
+    return fade_edges(soft_clip(tone * env + breath, drive=1.2, peak=0.82))
+
+
+def gen_arbalest_snap() -> np.ndarray:
+    """Crisp taut sinew crossbow twang & piercing bone-bolt zip."""
+    dur = 0.24
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    twang = pitch_drop_thump(dur, 420.0, 145.0, 22.0) * 0.78
+    snap = fft_filter(pink_noise(n, 951), lo=1600.0, hi=6800.0) * np.exp(-t * 36.0) * 0.90
+    zip_s = swept_noise(dur, 3200.0, 640.0, 0.36, seed=952) * np.exp(-t * 16.0) * 0.65
+    return fade_edges(soft_clip(twang + snap + zip_s, drive=1.45, peak=0.86))
+
+
 def main() -> None:
     clips = {
         "swing_heavy.wav": gen_swing_heavy(),
@@ -563,8 +644,13 @@ def main() -> None:
         "tablet_pickup.wav": gen_tablet_pickup(),
         "level_up.wav": gen_level_up(),
         "ambience_stratum1.wav": gen_ambience_stratum1(),
+        "ambience_stratum2.wav": gen_ambience_stratum2(),
         "ambience_overworld.wav": gen_ambience_overworld(),
         "ambience_town.wav": gen_ambience_town(),
+        "crucible_transmute.wav": gen_crucible_transmute(),
+        "colossus_slam.wav": gen_colossus_slam(),
+        "acolyte_chant.wav": gen_acolyte_chant(),
+        "arbalest_snap.wav": gen_arbalest_snap(),
     }
     total_bytes = 0
     for fname, audio in clips.items():

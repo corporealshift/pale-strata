@@ -579,8 +579,13 @@ func _sync_flasks() -> void:
 
 
 func _sync_progression() -> void:
+	var zone_name := GameState.current_stratum_name
+	if GameState.current_floor >= 5:
+		zone_name = "Stratum II — Copper Root · Floor %d / 8" % GameState.current_floor
+	elif GameState.current_floor in [1, 2] and GameState.delve.current_ruin_id == "collapsed_cistern":
+		zone_name = "Collapsed Cistern · Floor %d / 2" % GameState.current_floor
 	_info_label.text = "%s Lv.%d  ·  %s" % [
-		GameState.active_class_id.to_upper(), GameState.character_level, GameState.current_stratum_name
+		GameState.active_class_id.to_upper(), GameState.character_level, zone_name
 	]
 	_xp_bar.max_value = GameState.character_xp_needed
 	_xp_bar.value = GameState.character_xp
@@ -702,19 +707,21 @@ func show_stratum_victory(on_return: Callable) -> void:
 	col.add_theme_constant_override("separation", 14)
 	panel.add_child(col)
 
-	var title := UiKit.label("STRATUM I CONQUERED", 32, Color(1.0, 0.86, 0.44))
+	var is_s2 := GameState.current_floor >= 5
+	var title := UiKit.label("STRATUM II CONQUERED" if is_s2 else "STRATUM I CONQUERED", 32, Color(0.44, 0.98, 0.72) if is_s2 else Color(1.0, 0.86, 0.44))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
 
-	var sub := UiKit.label("Chalk Foundations · Floors 1–4 Cleared", 16, Color(0.58, 0.88, 0.98))
+	var sub := UiKit.label("Copper Root · Floors 5–8 Cleared" if is_s2 else "Chalk Foundations · Floors 1–4 Cleared", 16, Color(0.58, 0.88, 0.98))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(sub)
 
+	var next_line := "The copper sluices fall silent. Deeper strata stir beneath the bedrock." if is_s2 else "Stratum II — Copper Root awaits below."
 	var body := UiKit.label(
 		"The Stratum Guardian lies shattered in the pale dark.\n\n"
 		+ "Delver Level %d  ·  %d Gold  ·  %d Shards\n" % [GameState.character_level, GameState.gold, GameState.inventory.shards]
 		+ "Stash your relics at Chalkhead Camp before the next expedition.\n"
-		+ "Stratum II — Copper Root awaits below.",
+		+ next_line,
 		15, Color(0.86, 0.84, 0.78)
 	)
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

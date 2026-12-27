@@ -28,6 +28,10 @@ const SOUND_FILES: Dictionary = {
 	"loot_drop": ["loot_drop.wav"],
 	"tablet_pickup": ["tablet_pickup.wav"],
 	"level_up": ["level_up.wav"],
+	"crucible_transmute": ["crucible_transmute.wav"],
+	"colossus_slam": ["colossus_slam.wav"],
+	"acolyte_chant": ["acolyte_chant.wav"],
+	"arbalest_snap": ["arbalest_snap.wav"],
 }
 
 const AMBIENCE_FILES: Dictionary = {
@@ -35,6 +39,7 @@ const AMBIENCE_FILES: Dictionary = {
 	"overworld": "ambience_overworld.wav",
 	"camp": "ambience_town.wav",
 	"dungeon": "ambience_stratum1.wav",
+	"stratum2": "ambience_stratum2.wav",
 }
 
 var _streams: Dictionary = {}
@@ -163,13 +168,16 @@ func set_environment(floor_number: int) -> void:
 	elif floor_number == 0:
 		env_key = "camp"
 		target_vol = -13.0
+	elif floor_number >= 5:
+		env_key = "stratum2"
+		target_vol = -13.0
 
 	# Toggle real-time cavern reverb ONLY when underground (and whisper-light at cliffside camp)
 	if _sfx_bus_idx >= 0 and _reverb != null:
-		if env_key == "dungeon":
-			_reverb.room_size = 0.62
-			_reverb.damping = 0.56
-			_reverb.wet = 0.25
+		if env_key == "dungeon" or env_key == "stratum2":
+			_reverb.room_size = 0.72 if env_key == "stratum2" else 0.62
+			_reverb.damping = 0.48 if env_key == "stratum2" else 0.56
+			_reverb.wet = 0.28 if env_key == "stratum2" else 0.25
 			_reverb.dry = 0.92
 			AudioServer.set_bus_effect_enabled(_sfx_bus_idx, 0, true)
 		elif env_key == "camp":

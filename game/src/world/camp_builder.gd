@@ -6,6 +6,7 @@ extends RefCounted
 ## descending into Stratum I — Chalk Foundations.
 
 const KIT_PATH := "res://assets/models/stratum1_kit.glb"
+const NPC_KIT := "res://assets/models/npc_kit.glb"
 
 
 static func build() -> StratumFloor:
@@ -78,6 +79,7 @@ static func build() -> StratumFloor:
 		floor_map.add_child(rb)
 
 	var kit := (load(KIT_PATH) as PackedScene).instantiate()
+	var npc_kit := (load(NPC_KIT) as PackedScene).instantiate()
 
 	# Ruined perimeter cliffside battlements on North & West (leaving grand open cliff vistas!)
 	for nx in [-7.2, -3.6, 3.6, 7.2]:
@@ -120,6 +122,7 @@ static func build() -> StratumFloor:
 	archivist.setup("archivist", "Archivist Orin", "LISTEN / REST", Color(0.95, 0.84, 0.58), 2.1, 3.0)
 	floor_map.add_child(archivist)
 	floor_map.extra_interactables.append(archivist)
+	_place_npc(floor_map, npc_kit, "NPC_ArchivistOrin", Vector3(2.2, 0.0, 1.1), -42.0, "archivist", 0.3)
 
 	# Expedition Lead — Maren Tolliver (manages deployed Archivist Guild specialists & delve tasks!)
 	var lead_st := CampStation3D.new()
@@ -127,6 +130,10 @@ static func build() -> StratumFloor:
 	lead_st.setup("expedition_lead", "Maren · Expedition Lead", "GUILD CREW & TASKS", Color(0.95, 0.84, 0.58), 2.2, 3.0)
 	floor_map.add_child(lead_st)
 	floor_map.extra_interactables.append(lead_st)
+	_place_npc(floor_map, npc_kit, "NPC_MarenLead", Vector3(-3.1, 0.0, 2.1), 35.0, "idle", 1.4)
+	var fire_sparks := WorldParticles.create_forge_sparks(Color(1.0, 0.60, 0.20))
+	fire_sparks.position = fire_pos + Vector3(0.0, 0.8, 0.0)
+	floor_map.add_child(fire_sparks)
 
 	# 2. North Grand Ruined Archway — Descent Gate into Stratum I (or Attuned Floors!)
 	var gate_pos := Vector3(0.0, 0.0, -7.2)
@@ -171,6 +178,7 @@ static func build() -> StratumFloor:
 	enchanter.setup("enchanter", "Sera · Enchanter & Tonics", "ENCHANT / TONICS", Color(0.46, 0.90, 1.0), 2.2, 3.0)
 	floor_map.add_child(enchanter)
 	floor_map.extra_interactables.append(enchanter)
+	_place_npc(floor_map, npc_kit, "NPC_SeraSmith", anvil_pos + Vector3(-1.1, 0.0, -0.5), 62.0, "smith", 0.9)
 
 	# 3b. Lithic Crucible Basin — Combine, Fuse & Ascend gear between delves!
 	var cruc_pos := Vector3(-3.8, 0.0, -3.0)
@@ -233,7 +241,19 @@ static func build() -> StratumFloor:
 
 	# Leave abyss open below the cliffside camp so the painted citadel chasm vista shines through!
 	kit.free()
+	npc_kit.free()
 	return floor_map
+
+
+static func _place_npc(floor_map: StratumFloor, kit: Node3D, prop: String, pos: Vector3, yaw: float, style: String, phase: float) -> void:
+	var src := kit.find_child(prop, true, false) as Node3D
+	if src == null:
+		return
+	var npc := TownNpc3D.new()
+	npc.position = pos
+	npc.setup(src.duplicate() as Node3D, yaw, style, phase)
+	floor_map.add_child(npc)
+	_add_post(floor_map, pos, 0.42)
 
 
 static func _make_stone(stem: String, normal_scale: float, roughness: float, uv_scale: float, tint: Color) -> StandardMaterial3D:
