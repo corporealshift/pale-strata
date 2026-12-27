@@ -1,0 +1,725 @@
+extends SceneTree
+## Headless logic tests. Run from the repository root:
+##   godot --headless --path game -s ../tools/tests/run_logic_tests.gd
+## Exits 0 when everything passes, 1 otherwise. Options go after "--":
+##   --only=loot          run only the groups whose name contains "loot"
+##   --require-wiring     fail if the hooks in docs/INTEGRATION_NOTES.md are missing
+##
+## This script must not name game classes: it compiles before the autoloads exist, so they
+## are loaded at run time. Saves go to a separate user folder, never to the player's own.
+
+const TEST_USER_DIR := "pale_strata_logic_tests"
+const STATS: Array[String] = ["might", "dexterity", "resonance", "grit"]
+const DAMAGE_TAGS: Array[String] = ["quake", "harmonic", "precision", "physical"]
+const AIM_MODES: Array[String] = ["cone", "line", "self", "harpoon_bolt", "ground_point"]
+const RARITIES: Array[String] = ["normal", "magic", "rare", "unique"]
+const MAX_ITEM_LEVEL: int = 16
+
+
+## Collects engine errors and warnings, so a push_error anywhere fails the test that caused it.
+class ErrorLog extends Logger:
+	var messages: Array[String] = []
+
+	func _log_error(
+		_function: String, file: String, line: int, code: String, rationale: String,
+		_editor_notify: bool, _error_type: int, _backtraces: Array[ScriptBacktrace]
+	) -> void:
+		var message := "%s (%s:%d)" % [rationale if not rationale.is_empty() else code, file, line]
+		if not messages.has(message):
+			messages.append(message)
+
+
+var _log := ErrorLog.new()
+var _passed: int = 0
+var _failed: int = 0
+var _group: String = ""
+
+var data: Node
+var state: Node
+var Generator: GDScript
+var Combiner: GDScript
+var Sets: GDScript
+var Text: GDScript
+var Delve: GDScript
+var Codex: GDScript
+var Bag: GDScript
+
+
+func _initialize() -> void:
+	OS.add_logger(_log)
+	ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
+	ProjectSettings.set_setting("application/config/custom_user_dir_name", TEST_USER_DIR)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await process_frame
+	if not OS.get_user_data_dir().ends_with(TEST_USER_DIR):
+		printerr("Refusing to run: saves would go to %s" % OS.get_user_data_dir())
+		quit(1)
+		return
+	DirAccess.make_dir_recursive_absolute(OS.get_user_data_dir())
+	data = root.get_node("DataLoader")
+	state = root.get_node("GameState")
+	Generator = load("res://src/loot/item_generator.gd")
+	Combiner = load("res://src/loot/item_combiner.gd")
+	Sets = load("res://src/loot/set_bonuses.gd")
+	Text = load("res://src/loot/item_text.gd")
+	Delve = load("res://src/core/delve_tracker.gd")
+	Codex = load("res://src/core/codex_tracker.gd")
+	Bag = load("res://src/loot/inventory.gd")
+
+	var only := ""
+	var require_wiring := false
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only = arg.trim_prefix("--only=")
+		elif arg == "--require-wiring":
+			require_wiring = true
+
+	var groups: Dictionary = {
+		"data files": _test_data_files,
+		"classes and skills": _test_classes_and_skills,
+		"perks": _test_perks,
+		"loot generator": _test_generator,
+		"loot affixes and enchantments": _test_affixes_and_enchantments,
+		"loot sets": _test_sets,
+		"loot crucible": _test_crucible,
+		"loot inventory": _test_inventory,
+		"loot perks and salvage": _test_find_and_salvage,
+		"delve content": _test_delve_content,
+		"delve campaign": _test_campaign,
+		"delve saves": _test_delve_saves,
+		"codex": _test_codex,
+		"dialogue": _test_dialogue,
+	}
+	for group: String in groups:
+		if not only.is_empty() and not group.contains(only):
+			continue
+		_group = group
+		var failed_before := _failed
+		var passed_before := _passed
+		_log.messages.clear()
+		groups[group].call()
+		_check(_log.messages.is_empty(), "no engine errors: %s" % "; ".join(_log.messages))
+		print("%s  %s  (%d checks)" % [
+			"ok  " if _failed == failed_before else "FAIL", group, _passed + _failed - passed_before - failed_before
+		])
+
+	_report_wiring(require_wiring)
+	print("\n%d passed, %d failed" % [_passed, _failed])
+	quit(0 if _failed == 0 else 1)
+
+
+func _check(ok: bool, what: String) -> void:
+	if ok:
+		_passed += 1
+	else:
+		_failed += 1
+		printerr("  FAIL [%s] %s" % [_group, what])
+
+
+func _equal(actual: Variant, expected: Variant, what: String) -> void:
+	_check(actual == expected, "%s: expected %s, got %s" % [what, expected, actual])
+
+
+func _rng(value: int) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = value
+	return rng
+
+
+## A value after a trip through a save file: every number comes back as a float.
+func _through_json(value: Variant) -> Variant:
+	return JSON.parse_string(JSON.stringify(value))
+
+
+# --- Data ----------------------------------------------------------------------------------
+
+func _test_data_files() -> void:
+	for file in DirAccess.get_files_at("res://data"):
+		if file.ends_with(".json"):
+			var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/" + file))
+			_check(parsed is Dictionary, "%s is a JSON object" % file)
+	data.reload_all()
+	Delve._data = {}
+	Codex._data = {}
+	_check(not Delve.get_data().is_empty(), "delve_crew.json loads")
+	_check(not Codex.get_data().is_empty(), "lore_codex.json loads")
+	_check(_log.messages.is_empty(), "every file passes its validator")
+
+	# The validators themselves have to notice mistakes.
+	_expect_errors("a bad modifier key", func() -> void:
+		data._validate_modifiers("test", [{"key": "no_such_key"}])
+	)
+	_expect_errors("a bad task", func() -> void:
+		Delve._validate({"crew": [{"id": "x", "tasks": [{"id": "t", "objective": {"type": "nap"}}]}]})
+	)
+	_expect_errors("an unknown monster", func() -> void:
+		Codex._validate({"bestiary": [{"id": "kitten"}]})
+	)
+	_expect_errors("a set with a missing piece", func() -> void:
+		var set_def: Dictionary = data.sets_by_id["dredgers_rig"]
+		var pieces: Array = set_def["pieces"]
+		set_def["pieces"] = pieces.slice(1)
+		data._validate_sets()
+		set_def["pieces"] = pieces
+	)
+
+
+func _expect_errors(what: String, action: Callable) -> void:
+	var before := _log.messages.duplicate()
+	action.call()
+	_check(_log.messages.size() > before.size(), "the validator reports %s" % what)
+	_log.messages = before
+
+
+func _test_classes_and_skills() -> void:
+	_equal(data.classes_by_id.keys(), ["delver", "resonant", "surveyor"], "class ids")
+	for class_id: String in data.classes_by_id:
+		var def: Dictionary = data.classes_by_id[class_id]
+		var weapon: Dictionary = Generator.make_starter_weapon(class_id)
+		_equal(weapon.get("base_id"), def["starter_weapon"], "%s starter weapon" % class_id)
+		_equal(weapon.get("slot"), "weapon", "%s starter weapon slot" % class_id)
+		var needs: Dictionary = data.item_bases_by_id[def["starter_weapon"]].get("requirements", {})
+		for skill_id: String in [def["primary_skill"]] + def["starting_skills"]:
+			_equal(data.skills_by_id[skill_id]["owner_class"], class_id, "%s owns %s" % [class_id, skill_id])
+			needs = needs.merged(data.skills_by_id[skill_id]["requirements"])
+			for stat: String in data.skills_by_id[skill_id]["requirements"]:
+				_check(
+					int(def["base_stats"][stat]) >= int(data.skills_by_id[skill_id]["requirements"][stat]),
+					"%s can use %s from the start" % [class_id, skill_id]
+				)
+		for stat: String in data.item_bases_by_id[def["starter_weapon"]].get("requirements", {}):
+			_check(int(def["base_stats"][stat]) >= int(needs[stat]), "%s can hold its weapon" % class_id)
+		var learnable: Array = data.skills_by_id.values().filter(func(s: Dictionary) -> bool:
+			return s["owner_class"] == class_id and not ([def["primary_skill"]] + def["starting_skills"]).has(s["id"])
+		)
+		_check(learnable.size() >= 2, "%s has skills left to find" % class_id)
+
+		state.init_character(class_id)
+		_equal(state.active_class_id, class_id, "init_character")
+		_check(state.get_skill_damage(def["primary_skill"]) > 10.0, "%s primary does damage" % class_id)
+	state.init_character("delver")
+
+	var labels: Array[String] = []
+	for skill_id: String in data.skills_by_id:
+		var skill: Dictionary = data.skills_by_id[skill_id]
+		for key: String in ["name", "short_label", "description", "color_hex", "cooldown", "energy_cost", "range"]:
+			_check(skill.has(key), "%s has %s" % [skill_id, key])
+		_check(AIM_MODES.has(skill["aim_mode"]), "%s aim_mode" % skill_id)
+		_check(skill["tags"].any(func(tag: String) -> bool: return DAMAGE_TAGS.has(tag)), "%s has a damage type" % skill_id)
+		_check(float(skill["base_damage"]) > 0.0 and float(skill["tablet_weight"]) > 0.0, "%s numbers" % skill_id)
+		for stat: String in skill["scaling"].keys() + skill["requirements"].keys():
+			_check(STATS.has(stat), "%s uses stat %s" % [skill_id, stat])
+		_check(not labels.has(skill["short_label"]) and skill["short_label"].length() <= 7, "%s short label" % skill_id)
+		labels.append(skill["short_label"])
+
+
+func _test_perks() -> void:
+	_check(data.perks_by_id.size() >= 18, "at least 18 perks")
+	for class_id: String in data.classes_by_id:
+		state.init_character(class_id)
+		state.character_level = 60
+		state.unspent_perk_points = 200
+		# Keep taking whatever is offered: every perk in the pool must become reachable.
+		var progress := true
+		while progress:
+			progress = false
+			for perk_id: String in data.perks_by_id:
+				if state.is_perk_in_pool(perk_id) and state.take_perk(perk_id):
+					progress = true
+		var pool: Array = data.perks_by_id.keys().filter(state.is_perk_in_pool)
+		_check(pool.size() >= 12, "%s has a real choice of perks" % class_id)
+		for perk_id: String in pool:
+			_equal(state.get_perk_rank(perk_id), int(data.perks_by_id[perk_id]["max_rank"]), "%s masters %s" % [class_id, perk_id])
+		_check(state.max_health > 50.0, "%s survives its own perks" % class_id)
+	state.init_character("delver")
+
+
+# --- Loot ----------------------------------------------------------------------------------
+
+func _test_generator() -> void:
+	state.init_character("delver")
+	var problems: Dictionary = {}
+	var seen_uniques: Dictionary = {}
+	for level in range(1, MAX_ITEM_LEVEL + 1):
+		for rarity in RARITIES + ([""] as Array[String]):
+			for i in range(40):
+				var run_seed := hash([level, rarity, i])
+				var item: Dictionary = Generator.roll(level, _rng(run_seed), rarity)
+				if item.get("name", "").is_empty():
+					problems["empty name at level %d %s" % [level, rarity]] = true
+				if not data.item_slots.has(item.get("slot", "")):
+					problems["bad slot"] = true
+				if rarity != "" and item.get("rarity") != rarity:
+					problems["asked for %s, got %s at level %d" % [rarity, item.get("rarity"), level]] = true
+				if not (item.get("visual_seed") is int) or item["visual_seed"] <= 0 or item["visual_seed"] > 0xFFFFFFFF:
+					problems["bad visual_seed %s" % item.get("visual_seed")] = true
+				if not (item.get("set_id") is String) or not (item.get("flavor") is String):
+					problems["set_id or flavor missing"] = true
+				if item != Generator.roll(level, _rng(run_seed), rarity):
+					problems["same seed, different item"] = true
+				if item["rarity"] == "unique":
+					seen_uniques[item["unique_id"]] = true
+					if item["flavor"].is_empty():
+						problems["%s has no flavor" % item["unique_id"]] = true
+				for modifier: Dictionary in item["modifiers"]:
+					if is_zero_approx(float(modifier["value"])) or not data.MODIFIER_KEYS.has(modifier["key"]):
+						problems["bad modifier %s" % modifier] = true
+	_check(problems.is_empty(), "every roll is valid: %s" % [problems.keys()])
+	for i in range(3000):
+		seen_uniques[Generator.roll(MAX_ITEM_LEVEL, _rng(i), "unique")["unique_id"]] = true
+	_equal(seen_uniques.size(), data.uniques_by_id.size(), "every relic can drop")
+
+	var seeds: Dictionary = {}
+	for i in range(200):
+		seeds[Generator.roll(5, _rng(i))["visual_seed"]] = true
+	_equal(seeds.size(), 200, "different items look different")
+	_equal(Generator.make_starter_pick(), Generator.make_starter_pick(), "starter pick is deterministic")
+	_check(Generator.make_starter_pick()["visual_seed"] is int, "starter pick has a visual_seed")
+
+	var plain: Array = data.uniques_by_id.values().filter(func(u: Dictionary) -> bool: return not u.has("set_id"))
+	for base_id: String in data.item_bases_by_id:
+		_check(plain.any(func(u: Dictionary) -> bool: return u["base_id"] == base_id), "%s has a relic" % base_id)
+	# Drawbacks keep their size; benefits grow.
+	var low: Dictionary = Generator._make_unique(data.uniques_by_id["last_argument"], 7)
+	var high: Dictionary = Generator._make_unique(data.uniques_by_id["last_argument"], 16)
+	_equal(Text.totals(low)["max_health_pct"], Text.totals(high)["max_health_pct"], "a drawback does not scale")
+	_check(Text.totals(high)["crit_damage"] > Text.totals(low)["crit_damage"], "a benefit scales")
+
+
+func _test_affixes_and_enchantments() -> void:
+	for affix: Dictionary in data.affixes_by_id.values():
+		var last_level := 0
+		for tier: Dictionary in affix["tiers"]:
+			_check(float(tier["min"]) <= float(tier["max"]), "%s tier range" % affix["id"])
+			_check(int(tier["min_level"]) > last_level, "%s tiers climb" % affix["id"])
+			last_level = int(tier["min_level"])
+		_check(last_level <= MAX_ITEM_LEVEL, "%s tiers are reachable" % affix["id"])
+		for slot: String in affix["slots"]:
+			_check(data.item_slots.has(slot), "%s slot %s" % [affix["id"], slot])
+	for key: String in data.MODIFIER_KEYS:
+		_check(not Text.describe(key, 1.0).ends_with(key), "%s has player-facing text" % key)
+
+	_check(data.enchantments_by_id.size() >= 12, "at least 12 glyphs")
+	state.init_character("delver")
+	var inventory: RefCounted = state.inventory
+	for slot: String in data.item_slots:
+		var fits: Array = data.enchantments_by_id.values().filter(func(e: Dictionary) -> bool: return e["slots"].has(slot))
+		_check(fits.size() >= 3, "%s has glyphs to choose from" % slot)
+	for ench_id: String in data.enchantments_by_id:
+		var glyph: Dictionary = data.enchantments_by_id[ench_id]
+		var item: Dictionary = _roll_for_slot(glyph["slots"][0])
+		inventory.add(item)
+		inventory.shards = int(glyph["shard_cost"])
+		state.gold = int(glyph["gold_cost"])
+		_check(state.enchant_item(item["uid"], ench_id), "%s can be imbued" % ench_id)
+		_equal([inventory.shards, state.gold], [0, 0], "%s costs what it says" % ench_id)
+		inventory.salvage(item["uid"])
+
+
+func _roll_for_slot(slot: String) -> Dictionary:
+	for i in range(500):
+		var item: Dictionary = Generator.roll(5, _rng(i), "magic")
+		if item["slot"] == slot:
+			return item
+	return {}
+
+
+func _test_sets() -> void:
+	var expected: Dictionary = {
+		"dredgers_rig": {"max_health_pct": 0.18, "damage_taken_pct": -0.10, "damage_pct:quake": 0.35, "health_on_hit": 8.0},
+		"survey_regalia": {"energy_regen_pct": 0.30, "cooldown_pct": -0.12, "damage_pct:harmonic": 0.38, "energy_on_kill": 10.0},
+		"ossuary_kit": {"crit_chance": 0.12, "move_speed_pct": 0.14, "crit_damage": 0.50, "damage_pct:precision": 0.30},
+	}
+	_equal(data.sets_by_id.keys(), expected.keys(), "set ids")
+	for set_id: String in expected:
+		var pieces: Array[Dictionary] = []
+		for unique: Dictionary in data.uniques_by_id.values():
+			if unique.get("set_id", "") == set_id:
+				pieces.append(Generator._make_unique(unique, 6))
+		_equal(pieces.size(), 3, "%s has 3 pieces" % set_id)
+		var equipped: Dictionary = {}
+		_equal(Sets.compute_active(equipped), [], "nothing worn, nothing active")
+		equipped[pieces[0]["slot"]] = pieces[0]
+		_equal(Sets.get_modifiers(equipped).size(), 0, "%s: 1 piece gives nothing" % set_id)
+		_equal(Sets.compute_active(equipped)[0]["count"], 1, "%s: 1 piece is counted" % set_id)
+		equipped[pieces[1]["slot"]] = pieces[1]
+		var two: Dictionary = Text.totals({"modifiers": Sets.get_modifiers(equipped)})
+		_equal(two, _first(expected[set_id], 2), "%s: 2-piece bonus" % set_id)
+		var gain: Dictionary = Sets.get_swap_changes(equipped, pieces[2])
+		_equal(gain.keys(), expected[set_id].keys().slice(2), "%s: preview of the third piece" % set_id)
+		equipped[pieces[2]["slot"]] = pieces[2]
+		_equal(Text.totals({"modifiers": Sets.get_modifiers(equipped)}), expected[set_id], "%s: 3-piece bonus" % set_id)
+		_check(Text.set_lines(pieces[0], equipped)[0]["text"].ends_with("(3/3)"), "%s: text shows (3/3)" % set_id)
+		_equal(
+			Text.totals({"modifiers": Sets.get_modifiers(_through_json(equipped))}), expected[set_id],
+			"%s: bonus survives a save" % set_id
+		)
+		# An ordinary item on the same base is not a set piece.
+		equipped[pieces[2]["slot"]] = Generator._make_item(data.item_bases_by_id[pieces[2]["base_id"]], "rare", 6)
+		_equal(Sets.compute_active(equipped)[0]["count"], 2, "%s: a plain base does not count" % set_id)
+
+
+func _first(source: Dictionary, count: int) -> Dictionary:
+	var result: Dictionary = {}
+	for key: String in source.keys().slice(0, count):
+		result[key] = source[key]
+	return result
+
+
+func _test_crucible() -> void:
+	state.init_character("delver")
+	var inventory: RefCounted = state.inventory
+	for round_index in range(60):
+		var rng := _rng(round_index)
+		for count in [1, 2, 3]:
+			inventory.bag.clear()
+			inventory.shards = 50
+			state.gold = 500
+			var uids: Array[int] = []
+			var items: Array[Dictionary] = []
+			var rarity: String = RARITIES[rng.randi_range(0, 3)]
+			for i in range(count):
+				var item: Dictionary = Generator.roll(rng.randi_range(1, 12), rng, rarity)
+				inventory.add(item)
+				uids.append(item["uid"])
+				items.append(item)
+			inventory.add(Generator.roll(3, rng, "normal"))
+			var bystander: Dictionary = inventory.bag.back()
+			var recipe: Dictionary = Combiner.describe_recipe(items)
+			var result: Dictionary = Combiner.execute(uids)
+			var label := "%s x%d (round %d)" % [rarity, count, round_index]
+			if result.is_empty():
+				_check(false, "%s succeeds" % label)
+				continue
+			var made: Dictionary = result["item"]
+			var ok: bool = (
+				inventory.bag.size() == 2 and inventory.bag.has(bystander) and inventory.bag.has(made)
+				and inventory.shards == 50 - int(recipe["shards"]) and state.gold == 500 - int(recipe["gold"])
+				and made["visual_seed"] is int and made.has("set_id") and not String(made["name"]).is_empty()
+				and not uids.has(int(made["uid"]))
+			)
+			_check(ok, "%s keeps bag and currency in order" % label)
+			if count == 1:
+				_equal(made["visual_seed"], items[0]["visual_seed"], "%s: ascending keeps the look" % label)
+				_equal(made["set_id"], items[0]["set_id"], "%s: ascending keeps the set" % label)
+				_equal(int(made["item_level"]), int(items[0]["item_level"]) + 2, "%s: +2 levels" % label)
+	inventory.shards = 0
+	var broke: Dictionary = inventory.bag[0]
+	_equal(Combiner.execute([int(broke["uid"])] as Array[int]), {}, "no shards, no recipe")
+	_check(inventory.bag.has(broke), "a refused recipe eats nothing")
+
+
+func _test_inventory() -> void:
+	var bag: RefCounted = Bag.new()
+	for i in range(10):
+		bag.add(Generator.roll(1 + i, _rng(i)))
+	bag.equip(bag.bag[0]["uid"])
+	bag.move_to_stash(bag.bag[0]["uid"])
+	var copy: RefCounted = Bag.new()
+	copy.from_dict(_through_json(bag.to_dict()))
+	for pair: Array in [[bag.bag, copy.bag], [bag.stash, copy.stash], [bag.equipped.values(), copy.equipped.values()]]:
+		_equal(pair[1].size(), pair[0].size(), "saved item count")
+		for i in range(pair[0].size()):
+			_check(pair[1][i]["visual_seed"] is int, "a loaded visual_seed is an int again")
+			_equal(pair[1][i]["visual_seed"], pair[0][i]["visual_seed"], "visual_seed survives a save")
+	# Items from saves made before these fields existed get them, and always the same ones.
+	var old: Dictionary = _through_json(bag.to_dict())
+	for item: Dictionary in old["bag"]:
+		for key: String in ["visual_seed", "set_id", "flavor"]:
+			item.erase(key)
+	var seeds: Array = []
+	for attempt in range(2):
+		copy.from_dict(old.duplicate(true))
+		seeds.append(copy.bag.map(func(item: Dictionary) -> int: return item["visual_seed"]))
+	_equal(seeds[0], seeds[1], "old items always get the same look")
+	_check(copy.bag.all(func(item: Dictionary) -> bool: return item.has("set_id") and item.has("flavor")), "old items are completed")
+
+
+func _test_find_and_salvage() -> void:
+	state.init_character("surveyor")
+	var plain := _count_relics()
+	var relic: Dictionary = Generator.roll(5, _rng(1), "unique")
+	var value: int = Text.salvage_value(relic)
+	state.character_level = 10
+	state.unspent_perk_points = 5
+	for perk_id: String in ["relic_seeker", "relic_seeker", "relic_seeker", "crucible_savant", "crucible_savant"]:
+		_check(state.take_perk(perk_id), "take %s" % perk_id)
+	var lucky := _count_relics()
+	_check(lucky > plain * 1.3 and lucky < plain * 2.0, "Relic Seeker finds more relics (%d, then %d)" % [plain, lucky])
+	_equal(Text.salvage_value(relic), roundi(value * 1.5), "Crucible Savant raises salvage")
+	state.init_character("delver")
+
+
+func _count_relics() -> int:
+	var rng := _rng(77)
+	var count := 0
+	for i in range(12000):
+		if Generator.roll(5, rng)["rarity"] == "unique":
+			count += 1
+	return count
+
+
+# --- Campaign ------------------------------------------------------------------------------
+
+func _test_delve_content() -> void:
+	var crew: Array = Delve.get_data()["crew"]
+	_equal(Delve.get_data()["acts"].map(func(act: Dictionary) -> int: return act["leads"].size()), [5, 4, 4], "leads per act")
+	for id: String in ["metallurgist", "cartographer", "hydrologist"]:
+		_check(Delve.get_crew_def(id).get("tasks", []).size() in [2, 3, 4], "%s has tasks" % id)
+	var spots: Array = []
+	for member: Dictionary in crew:
+		var spot := Vector2(member["camp_spot"][0], member["camp_spot"][1])
+		for other: Vector2 in spots:
+			_check(spot.distance_to(other) > 1.5, "%s has room at camp" % member["name"])
+		spots.append(spot)
+	# Whatever the run, each specialist's secret is in one of the ruins.
+	for run_seed in range(200):
+		var hidden: Dictionary = {}
+		for ruin: Dictionary in Delve.get_ruins():
+			var secrets: Array = Delve.roll_secrets(ruin["id"], run_seed)
+			if secrets.size() != int(ruin["secret_count"]) or not secrets.all(func(s: String) -> bool: return secrets.count(s) == 1):
+				_check(false, "run %d: %s hides %s" % [run_seed, ruin["id"], secrets])
+			for secret_id: String in secrets:
+				hidden[secret_id] = true
+		if hidden.size() != Delve.get_data()["secrets"].size():
+			_check(false, "run %d leaves out a secret" % run_seed)
+	_equal(Delve.roll_secrets("chalk_foundations", 5), Delve.roll_secrets("chalk_foundations", 5), "secrets are fixed per run")
+	var cistern_rewards: Array = []
+	for member: Dictionary in crew:
+		for task: Dictionary in member["tasks"]:
+			if task.get("ruins", []) == ["collapsed_cistern"]:
+				cistern_rewards.append(task["reward"].get("gear", ""))
+	_check(cistern_rewards.has("unique") and cistern_rewards.has("rare"), "the cistern pays a Relic and a Rare")
+
+
+## Plays the whole campaign through the same calls the game makes, on a world with 8 floors.
+func _test_campaign() -> void:
+	var strata: Array = data.regions_by_id["pale_shelf"]["strata"]
+	var copper: Dictionary = strata.filter(func(s: Dictionary) -> bool: return s["id"] == "copper_root")[0]
+	var had_dungeon := copper.has("dungeon")
+	var chalk: Dictionary = strata.filter(func(s: Dictionary) -> bool: return s["id"] == "chalk_foundations")[0]
+	var range_before: Array = chalk["depth_range"]
+
+	# Without Stratum II nobody may be sent to floors that are not there.
+	copper.erase("dungeon")
+	chalk["depth_range"] = [1, 4]
+	var delve: RefCounted = _new_delve()
+	_play_act_one(delve)
+	_equal(delve.get_current_act()["id"], "act_1", "Act II stays shut until its floors exist")
+	_equal(delve.get_current_lead(), {}, "Act I is complete")
+	delve.current_ruin_id = "chalk_foundations"
+	for entry: Dictionary in delve.get_tasks():
+		_check(int(entry["task"]["objective"]["floors"][1]) <= 4, "%s is on a floor that exists" % entry["task"]["id"])
+
+	copper["dungeon"] = chalk["dungeon"]
+	delve = _new_delve()
+	var finished: Array[String] = []
+	delve.lead_completed.connect(func(lead: Dictionary) -> void: finished.append(lead["id"]))
+	_play_act_one(delve)
+	_equal(delve.get_current_act()["id"], "act_2", "Act II opens after Act I")
+	_check(not _offers(delve, "collapsed_cistern", "chart_the_descent"), "the cistern has no Floor 3 task")
+	_check(_offers(delve, "chalk_foundations", "follow_the_root"), "deep tasks open once the first Guardian falls")
+	for floor_number in range(1, 9):
+		_play_floor(delve, "chalk_foundations", floor_number)
+	_equal(delve.get_current_act()["id"], "act_3", "Act III opens after Act II")
+	_play_floor(delve, "chalk_foundations", 8)
+	_equal(delve.get_current_lead(), {}, "the campaign can be finished")
+	_equal(delve.get_current_act()["id"], "act_3", "and rests on its last act")
+	_equal(finished.size(), 13, "every lead reported once: %s" % [finished])
+
+	state.init_character("delver")
+	var claimed := 0
+	for ruin: Dictionary in Delve.get_ruins():
+		for entry: Dictionary in delve.get_tasks(ruin["id"]):
+			_equal(entry["progress"], Delve.get_target(entry["task"]), "%s can be finished" % entry["task"]["id"])
+			state.inventory.bag.clear()
+			_equal(delve.claim_reward(ruin["id"], entry["task"]["id"]), "", "%s pays out" % entry["task"]["id"])
+			var gear := String(entry["task"]["reward"].get("gear", ""))
+			if not gear.is_empty():
+				_equal(state.inventory.bag[0]["rarity"], gear, "%s reward" % entry["task"]["id"])
+			claimed += 1
+	_check(claimed >= 20, "%d tasks across the campaign" % claimed)
+
+	if not had_dungeon:
+		copper.erase("dungeon")
+	chalk["depth_range"] = range_before
+
+
+func _new_delve() -> RefCounted:
+	var delve: RefCounted = Delve.new()
+	delve.reset()
+	return delve
+
+
+func _offers(delve: RefCounted, ruin_id: String, task_id: String) -> bool:
+	return delve.get_tasks(ruin_id).any(func(entry: Dictionary) -> bool: return entry["task"]["id"] == task_id)
+
+
+func _play_act_one(delve: RefCounted) -> void:
+	for floor_number in range(1, 5):
+		_play_floor(delve, "chalk_foundations", floor_number)
+	for floor_number in [1, 2]:
+		_play_floor(delve, "collapsed_cistern", floor_number)
+
+
+func _play_floor(delve: RefCounted, ruin_id: String, floor_number: int) -> void:
+	delve.current_ruin_id = ruin_id
+	delve.discover_ruin(ruin_id)
+	delve.record_floor_reached(floor_number)
+	if floor_number == 1:
+		for secret_id: String in Delve.roll_secrets(ruin_id, 11):
+			delve.record_secret(secret_id)
+		delve.record_scout_complete()
+	for i in range(30):
+		for kind: String in Delve.ENEMY_KINDS:
+			if kind != "any":
+				delve.record_kill(kind, floor_number)
+	for object_id: String in delve.get_objects_for_floor(floor_number):
+		for i in range(int(delve.get_objects_for_floor(floor_number).get(object_id, 0))):
+			delve.record_object(object_id, floor_number)
+	# The same number of objects again, as on a second visit.
+	for object_id: String in delve.get_objects_for_floor(floor_number):
+		for i in range(4):
+			delve.record_object(object_id, floor_number)
+	delve.record_salvage(3)
+	if floor_number == Delve.get_last_floor(ruin_id) or floor_number % 4 == 0:
+		delve.record_kill("guardian", floor_number)
+
+
+func _test_delve_saves() -> void:
+	var delve: RefCounted = _new_delve()
+	_play_act_one(delve)
+	var saved: Dictionary = _through_json(delve.to_dict())
+	var copy: RefCounted = Delve.new()
+	copy.from_dict(saved)
+	_equal(_through_json(copy.to_dict()), saved, "a save comes back unchanged")
+	_equal(copy.get_current_lead(), delve.get_current_lead(), "same lead after loading")
+
+	# Version 1 only stored that a guardian had fallen.
+	copy.from_dict({"version": 1, "current_ruin_id": "collapsed_cistern", "ruins": {
+		"chalk_foundations": {"discovered": true, "scouted": true, "guardian_killed": true, "deepest_floor": 4.0,
+			"secrets": ["resonance_conduit", "gone"], "tasks": {"chart_the_descent": {"progress": 1.0, "claimed": true}}},
+		"collapsed_cistern": {"discovered": true, "scouted": true, "guardian_killed": true, "deepest_floor": 4.0},
+	}})
+	_equal(copy.get_guardian_kills("chalk_foundations", 4), 1, "old chalk guardian")
+	_equal(copy.get_guardian_kills("collapsed_cistern", 2), 1, "old cistern guardian counts as its last floor")
+	_equal(copy.get_secrets("chalk_foundations"), ["resonance_conduit"], "unknown secrets are dropped")
+	_check(copy.is_claimed("chalk_foundations", "chart_the_descent"), "old tasks stay claimed")
+	for junk: Dictionary in [{}, {"ruins": 5}, {"ruins": {"chalk_foundations": {"secrets": 3, "tasks": [], "guardians": "x"}}}]:
+		copy.from_dict(junk)
+		_check(not copy.is_scouted("chalk_foundations"), "junk loads as a new campaign")
+
+	# The whole game's save, through GameState.
+	state.init_character("resonant")
+	state.delve.from_dict(saved)
+	var game_save: Dictionary = _through_json(state.to_save_dict())
+	state.init_character("delver")
+	state.load_save_dict(game_save)
+	_equal(state.active_class_id, "resonant", "class survives a save")
+	_equal(_through_json(state.delve.to_dict()), saved, "campaign survives a save")
+	state.init_character("delver")
+
+
+func _test_codex() -> void:
+	_equal(Codex.get_bestiary().size(), 8, "monsters")
+	_check(Codex.get_lore().size() >= 12, "at least 12 journals")
+	for beast: Dictionary in Codex.get_bestiary():
+		for key: String in ["name", "title", "habitat", "field_notes", "tactics", "color_hex"]:
+			_check(not String(beast.get(key, "")).is_empty(), "%s has %s" % [beast["id"], key])
+	var delve: RefCounted = _new_delve()
+	var codex: RefCounted = Codex.new()
+	codex.bind(delve)
+	codex.reset()
+	_check(codex.is_lore_unlocked("the_dry_well"), "the first journal is there from the start")
+	_check(not codex.is_studied("husk") and codex.get_kill_count("husk") == 0, "nothing fought yet")
+	for i in range(5):
+		delve.record_kill("husk", 1)
+	delve.record_kill("nonsense", 1)
+	_equal(codex.get_kill_count("husk"), 5, "kills arrive through the campaign")
+	_check(codex.is_studied("husk"), "five kills are enough to study a husk")
+
+	var chalk: Dictionary = data.get_stratum_def("pale_shelf", "chalk_foundations")
+	var range_before: Array = chalk["depth_range"]
+	chalk["depth_range"] = [1, 8]
+	_play_act_one(delve)
+	for floor_number in range(1, 9):
+		_play_floor(delve, "chalk_foundations", floor_number)
+	_play_floor(delve, "chalk_foundations", 8)
+	for entry: Dictionary in Codex.get_lore():
+		_check(codex.is_lore_unlocked(entry["id"]), "%s can be unlocked" % entry["id"])
+
+	codex.mark_read("the_dry_well")
+	var saved: Dictionary = _through_json(codex.to_dict())
+	var copy: RefCounted = Codex.new()
+	copy.from_dict(saved)
+	_equal(_through_json(copy.to_dict()), saved, "a save comes back unchanged")
+	_check(not copy.is_unread("the_dry_well") and copy.is_unread("green_light"), "read marks survive a save")
+	copy.from_dict({"kills": [], "unlocked": 4, "unread": {}})
+	_equal(copy.get_kill_count("husk"), 0, "junk loads as an empty codex")
+	# A save from before the codex: bind to a campaign already under way.
+	var late: RefCounted = Codex.new()
+	late.bind(delve)
+	late.from_dict({})
+	_check(late.is_lore_unlocked("green_light"), "earlier progress still unlocks journals")
+	chalk["depth_range"] = range_before
+
+
+func _test_dialogue() -> void:
+	var speakers: Dictionary = data.camp_rumors["speakers"]
+	_equal(speakers.keys(), ["orin", "sera", "bram", "maren"], "speakers")
+	var acts: Array = Delve.get_data()["acts"].map(func(act: Dictionary) -> String: return act["id"])
+	for speaker: String in speakers:
+		for line: Dictionary in speakers[speaker]["lines"]:
+			_check(not String(line["text"]).is_empty(), "%s says something" % speaker)
+			_check(line.get("acts", []).all(func(id: String) -> bool: return acts.has(id)), "%s line acts" % speaker)
+			_check(line.get("zones", []).all(func(z: String) -> bool: return data.camp_rumors["zones"].has(z)), "%s line zones" % speaker)
+		var home: String = {"orin": "town", "sera": "camp", "bram": "town", "maren": "camp"}[speaker]
+		for act: String in acts:
+			_check(not data.get_dialogue(speaker, act, home).is_empty(), "%s has a line for %s" % [speaker, act])
+	_check(data.get_dialogue("orin", "act_1", "town") != data.get_dialogue("orin", "act_1", "town"), "lines take turns")
+	_equal(data.get_dialogue("nobody", "act_1", "town"), "", "an unknown speaker is silent")
+
+
+# --- Wiring --------------------------------------------------------------------------------
+
+## Hooks in files this branch does not own; see docs/INTEGRATION_NOTES.md.
+func _report_wiring(required: bool) -> void:
+	_group = "wiring"
+	var hooks: Dictionary = {}
+	state.init_character("surveyor")
+	hooks["class starter weapon"] = state.inventory.equipped.get("weapon", {}).get("base_id") == "harpoon_bow"
+	state.inventory.equipped.clear()
+	state._recompute_derived(false)
+	var bare_health: float = state.max_health
+	var bare_taken: float = state.get_modifier("damage_taken_pct")
+	for unique_id: String in ["dredgers_yoke", "dredgers_ballast"]:
+		var item: Dictionary = Generator._make_unique(data.uniques_by_id[unique_id], 1)
+		item["modifiers"] = []
+		state.inventory.equipped[item["slot"]] = item
+	state._recompute_derived(false)
+	hooks["set bonuses"] = state.max_health > bare_health and state.get_modifier("damage_taken_pct") < bare_taken
+	state.inventory.equipped.clear()
+	state._modifiers = {"energy_on_hit": 3.0}
+	state.energy = 0.0
+	state.register_hit()
+	hooks["energy per hit"] = is_equal_approx(state.energy, 3.0)
+	state._modifiers = {"tonic_duration_pct": 0.5}
+	state.tonics["stone_skin"] = 1
+	state.use_tonic("stone_skin")
+	hooks["tonic duration"] = float(state.active_buffs[-1]["duration"]) > float(data.tonics_by_id["stone_skin"]["duration"])
+	hooks["codex saved"] = state.to_save_dict().has("codex")
+	hooks["cistern floors"] = _get_cistern_max_floor() == 2
+	state.init_character("delver")
+	print("")
+	for hook: String in hooks:
+		print("%s  wiring: %s" % ["ok  " if hooks[hook] else "TODO", hook])
+		if required:
+			_check(hooks[hook], hook)
+
+
+func _get_cistern_max_floor() -> int:
+	state.delve.current_ruin_id = "collapsed_cistern"
+	return load("res://src/world/stratum_generator.gd").get_max_floor()
