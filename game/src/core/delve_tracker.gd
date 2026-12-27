@@ -12,11 +12,19 @@ signal changed
 signal task_completed(task: Dictionary, member: Dictionary)
 signal lead_completed(lead: Dictionary)
 signal specialist_deployed(member: Dictionary)
+## Every kill, whether or not a task wanted it. The codex listens to this.
+signal enemy_killed(kind: String, floor_number: int)
 
 const DATA_PATH := "res://data/delve_crew.json"
-const TASK_TYPES: Array[String] = ["kill", "kill_guardian", "reach_floor", "object"]
-const LEAD_TYPES: Array[String] = ["ruin_discovered", "ruin_scouted", "guardian_killed"]
-const ENEMY_KINDS: Array[String] = ["any", "husk", "stalker", "spitter"]
+const TASK_TYPES: Array[String] = ["kill", "kill_guardian", "reach_floor", "object", "salvage"]
+const LEAD_TYPES: Array[String] = [
+	"ruin_discovered", "ruin_scouted", "guardian_killed", "floor_reached", "secrets_found", "tasks_done",
+]
+const ENEMY_KINDS: Array[String] = [
+	"any", "husk", "stalker", "spitter", "dredger", "acolyte", "colossus", "arbalest",
+]
+## Where every guardian stood before saves recorded the floor.
+const LEGACY_GUARDIAN_FLOOR: int = 4
 
 static var _data: Dictionary = {}
 
@@ -24,7 +32,7 @@ var current_ruin_id: String = ""
 ## Floor the player is on. 0 and below are the camp, the overworld and the town.
 var current_floor: int = 0
 
-# ruin_id -> { discovered, scouted, guardian_killed: bool, deepest_floor: int,
+# ruin_id -> { discovered, scouted: bool, deepest_floor: int, guardians: { "floor": kills },
 #              secrets: Array[String], tasks: { task_id: { progress: int, claimed: bool } } }
 var _ruins: Dictionary = {}
 
@@ -38,6 +46,8 @@ func reset() -> void:
 		_ruins[ruin["id"]] = _new_ruin_state()
 	current_ruin_id = String(get_ruins()[0]["id"]) if not get_ruins().is_empty() else ""
 	current_floor = 0
+	if not GameState.inventory.salvaged.is_connected(record_salvage):
+		GameState.inventory.salvaged.connect(record_salvage)
 	changed.emit()
 
 
@@ -45,8 +55,8 @@ static func _new_ruin_state() -> Dictionary:
 	return {
 		"discovered": false,
 		"scouted": false,
-		"guardian_killed": false,
 		"deepest_floor": 0,
+		"guardians": {},
 		"secrets": [],
 		"tasks": {},
 	}
@@ -81,6 +91,14 @@ static func get_crew_def(member_id: String) -> Dictionary:
 	return _find(get_data().get("crew", []), member_id)
 
 
+static func get_lead_def(lead_id: String) -> Dictionary:
+	for act: Dictionary in get_data().get("acts", []):
+		var lead := _find(act["leads"], lead_id)
+		if not lead.is_empty():
+			return lead
+	return {}
+
+
 ## The ruin an overworld entrance (CampStation3D.station_id) leads to, or "".
 static func ruin_for_station(station_id: String) -> String:
 	for ruin: Dictionary in get_ruins():
@@ -89,21 +107,46 @@ static func ruin_for_station(station_id: String) -> String:
 	return ""
 
 
-## The secrets hidden on a ruin's first floor. The same run always gives the same ones.
+## The secrets hidden on a ruin's first floor. The same run always gives the same ones, and
+## later ruins pick what earlier ones left out, so every specialist can be found in every run.
 static func roll_secrets(ruin_id: String, run_seed: int) -> Array[String]:
-	var ruin := get_ruin_def(ruin_id)
-	var picked: Array[String] = []
-	for secret_id: String in ruin.get("guaranteed_secrets", []):
-		picked.append(secret_id)
-	var pool: Array[String] = []
-	for secret: Dictionary in get_data().get("secrets", []):
-		if not picked.has(secret["id"]):
-			pool.append(secret["id"])
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([run_seed, ruin_id, "secrets"])
-	while picked.size() < int(ruin.get("secret_count", 0)) and not pool.is_empty():
-		picked.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
-	return picked
+	var reserved: Array[String] = []
+	for ruin: Dictionary in get_ruins():
+		reserved.append_array(ruin.get("guaranteed_secrets", []))
+	var taken: Array[String] = []
+	for ruin: Dictionary in get_ruins():
+		var fresh: Array[String] = []
+		var repeats: Array[String] = []
+		for secret: Dictionary in get_data().get("secrets", []):
+			if not reserved.has(secret["id"]):
+				(repeats if taken.has(secret["id"]) else fresh).append(secret["id"])
+		var picked: Array[String] = []
+		picked.append_array(ruin.get("guaranteed_secrets", []))
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([run_seed, ruin["id"], "secrets"])
+		for pool: Array[String] in [fresh, repeats]:
+			while picked.size() < int(ruin.get("secret_count", 0)) and not pool.is_empty():
+				picked.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+		if ruin["id"] == ruin_id:
+			return picked
+		taken.append_array(picked)
+	return []
+
+
+## The deepest floor the game can build today. Content for deeper strata stays hidden until
+## strata.json has a playable stratum there, so nobody is sent to a floor that isn't there.
+static func get_deepest_built_floor() -> int:
+	var deepest := 0
+	for region: Dictionary in DataLoader.regions_by_id.values():
+		for stratum: Dictionary in region.get("strata", []):
+			if stratum.has("dungeon"):
+				deepest = maxi(deepest, int(stratum["depth_range"][1]))
+	return deepest
+
+
+## The last floor of a ruin, as built today.
+static func get_last_floor(ruin_id: String) -> int:
+	return mini(int(get_ruin_def(ruin_id).get("floors", 1)), get_deepest_built_floor())
 
 
 static func _find(entries: Array, id: String) -> Dictionary:
@@ -135,6 +178,10 @@ static func _validate(data: Dictionary) -> void:
 			_check(TASK_TYPES.has(type), "task '%s' has unknown objective type '%s'" % [id, type])
 			_check(int(goal.get("count", 0)) > 0, "task '%s' needs a count" % id)
 			_check((goal.get("floors", []) as Array).size() == 2, "task '%s' needs floors [first, last]" % id)
+			for ruin_id: String in task.get("ruins", []):
+				_check(ruin_ids.has(ruin_id), "task '%s' has an unknown ruin" % id)
+			if type == "salvage":
+				_check(task.get("ruins", []).size() == 1, "salvage task '%s' must name one ruin" % id)
 			if type == "kill":
 				_check(ENEMY_KINDS.has(goal.get("enemy", "")), "task '%s' has an unknown enemy" % id)
 			elif type == "object":
@@ -145,7 +192,12 @@ static func _validate(data: Dictionary) -> void:
 		for lead: Dictionary in act.get("leads", []):
 			var goal: Dictionary = lead.get("objective", {})
 			_check(LEAD_TYPES.has(goal.get("type", "")), "lead '%s' has an unknown objective type" % lead["id"])
-			_check(ruin_ids.has(goal.get("ruin_id", "")), "lead '%s' has an unknown ruin" % lead["id"])
+			if goal.get("type", "") != "tasks_done":
+				_check(ruin_ids.has(goal.get("ruin_id", "")), "lead '%s' has an unknown ruin" % lead["id"])
+			if goal.get("type", "") in ["secrets_found", "tasks_done"]:
+				_check(int(goal.get("count", 0)) > 0, "lead '%s' needs a count" % lead["id"])
+			if goal.get("type", "") == "floor_reached":
+				_check(int(goal.get("floor", 0)) > 0, "lead '%s' needs a floor" % lead["id"])
 
 
 static func _ids(data: Dictionary, key: String) -> Array:
@@ -183,10 +235,13 @@ func record_floor_reached(floor_number: int) -> void:
 	current_floor = floor_number
 	if floor_number > 0 and _ruins.has(current_ruin_id):
 		discover_ruin(current_ruin_id)
+		var lead := get_current_lead()
 		var state := _state()
 		if floor_number > int(state["deepest_floor"]):
 			state["deepest_floor"] = floor_number
 			_sync_tasks()
+		_finish_update(lead)
+		return
 	changed.emit()
 
 
@@ -197,7 +252,7 @@ func record_scout_complete() -> void:
 	discover_ruin(current_ruin_id)
 	var lead := get_current_lead()
 	_state()["scouted"] = true
-	for member in get_specialists(current_ruin_id):
+	for member in get_specialists():
 		specialist_deployed.emit(member)
 	_sync_tasks()
 	_finish_update(lead)
@@ -209,14 +264,18 @@ func record_secret(secret_id: String) -> Dictionary:
 	if secret.is_empty() or not _ruins.has(current_ruin_id) or has_secret(current_ruin_id, secret_id):
 		return {}
 	discover_ruin(current_ruin_id)
-	_state()["secrets"].append(secret_id)
+	var lead := get_current_lead()
 	var member := get_crew_def(secret["summons"])
+	var is_new := not get_specialists().has(member)
+	_state()["secrets"].append(secret_id)
 	var arrives := "will join the delve camp"
-	if is_scouted(current_ruin_id):
+	if not is_new:
+		arrives = "already has the other half"
+	elif is_scouted(current_ruin_id):
 		arrives = "is on the way to camp"
 		specialist_deployed.emit(member)
 	_sync_tasks()
-	changed.emit()
+	_finish_update(lead)
 	return {
 		"text": "%s found  ·  %s, %s, %s" % [secret["name"], member["name"], member["role"], arrives],
 		"color": Color(String(secret["color_hex"])),
@@ -225,21 +284,32 @@ func record_secret(secret_id: String) -> Dictionary:
 
 ## kind comes from kind_of(). A guardian counts as record_guardian_killed().
 func record_kill(kind: String, floor_number: int) -> void:
+	if not kind.is_empty():
+		enemy_killed.emit(kind, floor_number)
 	if kind == "guardian":
-		record_guardian_killed()
+		record_guardian_killed(floor_number)
 		return
 	_advance(floor_number, func(goal: Dictionary) -> bool:
 		return goal["type"] == "kill" and (goal["enemy"] == "any" or goal["enemy"] == kind)
 	)
 
 
-func record_guardian_killed() -> void:
-	if not _ruins.has(current_ruin_id) or is_guardian_killed(current_ruin_id):
+## A side ruin only has one guardian, so it always counts as the one on its last floor.
+func record_guardian_killed(floor_number: int = current_floor) -> void:
+	if not _ruins.has(current_ruin_id):
 		return
 	var lead := get_current_lead()
-	_state()["guardian_killed"] = true
+	var guardians: Dictionary = _state()["guardians"]
+	var key := str(mini(floor_number, int(get_ruin_def(current_ruin_id)["floors"])))
+	guardians[key] = int(guardians.get(key, 0)) + 1
 	_sync_tasks()
 	_finish_update(lead)
+
+
+## Gear broken down for shards, anywhere, even before entering a ruin.
+func record_salvage(count: int) -> void:
+	for ruin_id: String in _ruins:
+		_advance(0, func(goal: Dictionary) -> bool: return goal["type"] == "salvage", count, ruin_id)
 
 
 ## Returns { text, color } for a toast, or {} when nobody needs this object.
@@ -259,33 +329,27 @@ func record_object(object_id: String, floor_number: int) -> Dictionary:
 
 ## The record_kill() name for a spawned enemy node.
 static func kind_of(enemy: Node) -> String:
-	if enemy is StratumGuardian3D:
-		return "guardian"
-	if enemy is CalcifiedHusk3D:
-		return "husk"
-	if enemy is ChalkStalker3D:
-		return "stalker"
-	if enemy is QuartzSpitter3D or enemy is ChalkAcolyte3D:
-		return "spitter"
-	if enemy is VerdigrisDredger3D or enemy is ShaleColossus3D:
-		return "husk"
-	if enemy is MarrowArbalest3D:
-		return "stalker"
-	return ""
+	return DamageAffinities.get_enemy_kind(enemy)
 
 
-## Adds 1 to every open task on this floor whose objective matches, and returns those tasks.
-func _advance(floor_number: int, matches: Callable) -> Array[Dictionary]:
+## Adds to every open task on this floor whose objective matches, and returns those tasks.
+## Salvage tasks ignore the floor, because gear is mostly broken down at camp.
+func _advance(
+	floor_number: int, matches: Callable, amount: int = 1, ruin_id: String = current_ruin_id
+) -> Array[Dictionary]:
 	var advanced: Array[Dictionary] = []
-	for entry in get_open_tasks(current_ruin_id):
+	if not _ruins.has(ruin_id):
+		return advanced
+	var lead := get_current_lead()
+	for entry in get_open_tasks(ruin_id):
 		var task: Dictionary = entry["task"]
 		var goal: Dictionary = task["objective"]
-		if not matches.call(goal) or not _is_on_floor(goal, floor_number):
+		if not matches.call(goal) or not (goal["type"] == "salvage" or _is_on_floor(goal, floor_number)):
 			continue
-		_set_progress(task, entry["member"], int(entry["progress"]) + 1)
+		_set_progress(task, entry["member"], int(entry["progress"]) + amount, ruin_id)
 		advanced.append(task)
 	if not advanced.is_empty():
-		changed.emit()
+		_finish_update(lead)
 	return advanced
 
 
@@ -295,21 +359,40 @@ func _sync_tasks() -> void:
 	for entry in get_open_tasks(current_ruin_id):
 		var goal: Dictionary = entry["task"]["objective"]
 		var reached: bool = goal["type"] == "reach_floor" and int(state["deepest_floor"]) >= int(goal["floors"][0])
-		var felled: bool = goal["type"] == "kill_guardian" and state["guardian_killed"]
+		var felled: bool = goal["type"] == "kill_guardian" and _is_guardian_down(state, goal["floors"])
 		if reached or felled:
 			_set_progress(entry["task"], entry["member"], get_target(entry["task"]))
 
 
-func _set_progress(task: Dictionary, member: Dictionary, progress: int) -> void:
-	_state()["tasks"][task["id"]] = {"progress": mini(progress, get_target(task)), "claimed": false}
+func _set_progress(
+	task: Dictionary, member: Dictionary, progress: int, ruin_id: String = current_ruin_id
+) -> void:
+	_ruins[ruin_id]["tasks"][task["id"]] = {"progress": mini(progress, get_target(task)), "claimed": false}
 	if progress >= get_target(task):
 		task_completed.emit(task, member)
 
 
+## Reports the lead that was just finished, and any after it that were already met.
 func _finish_update(previous_lead: Dictionary) -> void:
-	if not previous_lead.is_empty() and is_lead_complete(previous_lead):
-		lead_completed.emit(previous_lead)
+	var passing := false
+	for act: Dictionary in get_data().get("acts", []):
+		if not is_act_open(act):
+			break
+		for lead: Dictionary in act["leads"]:
+			passing = passing or lead == previous_lead
+			if passing and not is_lead_complete(lead):
+				changed.emit()
+				return
+			if passing:
+				lead_completed.emit(lead)
 	changed.emit()
+
+
+static func _is_guardian_down(state: Dictionary, floors: Array) -> bool:
+	for key: String in state["guardians"]:
+		if int(key) >= int(floors[0]) and int(key) <= int(floors[1]):
+			return true
+	return false
 
 
 func _state() -> Dictionary:
@@ -331,8 +414,22 @@ func is_scouted(ruin_id: String) -> bool:
 	return _ruins.has(ruin_id) and _ruins[ruin_id]["scouted"]
 
 
+## True once any guardian of this ruin has fallen.
 func is_guardian_killed(ruin_id: String) -> bool:
-	return _ruins.has(ruin_id) and _ruins[ruin_id]["guardian_killed"]
+	return _ruins.has(ruin_id) and not _ruins[ruin_id]["guardians"].is_empty()
+
+
+func get_guardian_kills(ruin_id: String, floor_number: int) -> int:
+	return int(_ruins[ruin_id]["guardians"].get(str(floor_number), 0)) if _ruins.has(ruin_id) else 0
+
+
+## True when the guardian on the ruin's last floor has fallen.
+func is_cleared(ruin_id: String) -> bool:
+	return get_guardian_kills(ruin_id, get_last_floor(ruin_id)) > 0
+
+
+func get_deepest_floor(ruin_id: String) -> int:
+	return int(_ruins[ruin_id]["deepest_floor"]) if _ruins.has(ruin_id) else 0
 
 
 func has_secret(ruin_id: String, secret_id: String) -> bool:
@@ -343,11 +440,15 @@ func get_secrets(ruin_id: String) -> Array:
 	return _ruins[ruin_id]["secrets"].duplicate() if _ruins.has(ruin_id) else []
 
 
-## Specialists called in by the secrets found in a ruin, in the order they were found.
-func get_specialists(ruin_id: String) -> Array[Dictionary]:
+## Specialists called in by every secret found so far. Once recruited they work at every camp,
+## because some of their tasks are in the other ruin.
+func get_specialists() -> Array[Dictionary]:
 	var members: Array[Dictionary] = []
-	for secret_id: String in get_secrets(ruin_id):
-		members.append(get_crew_def(get_secret_def(secret_id)["summons"]))
+	for ruin_id: String in _ruins:
+		for secret_id: String in get_secrets(ruin_id):
+			var member := get_crew_def(get_secret_def(secret_id)["summons"])
+			if not members.has(member):
+				members.append(member)
 	return members
 
 
@@ -359,7 +460,7 @@ func get_deployed_crew(ruin_id: String = current_ruin_id) -> Array[Dictionary]:
 	for member: Dictionary in get_data()["crew"]:
 		if member["core"]:
 			members.append(member)
-	members.append_array(get_specialists(ruin_id))
+	members.append_array(get_specialists())
 	return members
 
 
@@ -375,8 +476,7 @@ func get_tasks(ruin_id: String = current_ruin_id) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	for member in get_deployed_crew(ruin_id):
 		for task: Dictionary in member["tasks"]:
-			# A shallow side ruin has no use for tasks set below its last floor.
-			if int(task["objective"]["floors"][1]) <= int(get_ruin_def(ruin_id)["floors"]):
+			if _is_offered(ruin_id, task):
 				entries.append({
 					"task": task,
 					"member": member,
@@ -384,6 +484,20 @@ func get_tasks(ruin_id: String = current_ruin_id) -> Array[Dictionary]:
 					"claimed": is_claimed(ruin_id, task["id"]),
 				})
 	return entries
+
+
+## A ruin has no use for tasks set below its last floor or meant for another ruin, and tasks
+## for the next stratum wait until the guardian above it has fallen.
+func _is_offered(ruin_id: String, task: Dictionary) -> bool:
+	if task.has("ruins") and not task["ruins"].has(ruin_id):
+		return false
+	var goal: Dictionary = task["objective"]
+	if goal["type"] != "salvage" and int(goal["floors"][1]) > get_last_floor(ruin_id):
+		return false
+	var stratum_size := int(StratumGenerator.get_config().get("guardian_every", 4))
+	@warning_ignore("integer_division")
+	var guardian_above := (int(goal["floors"][0]) - 1) / stratum_size * stratum_size
+	return guardian_above <= 0 or get_guardian_kills(ruin_id, guardian_above) > 0
 
 
 ## Tasks still being worked on.
@@ -402,6 +516,16 @@ func get_claimable_tasks(ruin_id: String = current_ruin_id) -> Array[Dictionary]
 
 static func get_target(task: Dictionary) -> int:
 	return int(task["objective"]["count"])
+
+
+## Finished tasks across every ruin, whether or not they are paid out.
+func count_finished_tasks() -> int:
+	var total := 0
+	for ruin_id: String in _ruins:
+		for entry in get_tasks(ruin_id):
+			if int(entry["progress"]) >= get_target(entry["task"]):
+				total += 1
+	return total
 
 
 func get_progress(ruin_id: String, task_id: String) -> int:
@@ -469,18 +593,25 @@ func get_objects_for_floor(floor_number: int) -> Dictionary:
 		var goal: Dictionary = entry["task"]["objective"]
 		if goal["type"] == "object" and _is_on_floor(goal, floor_number):
 			var missing := get_target(entry["task"]) - int(entry["progress"])
-			wanted[goal["object_id"]] = mini(int(goal.get("per_floor", 1)), missing)
+			var count := mini(int(goal.get("per_floor", 1)), missing)
+			# Two crew members can want the same object, and one find counts for both.
+			wanted[goal["object_id"]] = maxi(count, int(wanted.get(goal["object_id"], 0)))
 	return wanted
 
 
 # --- Campaign ----------------------------------------------------------------------------
 
-## The first act with a lead left to follow, or the last act that has any leads.
+## True when the floors an act needs exist.
+static func is_act_open(act: Dictionary) -> bool:
+	return not act["leads"].is_empty() and int(act.get("needs_floor", 0)) <= get_deepest_built_floor()
+
+
+## The first act with a lead left to follow, or the last open act.
 func get_current_act() -> Dictionary:
 	var latest: Dictionary = {}
 	for act: Dictionary in get_data().get("acts", []):
-		if act["leads"].is_empty():
-			continue
+		if not is_act_open(act):
+			break
 		latest = act
 		for lead: Dictionary in act["leads"]:
 			if not is_lead_complete(lead):
@@ -496,6 +627,17 @@ func get_current_lead() -> Dictionary:
 	return {}
 
 
+## True when this lead and every one before it are complete.
+func is_lead_passed(lead_id: String) -> bool:
+	for act: Dictionary in get_data().get("acts", []):
+		for lead: Dictionary in act["leads"]:
+			if not is_lead_complete(lead):
+				return false
+			if lead["id"] == lead_id:
+				return true
+	return false
+
+
 func is_lead_complete(lead: Dictionary) -> bool:
 	var goal: Dictionary = lead["objective"]
 	match String(goal["type"]):
@@ -504,14 +646,36 @@ func is_lead_complete(lead: Dictionary) -> bool:
 		"ruin_scouted":
 			return is_scouted(goal["ruin_id"])
 		"guardian_killed":
+			if goal.has("floor"):
+				return get_guardian_kills(goal["ruin_id"], int(goal["floor"])) >= int(goal.get("count", 1))
 			return is_guardian_killed(goal["ruin_id"])
+		"floor_reached":
+			return get_deepest_floor(goal["ruin_id"]) >= int(goal["floor"])
+		"secrets_found":
+			return get_secrets(goal["ruin_id"]).size() >= int(goal["count"])
+		"tasks_done":
+			return count_finished_tasks() >= int(goal["count"])
 	return false
+
+
+## "3 / 8" for leads that count something, otherwise "".
+func get_lead_progress(lead: Dictionary) -> String:
+	var goal: Dictionary = lead["objective"]
+	var have := 0
+	match String(goal["type"]):
+		"secrets_found":
+			have = get_secrets(goal["ruin_id"]).size()
+		"tasks_done":
+			have = count_finished_tasks()
+		_:
+			return ""
+	return "%d / %d" % [mini(have, int(goal["count"])), int(goal["count"])]
 
 
 # --- Saves -------------------------------------------------------------------------------
 
 func to_dict() -> Dictionary:
-	return {"version": 1, "current_ruin_id": current_ruin_id, "ruins": _ruins.duplicate(true)}
+	return {"version": 2, "current_ruin_id": current_ruin_id, "ruins": _ruins.duplicate(true)}
 
 
 ## Restores a save. Ruins, secrets and tasks that no longer exist in the data are dropped.
@@ -521,17 +685,25 @@ func from_dict(data: Dictionary) -> void:
 	if saved_ruins is Dictionary:
 		for ruin_id: String in _ruins:
 			if saved_ruins.get(ruin_id) is Dictionary:
-				_restore_ruin(_ruins[ruin_id], saved_ruins[ruin_id])
+				_restore_ruin(_ruins[ruin_id], saved_ruins[ruin_id], int(get_ruin_def(ruin_id)["floors"]))
 	var saved_current := String(data.get("current_ruin_id", ""))
 	if _ruins.has(saved_current):
 		current_ruin_id = saved_current
 	changed.emit()
 
 
-static func _restore_ruin(state: Dictionary, saved: Dictionary) -> void:
-	for flag: String in ["discovered", "scouted", "guardian_killed"]:
+static func _restore_ruin(state: Dictionary, saved: Dictionary, last_floor: int) -> void:
+	for flag: String in ["discovered", "scouted"]:
 		state[flag] = bool(saved.get(flag, false))
 	state["deepest_floor"] = maxi(0, int(saved.get("deepest_floor", 0)))
+	var saved_guardians: Variant = saved.get("guardians", {})
+	if saved_guardians is Dictionary:
+		for key: Variant in saved_guardians:
+			if int(str(key)) > 0 and int(saved_guardians[key]) > 0:
+				state["guardians"][str(int(str(key)))] = int(saved_guardians[key])
+	# Version 1 saves only knew that the guardian had fallen, and there was one per ruin.
+	if bool(saved.get("guardian_killed", false)) and state["guardians"].is_empty():
+		state["guardians"][str(mini(LEGACY_GUARDIAN_FLOOR, last_floor))] = 1
 	var saved_secrets: Variant = saved.get("secrets", [])
 	if saved_secrets is Array:
 		for secret_id: Variant in saved_secrets:
@@ -558,7 +730,8 @@ func import_legacy(attuned_floors: Array[int], guardian_killed: bool) -> void:
 	var state := _state()
 	state["discovered"] = true
 	state["scouted"] = true
-	state["guardian_killed"] = guardian_killed
+	if guardian_killed:
+		state["guardians"][str(LEGACY_GUARDIAN_FLOOR)] = 1
 	state["deepest_floor"] = attuned_floors.max() if not attuned_floors.is_empty() else 1
 	state["secrets"] = get_ruin_def(current_ruin_id)["guaranteed_secrets"].duplicate()
 	_sync_tasks()
