@@ -125,7 +125,7 @@ func refresh() -> void:
 			if it.has("enchantment") and it["enchantment"] is Dictionary:
 				ench_tag = "  ✦ %s" % String(it["enchantment"].get("name", ""))
 			var btn := UiKit.button(
-				"[%s] %s (%s)%s" % [entry["where"], String(it["name"]), String(it["slot"]).capitalize(), ench_tag],
+				"  [%s] %s (%s)%s" % [entry["where"], String(it["name"]), String(it["slot"]).capitalize(), ench_tag],
 				Vector2(0.0, 52.0),
 				14
 			)

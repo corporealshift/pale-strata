@@ -252,7 +252,9 @@ func _build_class_card(class_id: String) -> Button:
 
 	column.add_child(UiKit.label(String(def["name"]), 27, accent))
 	column.add_child(UiKit.label(String(def["epithet"]), 15, UiKit.DIM))
-	_add_wrapped(column, String(def.get("identity", def["description"])), 15, UiKit.TEXT)
+	var identity := _add_wrapped(column, String(def.get("identity", def["description"])), 15, UiKit.TEXT)
+	# Room for four lines, so the stat bars line up across the cards.
+	identity.custom_minimum_size.y = 100.0
 	for stat: String in GameState.STAT_IDS:
 		column.add_child(_build_stat_row(stat, int(def["base_stats"][stat]), accent))
 
@@ -293,10 +295,11 @@ func _build_stat_row(stat: String, value: int, accent: Color) -> HBoxContainer:
 	return row
 
 
-func _add_wrapped(parent: Control, text: String, font_size: int, color: Color) -> void:
+func _add_wrapped(parent: Control, text: String, font_size: int, color: Color) -> Label:
 	var line := UiKit.label(text, font_size, color)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(line)
+	return line
 
 
 func _ignore_mouse(node: Control) -> void:

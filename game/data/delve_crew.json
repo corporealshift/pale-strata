@@ -344,7 +344,7 @@
       "role": "Lithic Metallurgist",
       "core": false,
       "color_hex": "#ff8f6b",
-      "camp_spot": [-6.4, -3.0],
+      "camp_spot": [-7.2, -7.2],
       "greeting": "They call me Tallow because I render things down. Hand me something you used to like.",
       "tasks": [
         {
@@ -377,7 +377,7 @@
       "role": "Cartographer",
       "core": false,
       "color_hex": "#8fb4ff",
-      "camp_spot": [5.8, 3.6],
+      "camp_spot": [8.2, -6.4],
       "greeting": "I draw what's there. So far that has cost me three commissions and a brother.",
       "tasks": [
         {
@@ -419,7 +419,7 @@
       "role": "Hydrologist",
       "core": false,
       "color_hex": "#5fd8b0",
-      "camp_spot": [1.8, 7.0],
+      "camp_spot": [3.6, 7.4],
       "greeting": "Water always leaves a forwarding address. This water left in a hurry.",
       "tasks": [
         {

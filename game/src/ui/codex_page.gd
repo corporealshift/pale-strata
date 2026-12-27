@@ -193,7 +193,7 @@ func _build_lore() -> void:
 # --- Building blocks -----------------------------------------------------------------------
 
 func _add_row(id: String, title: String, note: String, color: Color) -> void:
-	var btn := UiKit.button("%s\n%s" % [title, note], Vector2(0.0, 64.0), 15)
+	var btn := UiKit.button("  %s\n  %s" % [title, note], Vector2(0.0, 64.0), 15)
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn.clip_text = true
 	btn.add_theme_color_override("font_color", color)
