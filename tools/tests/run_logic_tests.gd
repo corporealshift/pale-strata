@@ -95,6 +95,9 @@ func _run() -> void:
 		"services tempering": _test_tempering,
 		"services reforging": _test_reforging,
 		"services camp": _test_camp_services,
+		"town quests": _test_town_quests,
+		"act transitions": _test_act_transitions,
+		"ambient lines": _test_ambient_lines,
 	}
 	for group: String in groups:
 		if not only.is_empty() and not group.contains(only):
@@ -921,3 +924,153 @@ func _test_camp_services() -> void:
 	state.load_save_dict(old)
 	_equal(state.camp_blessing, "", "an unknown blessing is dropped")
 	state.init_character("delver")
+
+
+# --- Chalkhead Town ------------------------------------------------------------------------
+
+func _test_town_quests() -> void:
+	var Quests: GDScript = load("res://src/core/town_quest_tracker.gd")
+	Quests._data = {}
+	var quests: Array = Quests.get_quests()
+	_check(quests.size() >= 5, "%d town quests" % quests.size())
+	for npc: String in ["orin", "sera", "bram", "mira", "innkeeper"]:
+		_check(quests.any(func(q: Dictionary) -> bool: return q["npc"] == npc), "%s has a quest" % npc)
+	for quest: Dictionary in quests:
+		for key: String in ["name", "brief", "thanks"]:
+			_check(not String(quest.get(key, "")).is_empty(), "%s has %s" % [quest["id"], key])
+		_check(not Quests.get_reward_text(quest).is_empty(), "%s shows its reward" % quest["id"])
+	_expect_errors("a bad town quest", func() -> void:
+		Quests._validate({"quests": [{"id": "x", "npc": "nobody", "objective": {"type": "nap"}}]})
+	)
+
+	state.init_character("delver")
+	var town: RefCounted = state.town_quests
+	var delve: RefCounted = state.delve
+	Delve._deepest_built_floor = 8
+	_equal(state.get_npc_marker("orin", -2), "offer", "Orin starts with a !")
+	_equal(state.get_npc_marker("bram", -2), "offer", "so does Bram")
+	for i in range(8):
+		delve.record_kill("stalker", -1)
+	_equal(town.get_progress("roadside_scavengers"), 0, "kills before accepting do not count")
+	_check(town.accept("roadside_scavengers") and not town.accept("roadside_scavengers"), "accepted once")
+	_equal(state.get_npc_marker("bram", -2), "active", "a grey ? while working")
+	delve.record_kill("stalker", 2)
+	delve.record_kill("spitter", -1)
+	_equal(town.get_progress("roadside_scavengers"), 0, "wrong place or wrong enemy")
+	var ready: Array = []
+	var listener := func(quest: Dictionary) -> void: ready.append(quest["id"])
+	town.quest_ready.connect(listener)
+	for i in range(9):
+		delve.record_kill("husk", -1)
+	_equal(ready, ["roadside_scavengers"], "reported ready once")
+	_equal(state.get_npc_marker("bram", -2), "turnin", "a gold ? to turn in")
+	_equal(town.claim("quiet_the_cellar_tremors"), "Nothing to claim", "nothing for free")
+	state.gold = 0
+	state.tonics["stone_skin"] = 0
+	_equal(town.claim("roadside_scavengers"), "", "Bram pays")
+	_equal([state.gold, state.get_tonic_count("stone_skin")], [130, 1], "what he promised")
+	_equal(town.claim("roadside_scavengers"), "Nothing to claim", "and only once")
+
+	# Salvage, scouting and the two ways to quiet the cellar
+	town.accept("clean_ore_from_the_ridge")
+	state.inventory.salvaged.emit(4)
+	_equal(town.get_progress("clean_ore_from_the_ridge"), 4, "salvage counts")
+	town.accept("chalk_root_and_cistern_moss")
+	delve.current_ruin_id = "collapsed_cistern"
+	delve.record_kill("acolyte", 1)
+	delve.current_ruin_id = "chalk_foundations"
+	delve.record_kill("acolyte", 2)
+	delve.record_kill("acolyte", 1)
+	_equal(town.get_progress("chalk_root_and_cistern_moss"), 2, "moss grows in both places")
+	town.accept("quiet_the_cellar_tremors")
+	delve.record_kill("husk", 2)
+	_equal(town.get_progress("quiet_the_cellar_tremors"), 1, "one step at a time")
+
+	# Halfway through, a save brings everything back.
+	var saved: Dictionary = _through_json(state.to_save_dict())
+	state.load_save_dict(saved)
+	_equal(_through_json(state.to_save_dict())["town_quests"], saved["town_quests"], "town quests survive a save")
+	_equal(town.get_state(Quests.get_quest_def("roadside_scavengers")), "done", "a paid quest stays paid")
+	delve.record_kill("guardian", 4)
+	_equal(state.get_npc_marker("innkeeper", -2), "turnin", "the Guardian settles the cellar")
+	delve.current_ruin_id = "collapsed_cistern"
+	delve.record_scout_complete()
+	_check(town.accept("echoes_in_the_dry_channel"), "accept late")
+	_equal(state.get_npc_marker("orin", -2), "turnin", "a survey already done counts")
+	var points: int = state.unspent_perk_points
+	town.claim("echoes_in_the_dry_channel")
+	_equal(state.unspent_perk_points, points + 1, "Orin pays a feat point")
+	state.inventory.bag.clear()
+	for i in range(Bag.BAG_SIZE):
+		state.inventory.add(Generator.roll(1, _rng(i), "normal"))
+	_equal(town.claim("quiet_the_cellar_tremors"), "Your bag is full", "a full bag")
+	state.inventory.bag.clear()
+	_equal(town.claim("quiet_the_cellar_tremors"), "", "room again")
+	_equal(state.inventory.bag[0]["rarity"], "rare", "the innkeeper's rare")
+
+	# Later acts
+	_equal(town.get_state(Quests.get_quest_def("the_downhill_side")), "", "Act II quests wait")
+	_play_act_one(delve)
+	_equal(town.get_state(Quests.get_quest_def("the_downhill_side")), "offer", "and open with Act II")
+	for floor_number in range(1, 9):
+		_play_floor(delve, "chalk_foundations", floor_number)
+	_check(town.accept("last_orders"), "Act III quest")
+	_equal(town.get_progress("last_orders"), 0, "asks for a new kill")
+	delve.record_kill("guardian", 8)
+	_equal(town.claim("last_orders"), "", "which is all it takes")
+	town.quest_ready.disconnect(listener)
+
+	var old: Dictionary = _through_json(state.to_save_dict())
+	old.erase("town_quests")
+	state.load_save_dict(old)
+	_equal(town.get_npc_state("bram"), "offer", "old saves can start every quest")
+	old["town_quests"] = {"roadside_scavengers": {"progress": 400.0}, "gone": {"progress": 1}, "last_orders": 3}
+	state.load_save_dict(old)
+	_equal(town.get_progress("roadside_scavengers"), 8, "progress is limited")
+	_equal(town.to_dict().size(), 1, "junk is dropped")
+	state.init_character("delver")
+	Delve._deepest_built_floor = 0
+
+
+func _test_act_transitions() -> void:
+	Delve._deepest_built_floor = 8
+	var delve: RefCounted = _new_delve()
+	_equal(delve.take_act_briefing(), {}, "nothing to tell at the start")
+	_play_act_one(delve)
+	var first: Dictionary = delve.take_act_briefing()
+	_equal([first["finished"]["id"], first["next"]["id"]], ["act_1", "act_2"], "Act I to Act II")
+	_check(not first["finished"]["closing"].is_empty() and not first["next"]["summary"].is_empty(), "with a story")
+	_equal(delve.take_act_briefing(), {}, "told once")
+	var copy: RefCounted = Delve.new()
+	copy.from_dict(_through_json(delve.to_dict()))
+	_equal(copy.take_act_briefing(), {}, "not again after loading")
+	for floor_number in range(1, 9):
+		_play_floor(delve, "chalk_foundations", floor_number)
+	var second: Dictionary = delve.take_act_briefing()
+	_equal([second["finished"]["id"], second["next"]["id"]], ["act_2", "act_3"], "Act II to Act III")
+	_play_floor(delve, "chalk_foundations", 8)
+	var last: Dictionary = delve.take_act_briefing()
+	_equal([last["finished"]["id"], last["next"]], ["act_3", {}], "and an ending")
+	_equal(delve.take_act_briefing(), {}, "that is all")
+	Delve._deepest_built_floor = 4
+	delve = _new_delve()
+	_play_act_one(delve)
+	_equal(delve.take_act_briefing(), {}, "no promise of an act that cannot be played")
+	Delve._deepest_built_floor = 0
+
+
+func _test_ambient_lines() -> void:
+	var acts: Array = Delve.get_data()["acts"].map(func(act: Dictionary) -> String: return act["id"])
+	var groups: Dictionary = data.camp_rumors["ambient"]
+	for group: String in ["villager", "scholar", "miner", "shopper", "guard", "innkeeper", "mira"]:
+		for act: String in acts:
+			_check(data.get_ambient_lines(group, act, "town").size() >= 2, "%s talks in %s" % [group, act])
+		_check(data.get_ambient_lines(group, "act_1", "town") != data.get_ambient_lines(group, "act_3", "town"), "%s notices the acts" % group)
+	for member: Dictionary in Delve.get_data()["crew"]:
+		if not member["id"] in ["expedition_lead", "lithic_enchanter"]:
+			for act: String in acts:
+				_check(not data.get_dialogue(member["id"], act, "camp").is_empty(), "%s has a line for %s" % [member["id"], act])
+	for group: String in groups:
+		for line: Dictionary in groups[group]:
+			_check(line.get("acts", []).all(func(id: String) -> bool: return acts.has(id)), "%s line acts" % group)
+			_check(String(line["text"]).length() <= 110, "%s fits a bubble: %s" % [group, line["text"]])

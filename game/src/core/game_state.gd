@@ -68,6 +68,7 @@ var skill_progress: Dictionary = {}
 var inventory: Inventory = Inventory.new()
 var delve: DelveTracker = DelveTracker.new()
 var codex: CodexTracker = CodexTracker.new()
+var town_quests: TownQuestTracker = TownQuestTracker.new()
 var gold: int = 0
 var run_seed: int = 42
 var active_save_slot: int = 1
@@ -89,6 +90,7 @@ func _ready() -> void:
 	inventory.changed.connect(inventory_changed.emit)
 	inventory.equipment_changed.connect(_on_equipment_changed)
 	codex.bind(delve)
+	town_quests.bind(delve, inventory)
 	delve.changed.connect(_refresh_flask_max)
 	init_character("delver")
 
@@ -128,6 +130,7 @@ func init_character(class_id: String) -> void:
 	inventory.clear()
 	delve.reset()
 	codex.reset()
+	town_quests.reset()
 	attuned_floors.clear()
 	stratum_1_cleared = false
 	gold = 0
@@ -234,6 +237,23 @@ func take_perk(perk_id: String) -> bool:
 	stats_changed.emit()
 	progression_changed.emit()
 	return true
+
+
+## Feat points earned from the story rather than from levels.
+func grant_feat_points(amount: int) -> void:
+	if amount > 0:
+		unspent_perk_points += amount
+		progression_changed.emit()
+
+
+## Overhead marker for a named person where the player is: a town quest or a crew task.
+func get_npc_marker(npc_id: String, floor_number: int) -> String:
+	if floor_number == -2:
+		var state := town_quests.get_npc_state(npc_id)
+		if npc_id == "orin" and state != "turnin" and not delve.is_scouted("chalk_foundations"):
+			return "offer"
+		return state
+	return delve.get_member_quest_state(npc_id)
 
 
 ## Points the player can act on now; perk points stop counting once every perk is taken.
@@ -705,6 +725,7 @@ func to_save_dict() -> Dictionary:
 		"inventory": inventory.to_dict(),
 		"delve": delve.to_dict(),
 		"codex": codex.to_dict(),
+		"town_quests": town_quests.to_dict(),
 		"gold": gold,
 		"tonics": tonics.duplicate(true),
 		"pending_survey_chart": pending_survey_chart,
@@ -782,6 +803,8 @@ func load_save_dict(data: Dictionary) -> void:
 		delve.import_legacy(attuned_floors, stratum_1_cleared)
 	var codex_dict: Variant = data.get("codex", {})
 	codex.from_dict(codex_dict if codex_dict is Dictionary else {})
+	var quests_dict: Variant = data.get("town_quests", {})
+	town_quests.from_dict(quests_dict if quests_dict is Dictionary else {})
 	gold = maxi(0, int(data.get("gold", 0)))
 
 	tonics.clear()

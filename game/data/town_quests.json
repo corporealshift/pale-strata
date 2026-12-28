@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "rho_hook_note": "Story quests from the people of Chalkhead. rho can write or rewrite everything here. TownQuestTracker checks NPCs, objective types, places and rewards when it loads this file. 'npc' is one of the ids in 'npcs'. A quest without 'needs' is offered from the start. Objective types: kill, salvage, guardian, scout, landmarks. 'places' limits kills to a ruin and floors; ruin 'overworld' is the Pale Shelf.",
+  "npcs": {
+    "orin": "Archivist Orin",
+    "sera": "Sera",
+    "bram": "Quartermaster Bram",
+    "mira": "Mira",
+    "innkeeper": "The Innkeeper"
+  },
+  "quests": [
+    {
+      "id": "echoes_in_the_dry_channel",
+      "npc": "orin",
+      "name": "Echoes in the Dry Channel",
+      "brief": "There is a second channel under the eastern overlook, and on still nights it repeats what is said in the town square. Last night it repeated something nobody had said. Chart the first floor of the cistern it runs into, and write down anything you hear before you answer it.",
+      "objective": { "type": "scout", "ruin": "collapsed_cistern", "count": 1, "text": "Survey Floor 1 of the Collapsed Cistern" },
+      "thanks": "It was counting, then. I had hoped it was a language.",
+      "reward": { "gold": 140, "shards": 5, "feat_points": 1 }
+    },
+    {
+      "id": "clean_ore_from_the_ridge",
+      "npc": "sera",
+      "name": "Clean Ore from the Ridge",
+      "brief": "The ore they cart down to me now is half chalk, and it goes dead under the hammer. What you strip off the ridge still rings. Break up whatever gear you do not mean to keep. I will be able to tell from here when it is enough.",
+      "objective": { "type": "salvage", "count": 6, "text": "Salvage gear for clean ore" },
+      "thanks": "There. Hear that? No? One day.",
+      "reward": { "gold": 60, "shards": 8, "gear": "magic" }
+    },
+    {
+      "id": "roadside_scavengers",
+      "npc": "bram",
+      "name": "Roadside Scavengers",
+      "brief": "Three carts out, two back, and one of the two was mostly wheels. Things from the shafts have come up onto the Shelf road and learned what a supply crate is. Clear eight of them off. I'd say it's for the town. It's for the crates.",
+      "objective": {
+        "type": "kill", "enemies": ["stalker", "husk"], "count": 8,
+        "places": [{ "ruin": "overworld" }],
+        "text": "Clear Stalkers and Husks from the Pale Shelf"
+      },
+      "thanks": "Eight. I counted along from the wall. You missed a crate, but I'm not one to bring it up.",
+      "reward": { "gold": 130, "tonic": { "id": "stone_skin", "count": 1 } }
+    },
+    {
+      "id": "chalk_root_and_cistern_moss",
+      "npc": "mira",
+      "name": "Chalk-Root & Cistern Moss",
+      "brief": "Half this town coughs white. The moss that eases it only grows where something has died in the damp, so I need you to be, let us say, a gardener. The cistern will do, or the second floor of the Foundations. Scrape it off whatever you have finished with.",
+      "objective": {
+        "type": "kill", "enemies": ["any"], "count": 14,
+        "places": [
+          { "ruin": "collapsed_cistern", "floors": [1, 2] },
+          { "ruin": "chalk_foundations", "floors": [2, 2] }
+        ],
+        "text": "Gather moss from the fallen: the Cistern, or Floor 2"
+      },
+      "thanks": "Still green. Good. Do not tell anyone at The Sunken Flask what is in it.",
+      "reward": { "gold": 80, "shards": 3, "tonic": { "id": "resonance_surge", "count": 2 } }
+    },
+    {
+      "id": "quiet_the_cellar_tremors",
+      "npc": "innkeeper",
+      "name": "Quiet the Cellar Tremors",
+      "brief": "Every barrel in my cellar has walked a hand's width north since the thaw. Something under us is keeping time. Thin out whatever is tramping about on the first two floors, or go down and stop the big one that leads them. I'm not particular. I would like my barrels back.",
+      "objective": {
+        "type": "kill", "enemies": ["any"], "count": 24,
+        "places": [{ "ruin": "chalk_foundations", "floors": [1, 2] }],
+        "or_guardian": { "ruin": "chalk_foundations", "floor": 4 },
+        "text": "Clear Floors 1-2 of Chalk Foundations, or fell the Floor 4 Guardian"
+      },
+      "thanks": "Slept the whole night. First time since spring. Your next one's free, and so is the one after I forget I said that.",
+      "reward": { "gold": 180, "shards": 4, "gear": "rare" }
+    },
+    {
+      "id": "the_downhill_side",
+      "npc": "bram",
+      "name": "The Downhill Side",
+      "brief": "The square dropped another inch on market day, and what came up through the crack was green. Copper, growing. I've sold a lot of copper and it has never once grown. The things in bronze tend it like a hedge. Take the hedge-cutters off the payroll, would you?",
+      "needs": { "act": "act_2" },
+      "objective": {
+        "type": "kill", "enemies": ["dredger", "colossus"], "count": 10,
+        "places": [{ "ruin": "chalk_foundations", "floors": [5, 8] }],
+        "text": "Fell Dredgers and Colossi below Floor 4"
+      },
+      "thanks": "Level. I put a marble down and it stayed. Do you know what that marble is worth to me?",
+      "reward": { "gold": 340, "shards": 8, "gear": "rare" }
+    },
+    {
+      "id": "last_orders",
+      "npc": "innkeeper",
+      "name": "Last Orders",
+      "brief": "People are drinking up and settling their slates, which in my trade is how you know. I won't ask what's at the bottom. I'll ask you to put it down, come back up, and be seen walking through that door. That last part's the job. The rest is only how you get there.",
+      "needs": { "act": "act_3", "quest": "quiet_the_cellar_tremors" },
+      "objective": {
+        "type": "guardian", "ruin": "chalk_foundations", "floor": 8, "count": 1, "fresh": true,
+        "text": "Fell the Floor 8 Guardian, and come back"
+      },
+      "thanks": "That's them all turned round to look. Good. Sit down before somebody makes a speech.",
+      "reward": { "gold": 500, "shards": 15, "feat_points": 1, "gear": "unique" }
+    }
+  ]
+}

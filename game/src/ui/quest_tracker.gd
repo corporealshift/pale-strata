@@ -50,6 +50,11 @@ func setup(tracker: DelveTracker) -> void:
 	_tracker.lead_completed.connect(func(lead: Dictionary) -> void:
 		_push_notice(String(lead["finding"]), UiKit.GOLD)
 	)
+	var town := GameState.town_quests
+	town.changed.connect(_queue_refresh)
+	town.quest_ready.connect(func(quest: Dictionary) -> void:
+		_push_notice("%s done  ·  See %s in town" % [quest["name"], TownQuestTracker.get_npc_name(quest["npc"])], UiKit.GOOD)
+	)
 	_queue_refresh()
 
 
@@ -164,6 +169,10 @@ func _get_task_lines() -> Array[Dictionary]:
 	var shown := here if _tracker.current_floor > 0 else elsewhere
 	for entry in shown.slice(0, MAX_TASK_LINES):
 		lines.append({"text": _get_objective_text(entry), "color": Color(String(entry["member"]["color_hex"]))})
+	var town := GameState.town_quests
+	for quest: Dictionary in town.get_active():
+		if lines.size() < MAX_TASK_LINES:
+			lines.append({"text": town.get_objective_text(quest), "color": Color(0.95, 0.84, 0.58)})
 	if lines.is_empty() and unaccepted_count > 0 and _tracker.current_floor <= 0:
 		lines.append({
 			"text": "%d crew quest%s available at Camp (!)" % [unaccepted_count, "" if unaccepted_count == 1 else "s"],

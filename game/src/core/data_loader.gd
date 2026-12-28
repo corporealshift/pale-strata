@@ -124,15 +124,22 @@ func get_blessing_def(blessing_id: String) -> Dictionary:
 ## What a camp or town character says next: "" if they have nothing for this act and place.
 ## speaker is a key of camp_rumors.json "speakers"; zone is town, camp, overworld or dungeon.
 func get_dialogue(speaker: String, act_id: String, zone: String) -> String:
-	var fitting: Array[String] = []
-	for line: Dictionary in camp_rumors.get("speakers", {}).get(speaker, {}).get("lines", []):
-		if (not line.has("acts") or line["acts"].has(act_id)) and (not line.has("zones") or line["zones"].has(zone)):
-			fitting.append(line["text"])
+	var fitting := get_ambient_lines(speaker, act_id, zone)
 	if fitting.is_empty():
 		return ""
 	var turn := int(_dialogue_turns.get(speaker, 0))
 	_dialogue_turns[speaker] = turn + 1
 	return fitting[turn % fitting.size()]
+
+
+## Everything a speaker, or a group of townsfolk from "ambient", could say here and now.
+func get_ambient_lines(speaker: String, act_id: String, zone: String) -> Array[String]:
+	var fitting: Array[String] = []
+	var lines: Array = camp_rumors.get("ambient", {}).get(speaker, [])
+	for line: Dictionary in lines + camp_rumors.get("speakers", {}).get(speaker, {}).get("lines", []):
+		if (not line.has("acts") or line["acts"].has(act_id)) and (not line.has("zones") or line["zones"].has(zone)):
+			fitting.append(line["text"])
+	return fitting
 
 
 func _validate_classes() -> void:

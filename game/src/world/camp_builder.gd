@@ -125,11 +125,7 @@ static func build() -> StratumFloor:
 	var orin_npc := _place_npc(floor_map, npc_kit, "NPC_ArchivistOrin", Vector3(2.2, 0.0, 1.1), -42.0, "archivist", 0.3)
 	if orin_npc != null:
 		archivist.linked_npc = orin_npc
-		orin_npc.set_ambient_lines([
-			"Look twice at dark corners on Floor 1. The builders hid their notes.",
-			"Rest by the fire. The stairs will still be there.",
-			"Bring every secret you find to light — the Guild needs specialists here.",
-		], "Archivist Orin", "orin")
+		orin_npc.set_ambient_lines(_overheard("orin"), "Archivist Orin", "orin")
 
 	# Expedition Lead — Maren Tolliver (manages deployed Archivist Guild specialists & delve tasks!)
 	var lead_st := CampStation3D.new()
@@ -140,11 +136,7 @@ static func build() -> StratumFloor:
 	var maren_npc := _place_npc(floor_map, npc_kit, "NPC_MarenLead", Vector3(-3.1, 0.0, 2.1), 35.0, "idle", 1.4)
 	if maren_npc != null:
 		lead_st.linked_npc = maren_npc
-		maren_npc.set_ambient_lines([
-			"Anchor first. Heroics after, if there's time.",
-			"You find it, we haul it. That's the arrangement.",
-			"Talk to everyone at camp before you descend — we've got work for you.",
-		], "Maren Tolliver", "expedition_lead")
+		maren_npc.set_ambient_lines(_overheard("maren"), "Maren Tolliver", "expedition_lead")
 		maren_npc.set_quest_marker(GameState.delve.get_member_quest_state("expedition_lead"))
 	var fire_sparks := WorldParticles.create_forge_sparks(Color(1.0, 0.60, 0.20))
 	fire_sparks.position = fire_pos + Vector3(0.0, 0.8, 0.0)
@@ -196,11 +188,7 @@ static func build() -> StratumFloor:
 	var sera_npc := _place_npc(floor_map, npc_kit, "NPC_SeraSmith", anvil_pos + Vector3(-1.1, 0.0, -0.5), 62.0, "smith", 0.9)
 	if sera_npc != null:
 		enchanter.linked_npc = sera_npc
-		sera_npc.set_ambient_lines([
-			"The conduit is louder at night. Stone remembers everything.",
-			"A glyph is only a groove the stone agrees to remember.",
-			"Bring me shards from salvaged gear — I'll wake the stone in it.",
-		], "Sera", "lithic_enchanter")
+		sera_npc.set_ambient_lines(_overheard("sera"), "Sera", "lithic_enchanter")
 		sera_npc.set_quest_marker(GameState.delve.get_member_quest_state("lithic_enchanter"))
 
 	# 3b. Lithic Crucible Basin — Combine, Fuse & Ascend gear between delves!
@@ -327,10 +315,14 @@ static func _spawn_deployed_specialists(floor_map: StratumFloor, npc_kit: Node3D
 			var barks: Array[String] = []
 			if not greet.is_empty():
 				barks.append(greet)
-			barks.append("Got a moment? I could use a delver down in the strata.")
+			barks.append_array(_overheard(mid))
 			npc.set_ambient_lines(barks, String(member.get("name", mid)), mid)
 			npc.set_quest_marker(GameState.delve.get_member_quest_state(mid))
 		idx += 1
+
+
+static func _overheard(speaker: String) -> Array[String]:
+	return DataLoader.get_ambient_lines(speaker, String(GameState.delve.get_current_act().get("id", "")), "camp")
 
 
 static func _place_npc(floor_map: StratumFloor, kit: Node3D, prop: String, pos: Vector3, yaw: float, style: String, phase: float) -> TownNpc3D:

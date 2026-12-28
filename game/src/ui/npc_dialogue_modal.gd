@@ -291,90 +291,148 @@ func _add_quest_card(entry: Dictionary, accent: Color) -> void:
 	var task_id := String(task["id"])
 	var progress := int(entry["progress"])
 	var target := DelveTracker.get_target(task)
-	var is_done := progress >= target
-	var is_claimed := bool(entry["claimed"])
-	var is_accepted := bool(entry.get("accepted", false))
+	var state := "offer"
+	if bool(entry["claimed"]):
+		state = "done"
+	elif progress >= target:
+		state = "turnin"
+	elif bool(entry.get("accepted", false)):
+		state = "active"
 
-	var border := Color(0.24, 0.27, 0.32)
+	var floors: Array = task["objective"]["floors"]
+	var where := "Floor %d" % int(floors[0])
+	if int(floors[0]) != int(floors[1]):
+		where = "Floors %d-%d" % [int(floors[0]), int(floors[1])]
+	var objective := String(task["objective"]["text"])
+	if target > 1:
+		objective += "  (%d / %d)" % [progress, target]
+	if task["objective"]["type"] == "salvage":
+		objective += "  ·  Anywhere"
+	elif task["objective"]["type"] != "reach_floor":
+		objective += "  ·  %s" % where
+
+	var ruin_id := _active_tracker.current_ruin_id
+	var reward := DelveTracker.get_reward_text(task)
+	_body.add_child(_make_quest_card(
+		task, state, objective, reward, accent,
+		func() -> void:
+			if _active_tracker.accept_task(ruin_id, task_id):
+				_after_accept(String(task["name"]))
+				_rebuild_crew_view(),
+		func() -> void:
+			if _after_claim(_active_tracker.claim_reward(ruin_id, task_id), "Claimed %s!" % reward):
+				_rebuild_crew_view()
+	))
+
+
+## Adds what this townsperson wants done, below the greeting of an open story conversation.
+func show_town_quests(npc_id: String) -> void:
+	var quests := GameState.town_quests.get_quests_of(npc_id)
+	if quests.is_empty() or _body.get_child_count() == 0:
+		return
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_PASS
+	box.add_theme_constant_override("separation", 10)
+	_body.add_child(box)
+	_body.move_child(box, 1)
+	_fill_town_quests(box, npc_id)
+
+
+func _fill_town_quests(box: VBoxContainer, npc_id: String) -> void:
+	for child in box.get_children():
+		box.remove_child(child)
+		child.queue_free()
+	var tracker := GameState.town_quests
+	for quest: Dictionary in tracker.get_quests_of(npc_id):
+		var quest_id := String(quest["id"])
+		box.add_child(_make_quest_card(
+			quest, tracker.get_state(quest), tracker.get_objective_text(quest),
+			TownQuestTracker.get_reward_text(quest), _accent_bar.color,
+			func() -> void:
+				if tracker.accept(quest_id):
+					_after_accept(String(quest["name"]))
+					_fill_town_quests.call_deferred(box, npc_id),
+			func() -> void:
+				var thanks := "\"%s\"\nReceived %s." % [quest["thanks"], TownQuestTracker.get_reward_text(quest)]
+				if _after_claim(tracker.claim(quest_id), thanks):
+					_fill_town_quests.call_deferred(box, npc_id)
+		))
+
+
+func _after_accept(quest_name: String) -> void:
+	AudioManager.play_sfx("skill_guard", 0.04, -4.0)
+	_show_notice("Quest Accepted: %s" % quest_name, UiKit.GOLD)
+	SaveManager.auto_save()
+	quest_state_changed.emit()
+
+
+## True when the reward was paid; otherwise the problem is shown.
+func _after_claim(problem: String, thanks: String) -> bool:
+	if not problem.is_empty():
+		_show_notice(problem, UiKit.BAD)
+		return false
+	AudioManager.play_sfx("loot_drop", 0.04, -2.5)
+	_show_notice(thanks, UiKit.GOOD)
+	SaveManager.auto_save()
+	quest_state_changed.emit()
+	return true
+
+
+## state is "offer", "active", "turnin" or "done".
+func _make_quest_card(
+	quest: Dictionary, state: String, objective: String, reward: String, accent: Color,
+	on_accept: Callable, on_claim: Callable
+) -> PanelContainer:
 	var status_text := "NEW QUEST (!)"
 	var status_col := UiKit.GOLD
-	if is_claimed:
-		status_text = "COMPLETED"
-		status_col = UiKit.GOOD
-	elif is_done:
-		status_text = "READY TO TURN IN (?)"
-		status_col = Color(0.46, 0.96, 0.62)
-		border = status_col
-	elif is_accepted:
-		status_text = "IN PROGRESS (?)"
-		status_col = Color(0.62, 0.86, 1.0)
-		border = Color(0.36, 0.56, 0.72)
-	else:
-		border = Color(accent.r, accent.g, accent.b, 0.82)
+	var border := Color(accent, 0.82)
+	match state:
+		"done":
+			status_text = "COMPLETED"
+			status_col = UiKit.GOOD
+			border = Color(0.24, 0.27, 0.32)
+		"turnin":
+			status_text = "READY TO TURN IN (?)"
+			status_col = Color(0.46, 0.96, 0.62)
+			border = status_col
+		"active":
+			status_text = "IN PROGRESS (?)"
+			status_col = Color(0.62, 0.86, 1.0)
+			border = Color(0.36, 0.56, 0.72)
+	var is_done := state == "done"
 
-	var card := _add_card(border, Color(0.115, 0.13, 0.165))
+	var card := _make_card(border, Color(0.115, 0.13, 0.165))
 	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_theme_constant_override("separation", 14)
-	card.add_child(row)
+	card.get_child(0).add_child(row)
 
 	var info := VBoxContainer.new()
+	info.mouse_filter = Control.MOUSE_FILTER_PASS
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_theme_constant_override("separation", 4)
 	row.add_child(info)
-
 	var head_row := HBoxContainer.new()
+	head_row.mouse_filter = Control.MOUSE_FILTER_PASS
 	head_row.add_theme_constant_override("separation", 10)
 	info.add_child(head_row)
-	_add_text(head_row, String(task["name"]), 17, UiKit.DIM if is_claimed else UiKit.TEXT)
-	var badge := UiKit.label(status_text, 12, status_col)
-	head_row.add_child(badge)
+	_add_text(head_row, String(quest["name"]), 17, UiKit.DIM if is_done else UiKit.TEXT)
+	head_row.add_child(UiKit.label(status_text, 12, status_col))
+	_add_text(info, String(quest["brief"]), 14, UiKit.DIM if is_done else Color(0.86, 0.84, 0.78))
+	if is_done:
+		return card
 
-	_add_text(info, String(task["brief"]), 14, UiKit.DIM if is_claimed else Color(0.86, 0.84, 0.78))
-
-	if not is_claimed:
-		var floors: Array = task["objective"]["floors"]
-		var where := "Floor %d" % int(floors[0])
-		if int(floors[0]) != int(floors[1]):
-			where = "Floors %d-%d" % [int(floors[0]), int(floors[1])]
-		var obj_txt := String(task["objective"]["text"])
-		if target > 1:
-			obj_txt += "  (%d / %d)" % [progress, target]
-		if task["objective"]["type"] == "salvage":
-			obj_txt += "  ·  Anywhere"
-		elif task["objective"]["type"] != "reach_floor":
-			obj_txt += "  ·  %s" % where
-		_add_text(info, obj_txt, 14, status_col if is_done else UiKit.GOLD)
-		_add_text(info, "Reward: %s" % DelveTracker.get_reward_text(task), 14, Color(0.95, 0.90, 0.76))
-
-		if is_done:
-			var claim_btn := UiKit.button("TURN IN", Vector2(138.0, 56.0), 16)
-			claim_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			UiKit.set_highlight(claim_btn, true)
-			claim_btn.pressed.connect(func() -> void:
-				var problem := _active_tracker.claim_reward(_active_tracker.current_ruin_id, task_id)
-				if problem.is_empty():
-					AudioManager.play_sfx("loot_drop", 0.04, -2.5)
-					_show_notice("Claimed %s!" % DelveTracker.get_reward_text(task), UiKit.GOOD)
-					SaveManager.auto_save()
-					quest_state_changed.emit()
-					_rebuild_crew_view()
-				else:
-					_show_notice(problem, UiKit.BAD)
-			)
-			row.add_child(claim_btn)
-		elif not is_accepted:
-			var accept_btn := UiKit.button("ACCEPT QUEST", Vector2(150.0, 54.0), 15)
-			accept_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			UiKit.set_highlight(accept_btn, true)
-			accept_btn.pressed.connect(func() -> void:
-				if _active_tracker.accept_task(_active_tracker.current_ruin_id, task_id):
-					AudioManager.play_sfx("skill_guard", 0.04, -4.0)
-					_show_notice("Quest Accepted: %s" % String(task["name"]), UiKit.GOLD)
-					SaveManager.auto_save()
-					quest_state_changed.emit()
-					_rebuild_crew_view()
-			)
-			row.add_child(accept_btn)
+	_add_text(info, objective, 14, status_col if state == "turnin" else UiKit.GOLD)
+	_add_text(info, "Reward: %s" % reward, 14, Color(0.95, 0.90, 0.76))
+	if state == "active":
+		return card
+	var btn := UiKit.button("TURN IN" if state == "turnin" else "ACCEPT QUEST", Vector2(150.0, 56.0), 15)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn.mouse_filter = Control.MOUSE_FILTER_PASS
+	UiKit.set_highlight(btn, true)
+	btn.pressed.connect(on_claim if state == "turnin" else on_accept)
+	row.add_child(btn)
+	return card
 
 
 func _show_notice(text: String, col: Color) -> void:
@@ -420,17 +478,22 @@ func _clear_body_and_footer() -> void:
 
 
 func _add_card(border: Color = Color(0.24, 0.27, 0.33), bg: Color = Color(0.105, 0.12, 0.15)) -> VBoxContainer:
+	var card := _make_card(border, bg)
+	_body.add_child(card)
+	return card.get_child(0)
+
+
+func _make_card(border: Color, bg: Color) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	var style := UiKit.box(bg, border, 1, 9)
 	style.set_content_margin_all(14.0)
 	card.add_theme_stylebox_override("panel", style)
-	_body.add_child(card)
 	var box := VBoxContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_PASS
 	box.add_theme_constant_override("separation", 6)
 	card.add_child(box)
-	return box
+	return card
 
 
 func _add_text(parent: Control, text: String, font_size: int, color: Color) -> void:

@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "camp_name": "Chalkhead Camp",
-  "rho_hook_note": "rho can write everything here. DataLoader.get_dialogue(speaker, act, zone) picks from speakers[id].lines. A line without 'acts' or 'zones' fits anywhere. Acts are ids from delve_crew.json; zones are town, camp, overworld and dungeon. The two plain lists below are the older format and still used.",
+  "rho_hook_note": "rho can write everything here. DataLoader.get_dialogue(speaker, act, zone) picks from speakers[id].lines. A line without 'acts' or 'zones' fits anywhere. 'ambient' holds overheard lines in the same format for groups of townsfolk and for camp specialists by crew id. Acts are ids from delve_crew.json; zones are town, camp, overworld and dungeon. The two plain lists below are the older format and still used.",
   "archivist_rumors": [
     "The Calcified Husks shrug off slender bolts — shatter their joints with heavy Quake strikes.",
     "Quartz Spitters drink in harmonic pulses like rain. Smash them directly with iron and stone.",
@@ -20,6 +20,127 @@
     "A matched set hums in one key. Wear two pieces of it and you will hear what I mean. Three, and so will everyone else."
   ],
   "zones": ["town", "camp", "overworld", "dungeon"],
+  "ambient": {
+    "villager": [
+      {"acts": ["act_1"], "text": "Did you hear the well humming again? Gives me chills."},
+      {"acts": ["act_1"], "text": "The dry aqueduct leads straight north into the old Chalk Foundations."},
+      {"acts": ["act_1"], "text": "Archivist Orin's up by the Guild Hall if you're taking contracts."},
+      {"acts": ["act_1"], "text": "Three days' wash and it all dries white."},
+      {"acts": ["act_1"], "text": "Watch your footing outside the gate. Stalkers prowl the ridge."},
+      {"acts": ["act_2"], "text": "Three chimneys cracked last week. The straight one is the one I don't trust."},
+      {"acts": ["act_2"], "text": "My front door opens by itself now. It never used to be that kind of door."},
+      {"acts": ["act_2"], "text": "The children have a game where they put a ball down and follow it."},
+      {"acts": ["act_2"], "text": "There's green coming up between the paving stones. It isn't grass."},
+      {"acts": ["act_2"], "text": "My sister's family left on Tuesday. Took the stairs with them. Said they'd paid for those."},
+      {"acts": ["act_3"], "text": "We ring the bell every hour now, so everyone knows the tower's still there."},
+      {"acts": ["act_3"], "text": "I've packed twice. Unpacked twice. The good plates stay out."},
+      {"acts": ["act_3"], "text": "If it goes, it goes at night. That's what my mother always said about everything."},
+      {"acts": ["act_3"], "text": "They're saying you've been to the bottom. Is it far?"},
+      {"text": "Evening at The Sunken Flask beats another night watching the ridge."}
+    ],
+    "scholar": [
+      {"acts": ["act_1"], "text": "Three cistern maps, and none of them agree on Floor 1."},
+      {"acts": ["act_1"], "text": "Every ruin hides old Guild-worth relics in its dark corners."},
+      {"acts": ["act_1"], "text": "Orin hasn't slept since the town well started humming."},
+      {"acts": ["act_1"], "text": "If the Shelf settles another inch, the cellar steps won't meet."},
+      {"acts": ["act_2"], "text": "The cellar steps no longer meet. I have written to say so."},
+      {"acts": ["act_2"], "text": "We dated the copper. It is older than the hole it is growing out of."},
+      {"acts": ["act_2"], "text": "The archive has moved upstairs. By itself, slightly."},
+      {"acts": ["act_3"], "text": "The founding stone is a load figure. We have been polishing it for festivals."},
+      {"acts": ["act_3"], "text": "Orin asked for the oldest map we have. It shows a door, and no town."},
+      {"acts": ["act_3"], "text": "I am copying everything out twice. One copy is going a long way from here."},
+      {"text": "The Ancients sealed their chambers behind rubble. We sealed ours behind paperwork."}
+    ],
+    "miner": [
+      {"acts": ["act_1"], "text": "Sera's forge rings straight through the chalk."},
+      {"acts": ["act_1"], "text": "Smash old crates down in the ruins. People hid good brass behind 'em."},
+      {"acts": ["act_1"], "text": "Pick's sharp, pack's light. Only way to come back up."},
+      {"acts": ["act_2"], "text": "Hit a seam of green yesterday. It flinched."},
+      {"acts": ["act_2"], "text": "We've stopped digging. It's digging that worries me now."},
+      {"acts": ["act_3"], "text": "Shored the square with every beam we had. Then we shored the beams."},
+      {"acts": ["act_3"], "text": "You can feel it through your boots. Like something big, holding its breath."},
+      {"text": "Sera can fuse duplicate gear at the Lithic Crucible."}
+    ],
+    "shopper": [
+      {"acts": ["act_1"], "text": "Prices climb every day the aqueduct stays bone-dry."},
+      {"acts": ["act_1"], "text": "Heard the Guild's hiring delvers to survey the Chalk Foundations."},
+      {"acts": ["act_1"], "text": "Fresh figs from the lower terrace, while the wells still hold!"},
+      {"acts": ["act_2"], "text": "The lower terrace is lower than it was. Figs are fine, though."},
+      {"acts": ["act_2"], "text": "Bram charges extra on the downhill side. I'd be angrier if I could stand up straight."},
+      {"acts": ["act_2"], "text": "I'd buy the bigger jar, but it has to be a shape that doesn't roll."},
+      {"acts": ["act_3"], "text": "I bought one of everything. It felt like the week for it."},
+      {"acts": ["act_3"], "text": "Nobody haggles any more. It's taken all the pleasure out of it."},
+      {"text": "Have you seen the Town Stash? Keeps your spare relics safe."}
+    ],
+    "guard": [
+      {"acts": ["act_1"], "text": "Nothing through this gate since the thaw but dust and delvers."},
+      {"acts": ["act_1"], "text": "Road's yours past the arch. So is whatever's on it."},
+      {"acts": ["act_2"], "text": "I'm told to watch the road. Nobody's told me what to do if it moves."},
+      {"acts": ["act_2"], "text": "Counted the gate stones this morning. One more than yesterday."},
+      {"acts": ["act_3"], "text": "Orders are to hold the gate. I'd rather somebody held the ground."},
+      {"acts": ["act_3"], "text": "If you come back over that ridge running, I'll open up. Don't wave."}
+    ],
+    "innkeeper": [
+      {"acts": ["act_1"], "text": "Warm hearth, dry benches. Come refill your flasks!"},
+      {"acts": ["act_1"], "text": "Folks say the ground under Chalkhead hums like a bell at midnight."},
+      {"acts": ["act_1"], "text": "Water's dearer than ale. I water the ale. We've all had to adapt."},
+      {"acts": ["act_2"], "text": "I've nailed the tables down. It's not the customers this time."},
+      {"acts": ["act_2"], "text": "Somebody's cellar broke through into mine. Nice people. We share a stair now."},
+      {"acts": ["act_2"], "text": "The pictures hang straight, so it's the walls that are wrong."},
+      {"acts": ["act_3"], "text": "Everyone's paying their slate. I don't like it one bit."},
+      {"acts": ["act_3"], "text": "First round's on the house, while there's a house."},
+      {"acts": ["act_3"], "text": "Orin came in and had a whole ale. I'd call that a sign."}
+    ],
+    "mira": [
+      {"acts": ["act_1"], "text": "Sage, chalk-root and brightwater. Tonics keep delvers walking."},
+      {"acts": ["act_1"], "text": "The chalk settles in the lungs. I can move it. I cannot make it leave."},
+      {"acts": ["act_2"], "text": "The moss has turned copper-green. It works better. I have not told them why."},
+      {"acts": ["act_2"], "text": "Falls, mostly, this week. Off things that did not use to be slopes."},
+      {"acts": ["act_3"], "text": "I have made enough for everyone. It is mostly for the hands. They shake."},
+      {"acts": ["act_3"], "text": "What you are breathing down there has not been air for a very long time. Drink this."},
+      {"text": "Drink Stone Skin before a Guardian chamber, not after!"}
+    ],
+    "field_smith": [
+      {"acts": ["act_1"], "text": "Husk plate. Ugly, honest, and it only cracks one way.", "zones": ["camp"]},
+      {"acts": ["act_2"], "text": "That bronze they wear won't take my mark. I've broken two punches on it.", "zones": ["camp"]},
+      {"acts": ["act_3"], "text": "I've put an edge on everything we own. The kettle, too.", "zones": ["camp"]}
+    ],
+    "merchant": [
+      {"acts": ["act_1"], "text": "Every coil of rope on those stairs has my name on it. Some of it literally.", "zones": ["camp"]},
+      {"acts": ["act_2"], "text": "Two crates went down to Floor 5. One came back, lighter and annoyed.", "zones": ["camp"]},
+      {"acts": ["act_3"], "text": "I've stopped keeping the ledger in ink.", "zones": ["camp"]}
+    ],
+    "tonic_brewer": [
+      {"acts": ["act_1"], "text": "Basin water's cloudy today. Cloudy is good. Clear is when you worry.", "zones": ["camp"]},
+      {"acts": ["act_2"], "text": "The copper gets into the still. Everything tastes of doorknob and works twice as well.", "zones": ["camp"]},
+      {"acts": ["act_3"], "text": "I tasted what's leaking from the seal. I'd rather not describe it. It described me.", "zones": ["camp"]}
+    ],
+    "master_mason": [
+      {"acts": ["act_1"], "text": "A wall tells you before it goes. You only have to be standing somewhere quiet.", "zones": ["camp"]},
+      {"acts": ["act_2"], "text": "Those roots are doing a column's work. Badly, but nobody else had volunteered.", "zones": ["camp"]},
+      {"acts": ["act_3"], "text": "I ran the figures again. If the bottom holds, we hold. That is the whole of the figures.", "zones": ["camp"]}
+    ],
+    "bone_reader": [
+      {"acts": ["act_1"], "text": "They stand up because nobody finished telling them to lie down.", "zones": ["camp"]},
+      {"acts": ["act_2"], "text": "The bones below the fourth are green inside. They were buried with the root. Or for it.", "zones": ["camp"]},
+      {"acts": ["act_3"], "text": "The scratched-out name is on the seal as well. It is the only one spelled with care.", "zones": ["camp"]}
+    ],
+    "metallurgist": [
+      {"acts": ["act_1"], "text": "Don't throw that away. Don't throw anything away. Hand it here.", "zones": ["camp"]},
+      {"acts": ["act_2"], "text": "Root copper pours before it's hot. I've started asking it nicely.", "zones": ["camp"]},
+      {"acts": ["act_3"], "text": "One more heat than they can stand. That's all a seal is, looked at from the far side.", "zones": ["camp"]}
+    ],
+    "cartographer": [
+      {"acts": ["act_1"], "text": "I've left a blank below Floor 4. I prefer to be honest about what I am afraid of.", "zones": ["camp"]},
+      {"acts": ["act_2"], "text": "The rooms are where I drew them. The distance between them is not.", "zones": ["camp"]},
+      {"acts": ["act_3"], "text": "There is a door on my chart I did not put there. It is in my handwriting.", "zones": ["camp"]}
+    ],
+    "hydrologist": [
+      {"acts": ["act_1"], "text": "It didn't dry up. Water doesn't. It was let out.", "zones": ["camp"]},
+      {"acts": ["act_2"], "text": "It's running uphill now, down there. I checked it four times, and then I sat down.", "zones": ["camp"]},
+      {"acts": ["act_3"], "text": "Two hundred years of the same number. That isn't a level. That's somebody waiting.", "zones": ["camp"]}
+    ]
+  },
   "speakers": {
     "orin": {
       "name": "Archivist Orin",

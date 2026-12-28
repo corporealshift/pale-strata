@@ -223,8 +223,8 @@ static func build() -> StratumFloor:
 		_add_box_blocker(floor_map, Vector3(-6.4, 0.0, -25.2), Vector3(3.8, 4.0, 3.8))
 		_place_kit(floor_map, town_kit, "GateWatchTower", Vector3(6.4, 0.0, -25.2), 0.0)
 		_add_box_blocker(floor_map, Vector3(6.4, 0.0, -25.2), Vector3(3.8, 4.0, 3.8))
-	_place_npc(floor_map, npc_kit, "NPC_TownGuard", Vector3(-3.8, 0.0, -23.0), 16.0, "idle", 1.1)
-	_place_npc(floor_map, npc_kit, "NPC_TownGuard", Vector3(3.8, 0.0, -23.0), -16.0, "idle", 2.4)
+	_give_voice(_place_npc(floor_map, npc_kit, "NPC_TownGuard", Vector3(-3.8, 0.0, -23.0), 16.0, "idle", 1.1), "guard")
+	_give_voice(_place_npc(floor_map, npc_kit, "NPC_TownGuard", Vector3(3.8, 0.0, -23.0), -16.0, "idle", 2.4), "guard")
 	_place_kit(floor_map, npc_kit, "GuildBannerPost", Vector3(-4.8, 0.0, -21.2), 10.0)
 	_place_kit(floor_map, npc_kit, "GuildBannerPost", Vector3(4.8, 0.0, -21.2), -10.0)
 
@@ -263,25 +263,13 @@ static func build() -> StratumFloor:
 	var orin_npc := _place_npc(floor_map, npc_kit, "NPC_ArchivistOrin", Vector3(-13.2, 0.0, -10.0), 20.0, "archivist", 0.2)
 	if orin_npc != null:
 		orin_st.linked_npc = orin_npc
-		orin_npc.set_ambient_lines([
-			"The well gave chalk again this morning. Come speak with me.",
-			"Follow the broken aqueduct north — the Guild needs eyes underground.",
-			"Check the Survey Board whenever you lose the thread.",
-		], "Archivist Orin", "orin")
-		if not GameState.delve.is_scouted("chalk_foundations"):
-			orin_npc.set_quest_marker("offer")
+		_give_voice(orin_npc, "orin", "Archivist Orin", "orin")
 	var sch1 := _place_npc(floor_map, npc_kit, "NPC_Scholar", Vector3(-17.4, 0.0, -9.6), 36.0, "archivist", 1.3)
 	if sch1 != null:
-		sch1.set_ambient_lines([
-			"Three cistern maps, and none of them agree on Floor 1.",
-			"Every ruin hides old Guild-worth relics in its dark corners.",
-		])
+		_give_voice(sch1, "scholar")
 	var sch2 := _place_npc(floor_map, npc_kit, "NPC_Scholar", Vector3(-10.8, 0.0, -11.4), -12.0, "idle", 2.5)
 	if sch2 != null:
-		sch2.set_ambient_lines([
-			"Orin hasn't slept since the town well started humming.",
-			"If the Shelf settles another inch, the cellar steps won't meet.",
-		])
+		_give_voice(sch2, "scholar")
 
 	# North-East: Archivist Sanctuary Chapel & Guild Waystone
 	var way_pos := Vector3(7.6, 0.0, -19.2)
@@ -299,7 +287,7 @@ static func build() -> StratumFloor:
 		_place_kit(floor_map, town_kit, "ArchivistChapel", chap_pos, -22.0)
 		_add_box_blocker(floor_map, chap_pos, Vector3(5.8, 4.5, 7.2))
 		_add_light(floor_map, chap_pos + Vector3(-2.4, 3.0, 4.2), Color(0.44, 0.86, 1.0), 3.0, 11.5)
-		_place_npc(floor_map, npc_kit, "NPC_Scholar", chap_pos + Vector3(-2.6, 0.0, 4.8), -26.0, "archivist", 2.2)
+		_give_voice(_place_npc(floor_map, npc_kit, "NPC_Scholar", chap_pos + Vector3(-2.6, 0.0, 4.8), -26.0, "archivist", 2.2), "scholar")
 
 	# =========================================================================
 	# 3. WEST BLACKSMITH'S SMITHY & CRAFT COURTYARD
@@ -328,17 +316,10 @@ static func build() -> StratumFloor:
 	var sera_npc := _place_npc(floor_map, npc_kit, "NPC_SeraSmith", smithy_pos + Vector3(2.45, 0.0, 1.05), 90.0, "smith", 0.7)
 	if sera_npc != null:
 		ench_st.linked_npc = sera_npc
-		sera_npc.set_ambient_lines([
-			"Hold your blade up to your ear. Stone speaks if you listen.",
-			"Salvage junk gear for Strata Shards — I'll etch real glyphs into it.",
-			"Husks crack low and spitters crack high.",
-		], "Sera", "sera")
+		_give_voice(sera_npc, "sera", "Sera", "sera")
 	var miner1 := _place_npc(floor_map, npc_kit, "NPC_Miner", smithy_pos + Vector3(4.5, 0.0, -2.7), 115.0, "idle", 1.8)
 	if miner1 != null:
-		miner1.set_ambient_lines([
-			"Sera's forge rings straight through the chalk.",
-			"Smash old crates down in the ruins — people hid good brass behind 'em.",
-		])
+		_give_voice(miner1, "miner")
 	# Rich Smithy Courtyard clutter: hero anvil aligned at exact 0.78m hammer-strike distance right in front of Sera!
 	if clutter_kit != null:
 		for sclut in [
@@ -372,7 +353,7 @@ static func build() -> StratumFloor:
 		_place_kit(floor_map, town_kit, "SupplyBarnDepot", depot_pos, 86.0)
 		_add_box_blocker(floor_map, depot_pos, Vector3(4.2, 3.5, 6.2))
 		_add_light(floor_map, depot_pos + Vector3(2.4, 2.4, 0.0), Color(1.0, 0.72, 0.30), 2.6, 9.5)
-		_place_npc(floor_map, npc_kit, "NPC_Miner", depot_pos + Vector3(2.8, 0.0, 1.4), 78.0, "smith", 0.3)
+		_give_voice(_place_npc(floor_map, npc_kit, "NPC_Miner", depot_pos + Vector3(2.8, 0.0, 1.4), 78.0, "smith", 0.3), "miner")
 
 	# =========================================================================
 	# 4. EAST GRAND CHALKHEAD MARKET QUARTER — Covered Pavilion & Bustling Bazaar!
@@ -407,7 +388,7 @@ static func build() -> StratumFloor:
 			var myaw: float = float(mspec[2])
 			_place_kit(floor_map, town_kit, String(mspec[0]), mp, myaw)
 			_add_box_blocker(floor_map, mp, Vector3(3.4, 2.6, 1.8))
-			_place_npc(floor_map, npc_kit, String(mspec[3]), mp + (mspec[4] as Vector3), myaw, "idle", float(mspec[5]))
+			_give_voice(_place_npc(floor_map, npc_kit, String(mspec[3]), mp + (mspec[4] as Vector3), myaw, "idle", float(mspec[5])), "shopper")
 			_add_light(floor_map, mp + Vector3(0.0, 2.6, 0.0), Color(1.0, 0.76, 0.38), 1.6, 7.0)
 
 		# Market Quartermaster Bram presiding at the Covered Market Pavilion!
@@ -419,24 +400,14 @@ static func build() -> StratumFloor:
 		var bram_npc := _place_npc(floor_map, npc_kit, "NPC_QuartermasterBram", Vector3(19.8, 0.0, 0.3), -88.0, "idle", 1.8)
 		if bram_npc != null:
 			merch_st.linked_npc = bram_npc
-			bram_npc.set_ambient_lines([
-				"Tonics, flasks, rope! The rope's not for sale, it holds up the stall.",
-				"Water's dearer than ale now. Drink a tonic before the fight!",
-				"Everything here's been underground at least once.",
-			], "Quartermaster Bram", "bram")
+			_give_voice(bram_npc, "bram", "Quartermaster Bram", "bram")
 		# Market shoppers browsing the stalls!
 		var shop1 := _place_npc(floor_map, npc_kit, "NPC_Townsman", Vector3(15.2, 0.0, -2.6), -165.0, "idle", 0.4)
 		if shop1 != null:
-			shop1.set_ambient_lines([
-				"Prices climb every day the aqueduct stays bone-dry.",
-				"Heard the Guild's hiring delvers to survey the Chalk Foundations.",
-			])
+			_give_voice(shop1, "shopper")
 		var shop2 := _place_npc(floor_map, npc_kit, "NPC_Townswoman", Vector3(16.8, 0.0, 4.6), 12.0, "idle", 2.1)
 		if shop2 != null:
-			shop2.set_ambient_lines([
-				"Fresh figs from the lower terrace — while the wells still hold!",
-				"Don't step near the northern gate without a flask or two.",
-			])
+			_give_voice(shop2, "shopper")
 		# Bustling Market Quarter clutter: spoked handcarts, tiered produce, Greek pottery, draped cloth rack & planters!
 		if clutter_kit != null:
 			for mclut in [
@@ -494,11 +465,7 @@ static func build() -> StratumFloor:
 		floor_map.add_child(inn_st)
 		floor_map.extra_interactables.append(inn_st)
 		if inn_npc != null:
-			inn_npc.set_ambient_lines([
-				"Warm hearth, dry benches — come refill your flasks!",
-				"Folks say the ground under Chalkhead hums like a bell at midnight.",
-				"Archivist Orin's looking for someone brave enough to head north.",
-			], "Innkeeper", "innkeeper")
+			_give_voice(inn_npc, "innkeeper", "Innkeeper", "innkeeper")
 
 		# Mira's Apothecary Shop & Herbalist — facing SOUTH-EAST (+Z) directly toward the camera!
 		var apoth_pos := Vector3(11.4, 0.0, 12.0)
@@ -516,10 +483,7 @@ static func build() -> StratumFloor:
 		floor_map.add_child(herb_st)
 		floor_map.extra_interactables.append(herb_st)
 		if mira_npc != null:
-			mira_npc.set_ambient_lines([
-				"Sage, chalk-root, and brightwater — tonics keep delvers walking.",
-				"Drink Stone Skin before a Guardian chamber, not after!",
-			], "Mira · Apothecary", "mira")
+			_give_voice(mira_npc, "mira", "Mira · Apothecary", "mira")
 
 		# FRONTIER RESIDENTIAL HOMES QUARTER — 6 Distinct Inhabited Town Homes!
 		var homes: Array[Array] = [
@@ -542,7 +506,7 @@ static func build() -> StratumFloor:
 			floor_map.add_child(h_smoke)
 			var res_npc: String = String(hspec[5])
 			if not res_npc.is_empty():
-				_place_npc(floor_map, npc_kit, res_npc, hpos + (hspec[6] as Vector3), hyaw, "idle", 0.7 * float(hi + 1))
+				_give_voice(_place_npc(floor_map, npc_kit, res_npc, hpos + (hspec[6] as Vector3), hyaw, "idle", 0.7 * float(hi + 1)), "villager")
 
 		# Lived-in Tavern East Patio, Apothecary Herb Garden & Residential Lane Clutter!
 		if clutter_kit != null:
@@ -575,52 +539,34 @@ static func build() -> StratumFloor:
 		Vector3(-4.2, 0.0, 3.8), Vector3(4.6, 0.0, 3.8), Vector3(4.6, 0.0, -2.6), Vector3(-4.2, 0.0, -2.6)
 	], 1.35, 0.4)
 	if walk1 != null:
-		walk1.set_ambient_lines([
-			"Did you hear the well humming again? Gives me chills.",
-			"Archivist Orin's up by the Guild Hall if you're taking contracts.",
-		])
+		_give_voice(walk1, "villager")
 	var walk2 := _place_strolling_npc(floor_map, npc_kit, "NPC_Townsman", [
 		Vector3(2.8, 0.0, 13.5), Vector3(2.8, 0.0, -14.0), Vector3(-2.6, 0.0, -14.0), Vector3(-2.6, 0.0, 13.5)
 	], 1.50, 1.8)
 	if walk2 != null:
-		walk2.set_ambient_lines([
-			"The dry aqueduct leads straight north into the old Chalk Foundations.",
-			"Watch your footing outside the gate — stalkers prowl the ridge.",
-		])
+		_give_voice(walk2, "villager")
 	var walk3 := _place_strolling_npc(floor_map, npc_kit, "NPC_Miner", [
 		Vector3(-12.5, 0.0, 1.2), Vector3(-4.5, 0.0, 1.2), Vector3(-4.5, 0.0, 9.2), Vector3(-10.5, 0.0, 9.2)
 	], 1.25, 2.7)
 	if walk3 != null:
-		walk3.set_ambient_lines([
-			"Pick's sharp, pack's light — only way to come back up.",
-			"Sera can fuse duplicate gear at the Lithic Crucible.",
-		])
+		_give_voice(walk3, "miner")
 	var walk4 := _place_strolling_npc(floor_map, npc_kit, "NPC_Scholar", [
 		Vector3(-9.5, 0.0, -5.0), Vector3(8.5, 0.0, -5.0), Vector3(11.0, 0.0, -10.5), Vector3(-9.5, 0.0, -10.5)
 	], 1.20, 3.5)
 	if walk4 != null:
-		walk4.set_ambient_lines([
-			"Every secret uncovered on Floor 1 convinces another specialist to join camp!",
-			"The Ancients sealed their chambers behind old rubble and crates.",
-		])
+		_give_voice(walk4, "scholar")
 	# Market Quarter shoppers strolling between the Pavilion & Market Stalls!
 	var walk5 := _place_strolling_npc(floor_map, npc_kit, "NPC_Townswoman", [
 		Vector3(11.5, 0.0, -1.5), Vector3(17.8, 0.0, -1.5), Vector3(17.8, 0.0, 4.4), Vector3(11.5, 0.0, 4.4)
 	], 1.20, 1.1)
 	if walk5 != null:
-		walk5.set_ambient_lines([
-			"Bram's selling tonics at the pavilion, and Mira brews down south.",
-			"Have you seen the Town Stash? Keeps your spare relics safe.",
-		])
+		_give_voice(walk5, "shopper")
 	# South Homes Lane neighbor walking past Tavern, Homes & Apothecary!
 	var walk6 := _place_strolling_npc(floor_map, npc_kit, "NPC_Townsman", [
 		Vector3(-11.0, 0.0, 18.2), Vector3(10.5, 0.0, 18.2), Vector3(10.5, 0.0, 16.0), Vector3(-11.0, 0.0, 16.0)
 	], 1.30, 2.2)
 	if walk6 != null:
-		walk6.set_ambient_lines([
-			"Evening at The Sunken Flask beats another night watching the ridge.",
-			"Three chimneys cracked last week when the Shelf shifted.",
-		])
+		_give_voice(walk6, "villager")
 
 	# Village garden timber fences, wildflowers, shade trees, wagons & sunlit pollen!
 	for fspec in [
@@ -750,6 +696,17 @@ static func build() -> StratumFloor:
 	if clutter_kit != null:
 		clutter_kit.free()
 	return floor_map
+
+
+## What people say to a passer-by follows the act the campaign has reached. Named people also
+## get their quest marker.
+static func _give_voice(npc: TownNpc3D, group: String, title: String = "", npc_id: String = "") -> void:
+	if npc == null:
+		return
+	var act_id := String(GameState.delve.get_current_act().get("id", ""))
+	npc.set_ambient_lines(DataLoader.get_ambient_lines(group, act_id, "town"), title, npc_id)
+	if not npc_id.is_empty():
+		npc.set_quest_marker(GameState.get_npc_marker(npc_id, -2))
 
 
 static func _place_npc(floor_map: StratumFloor, kit: Node3D, prop: String, pos: Vector3, yaw: float, style: String, phase: float) -> TownNpc3D:

@@ -694,6 +694,30 @@ static func is_act_open(act: Dictionary) -> bool:
 	return not act["leads"].is_empty() and int(act.get("needs_floor", 0)) <= get_deepest_built_floor()
 
 
+## Story card for an act that has just ended, or {} when there is nothing new to tell. Each
+## is told once: { id, finished: act, next: act or {} after the last one }.
+func take_act_briefing() -> Dictionary:
+	var finished: Dictionary = {}
+	var next: Dictionary = {}
+	for act: Dictionary in get_data().get("acts", []):
+		if not is_act_open(act):
+			break
+		if not act["leads"].all(is_lead_complete):
+			next = act
+			break
+		finished = act
+	if finished.is_empty():
+		return {}
+	# With floors still missing, an act can be the last for now without being the end.
+	if next.is_empty() and finished != get_data()["acts"].back():
+		return {}
+	var id := "act_after_%s" % finished["id"]
+	if has_seen_tutorial(id):
+		return {}
+	mark_tutorial_seen(id)
+	return {"id": id, "finished": finished, "next": next}
+
+
 ## The first act with a lead left to follow, or the last open act.
 func get_current_act() -> Dictionary:
 	var latest: Dictionary = {}

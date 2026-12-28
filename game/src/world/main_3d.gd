@@ -172,6 +172,7 @@ func _on_continue_save(slot: int) -> void:
 	_player.locked = false
 	var ck_note := " · Use the Guild Waystone to fast travel" if not GameState.attuned_floors.is_empty() else " · Walk north onto The Pale Shelf"
 	_hud.show_toast("Loaded Slot %d · Chalkhead Town%s" % [slot, ck_note], Color(0.86, 0.90, 0.96), MobileHUD.ToastPriority.LEVEL)
+	_maybe_show_act_briefing()
 
 
 func _on_new_delve(slot: int, start_at_town: bool, class_id: String = "delver") -> void:
@@ -313,6 +314,7 @@ func _change_floor(floor_number: int, at_anchor: bool) -> void:
 	_changing_floor = false
 	if floor_number == 1 and not GameState.delve.is_scouted(GameState.delve.current_ruin_id):
 		_maybe_show_floor1_survey_tutorial()
+	_maybe_show_act_briefing()
 
 
 func _get_anchor_spawn() -> Vector3:
@@ -431,6 +433,8 @@ func _use_camp_station(station: CampStation3D) -> void:
 					"OPEN FORGE & TONICS",
 					func() -> void: _hud.open_modal(CharacterModal.Tab.ENCHANT)
 				)
+				if zone == "town":
+					_hud.show_town_quests("sera")
 		"merchant_town":
 			AudioManager.play_sfx("skill_guard", 0.03, -6.0)
 			var act_id := String(GameState.delve.get_current_act().get("id", "act_1"))
@@ -449,15 +453,18 @@ func _use_camp_station(station: CampStation3D) -> void:
 				"BUY TONICS / IMBUE",
 				func() -> void: _hud.open_modal(CharacterModal.Tab.ENCHANT)
 			)
+			_hud.show_town_quests("bram")
 		"apothecary_town":
 			AudioManager.play_sfx("skill_guard", 0.03, -6.0)
+			var mira_said := _hear("mira", "town")
 			if station.linked_npc != null:
-				station.linked_npc.say("Chalk-root and brightwater — tonics keep delvers breathing!", 5.0, Color(0.56, 0.96, 0.88))
+				station.linked_npc.say(mira_said, 5.0, Color(0.56, 0.96, 0.88))
 			_hud.open_story_dialogue(
 				"Mira",
 				"Chalkhead Apothecary",
 				Color(0.46, 0.94, 0.84),
 				[
+					mira_said,
 					"Fresh distillations, bottled before dawn. The chalk-dust below ruins a lung faster than a husk ruins armor.",
 					"If you uncover an ancient Alchemical Basin hidden on Floor 1 of the ruins, my colleague Ibbet will haul a field still straight to your Delve Camp.",
 				],
@@ -465,6 +472,7 @@ func _use_camp_station(station: CampStation3D) -> void:
 				"BUY TONICS / IMBUE",
 				func() -> void: _hud.open_modal(CharacterModal.Tab.ENCHANT)
 			)
+			_hud.show_town_quests("mira")
 		"crucible":
 			_hud.open_modal(CharacterModal.Tab.CRUCIBLE)
 		"stash":
@@ -482,7 +490,7 @@ func _use_camp_station(station: CampStation3D) -> void:
 		"innkeeper":
 			GameState.rest()
 			SaveManager.auto_save()
-			var inn_said := DataLoader.get_dialogue("bram", GameState.delve.get_current_act()["id"], "town")
+			var inn_said := _hear("innkeeper", "town")
 			var quote := inn_said if not inn_said.is_empty() else "Warm hearth, dry benches — catch your breath before the road north."
 			if station.linked_npc != null:
 				station.linked_npc.say(quote, 5.0, Color(1.0, 0.86, 0.54))
@@ -493,12 +501,13 @@ func _use_camp_station(station: CampStation3D) -> void:
 				Color(1.0, 0.80, 0.44),
 				[
 					quote,
-					"Your Health and Energy flasks are topped off. Folks say Archivist Orin up at the Guild Hall is paying good coin for anyone willing to chart the dry aqueduct.",
+					"Your Health and Energy flasks are topped off. Mind the third stair on your way out. It is lower than it looks.",
 				],
 				{},
 				"OPEN SURVEY BOARD",
 				_hud.open_survey_board
 			)
+			_hud.show_town_quests("innkeeper")
 		"archivist":
 			GameState.rest()
 			SaveManager.auto_save()
@@ -536,6 +545,8 @@ func _use_camp_station(station: CampStation3D) -> void:
 				"OPEN SURVEY BOARD",
 				_hud.open_survey_board
 			)
+			if zone == "town":
+				_hud.show_town_quests("orin")
 		_:
 			if station.station_id.begins_with("crew_"):
 				var mid := station.station_id.substr(5)
@@ -553,7 +564,11 @@ func _use_camp_station(station: CampStation3D) -> void:
 					elif mid == "merchant" or mid == "tonic_brewer":
 						svc_label = "BUY TONICS / IMBUE"
 						svc_cb = func() -> void: _hud.open_modal(CharacterModal.Tab.ENCHANT)
-					_hud.open_crew_dialogue(member, "", svc_label, svc_cb)
+					_hud.open_crew_dialogue(member, _hear(mid, "camp"), svc_label, svc_cb)
+
+
+func _hear(speaker: String, zone: String) -> String:
+	return DataLoader.get_dialogue(speaker, String(GameState.delve.get_current_act().get("id", "")), zone)
 
 
 func _use_anchor() -> void:
@@ -632,21 +647,53 @@ func _complete_floor1_survey() -> void:
 				if m_npc != null:
 					m_npc.say("Camp's up! Talk to me and your new specialists — look for the gold ! marks!", 6.5, Color(1.0, 0.88, 0.52))
 				break
+	_maybe_show_act_briefing()
 
 
 func _refresh_npc_quest_markers() -> void:
 	if _floor == null:
 		return
 	for ex in _floor.extra_interactables:
-		if ex is CampStation3D:
-			var cs := ex as CampStation3D
-			var npc := cs.linked_npc
-			if npc == null or not is_instance_valid(npc):
-				continue
-			if npc.npc_id == "orin" and _floor.floor_number == -2:
-				npc.set_quest_marker("" if GameState.delve.is_scouted("chalk_foundations") else "offer")
-			elif not npc.npc_id.is_empty() and not DelveTracker.get_crew_def(npc.npc_id).is_empty():
-				npc.set_quest_marker(GameState.delve.get_member_quest_state(npc.npc_id))
+		var station := ex as CampStation3D
+		if station != null and is_instance_valid(station.linked_npc) and not station.linked_npc.npc_id.is_empty():
+			station.linked_npc.set_quest_marker(GameState.get_npc_marker(station.linked_npc.npc_id, _floor.floor_number))
+
+
+## When an act has ended, tells what it changed and what comes next. Only in town or camp, so
+## it never opens over a fight.
+func _maybe_show_act_briefing() -> void:
+	if _inspect_mode or _in_title_menu or not GameState.is_safe_hub():
+		return
+	var briefing := GameState.delve.take_act_briefing()
+	if briefing.is_empty():
+		return
+	SaveManager.auto_save()
+	AudioManager.play_sfx("level_up", 0.02, -3.0)
+	var finished: Dictionary = briefing["finished"]
+	var next: Dictionary = briefing["next"]
+	var sections: Array[Dictionary] = [
+		{"heading": "%s  ·  COMPLETE" % finished["name"], "body": String(finished["closing"]), "color_hex": "#f2cb68"},
+	]
+	if next.is_empty():
+		sections.append({
+			"heading": "CHALKHEAD STANDS",
+			"body": "The well runs. The bell rings when somebody rings it. The Guild keeps the camp open, because the stairs are still there, and because you will want to know what is behind the door.",
+			"color_hex": "#6fe8ff",
+		})
+	else:
+		sections.append({"heading": String(next["name"]), "body": String(next["summary"]), "color_hex": "#6fe8ff"})
+		var lead: Dictionary = GameState.delve.get_current_lead()
+		if not lead.is_empty():
+			sections.append({
+				"heading": "NEXT  ·  %s" % String(lead["name"]).to_upper(),
+				"body": "%s\n%s" % [lead["brief"], lead["objective"]["text"]],
+				"color_hex": "#7ee8a8",
+			})
+	_hud.open_tutorial_briefing(
+		String(finished["name"] if next.is_empty() else next["name"]).to_upper(),
+		"The Archivist Guild  ·  For the record", Color(1.0, 0.84, 0.42), sections,
+		"CONTINUE" if next.is_empty() else "GO ON"
+	)
 
 
 func _maybe_show_floor1_survey_tutorial() -> void:

@@ -470,6 +470,12 @@ func open_story_dialogue(
 	)
 
 
+## Call right after open_story_dialogue() for someone who also gives town quests.
+func show_town_quests(npc_id: String) -> void:
+	if _dialogue_modal != null and _dialogue_modal.visible:
+		_dialogue_modal.show_town_quests(npc_id)
+
+
 func open_tutorial_briefing(
 	title: String,
 	subtitle: String,
