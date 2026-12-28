@@ -98,7 +98,11 @@ func _run() -> void:
 		"town quests": _test_town_quests,
 		"act transitions": _test_act_transitions,
 		"ambient lines": _test_ambient_lines,
+		"elites": _test_elites,
+		"bosses": _test_bosses,
 	}
+	_group = "scripts"
+	_check(_log.messages.is_empty(), "every script loads: %s" % "; ".join(_log.messages))
 	for group: String in groups:
 		if not only.is_empty() and not group.contains(only):
 			continue
@@ -1074,3 +1078,80 @@ func _test_ambient_lines() -> void:
 		for line: Dictionary in groups[group]:
 			_check(line.get("acts", []).all(func(id: String) -> bool: return acts.has(id)), "%s line acts" % group)
 			_check(String(line["text"]).length() <= 110, "%s fits a bubble: %s" % [group, line["text"]])
+
+
+# --- Elites and bosses -----------------------------------------------------------------------
+
+func _test_elites() -> void:
+	var Elites: GDScript = load("res://src/combat/elite_modifiers.gd")
+	var Husk: GDScript = load("res://src/entities/enemy_husk_3d.gd")
+	var Stalker: GDScript = load("res://src/entities/enemy_stalker_3d.gd")
+	var config: Dictionary = Elites.get_config()
+	_equal(config["modifiers"].size(), 5, "five modifiers")
+	for i in range(30):
+		_equal(Elites.roll_count(1, _rng(i)), 0, "no elites on Floor 1")
+		_check(Elites.roll_count(2, _rng(i)) in [1, 2] and Elites.roll_count(8, _rng(i)) == 2, "one or two deeper down")
+	_equal([Elites.get_modifier_count(2), Elites.get_modifier_count(4), Elites.get_modifier_count(5)], [1, 1, 2], "modifiers by depth")
+	for info: Dictionary in config["modifiers"]:
+		var stalker: Node3D = Stalker.new()
+		var given: Array = Elites.promote(stalker, _rng(1), 1, [info["id"]])
+		_equal(given, [info["id"]], "%s can be forced" % info["id"])
+		_equal(Elites.get_title(stalker), "%s Chalk Stalker" % info["name"], "nameplate")
+		_check(Elites.is_elite(stalker) and Elites.promote(stalker, _rng(1)).is_empty(), "promoted once")
+		_equal(Delve.kind_of(stalker), "stalker", "still a stalker for quests")
+		_equal(stalker.status.xp_mult, 2.0, "double XP")
+		_check(is_equal_approx(stalker.scale.x, 1.18), "a head taller")
+		stalker.free()
+	for i in range(12):
+		var husk: Node3D = Husk.new()
+		var pair: Array = Elites.promote(husk, _rng(i), 2)
+		_check(pair.size() == 2 and pair[0] != pair[1], "two different modifiers")
+		_check(not pair.has("calcified"), "no Calcified Calcified Husk")
+		husk.free()
+
+	var plain: Node3D = Stalker.new()
+	var fast: Node3D = Stalker.new()
+	var stone: Node3D = Stalker.new()
+	var warded: Node3D = Stalker.new()
+	Elites.promote(fast, _rng(1), 1, ["frenzied"])
+	Elites.promote(stone, _rng(1), 1, ["calcified"])
+	Elites.promote(warded, _rng(1), 1, ["harmonic_ward"])
+	_equal([plain.status.get_move_mult(), fast.status.haste], [1.0, 1.25], "Frenzied is 25% faster")
+	_check(is_equal_approx(stone.hp_mult / fast.hp_mult, 1.45), "Calcified has 45% more health")
+	plain.status.take_hit(5.0, true)
+	_check(plain.status.staggers(), "heavy hits stagger")
+	stone.status.take_hit(5.0, true)
+	_check(not stone.status.staggers(), "but not a Calcified one")
+	stone.status.take_hit(5.0, true)
+	stone.status.take_hit(5.0, true)
+	_check(stone.status.staggers(), "until the third")
+	warded.status.ward_up = true
+	_check(warded.status.get_type_mult("physical") < 0.5, "a ward turns iron aside")
+	_equal(warded.status.get_type_mult("harmonic"), 1.0, "but not a harmonic strike")
+	plain.status.apply_sunder(0.2, 5.0)
+	_check(is_equal_approx(plain.status.take_hit(10.0, false), 12.0), "sundered armor")
+	for enemy: Node3D in [plain, fast, stone, warded]:
+		enemy.free()
+
+
+func _test_bosses() -> void:
+	var Guardian: GDScript = load("res://src/entities/enemy_guardian_3d.gd")
+	var titles: Array = []
+	for spec: Array in [["collapsed_cistern", 2, "Warden"], ["chalk_foundations", 4, "Guardian"], ["chalk_foundations", 8, "Sovereign"]]:
+		var boss: Dictionary = Guardian.get_boss(spec[0], spec[1])
+		_check(String(boss["title"]).contains(spec[2]), "%s Floor %d is the %s" % spec)
+		_check(not String(boss["subtitle"]).is_empty() and not titles.has(boss["title"]), "its own name")
+		titles.append(boss["title"])
+		for attack: String in boss["attacks"]:
+			_check(Guardian.ATTACKS.has(attack), "%s knows %s" % [boss["id"], attack])
+		_check(boss["attacks"].values().any(func(phase: float) -> bool: return phase == 1.0), "something to do in phase 1")
+		var last := 1.0
+		for wave: Dictionary in boss.get("summons", []):
+			_check(float(wave["at"]) < last, "waves come in order")
+			last = float(wave["at"])
+			for kind: String in wave["kinds"]:
+				_check(Delve.ENEMY_KINDS.has(kind), "%s summons %s" % [boss["id"], kind])
+	_equal(Guardian.get_boss("somewhere_new", 3)["id"], "stratum_guardian", "unknown ruins get the classic boss")
+	_equal(Guardian.get_boss("collapsed_cistern", 2)["scale"], 0.88, "a smaller Warden")
+	_equal(Guardian.get_boss("chalk_foundations", 8)["scale"], 1.18, "a larger Sovereign")
+	_equal(Guardian.get_boss("chalk_foundations", 8)["summons"].map(func(w: Dictionary) -> float: return w["at"]), [0.6, 0.3], "waves at 60% and 30%")

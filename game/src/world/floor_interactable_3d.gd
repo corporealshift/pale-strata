@@ -46,6 +46,8 @@ func _add_mesh(mesh: Mesh, pos: Vector3, mat: Material) -> MeshInstance3D:
 static func glow_material(color: Color, energy: float) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
+	if color.a < 1.0:
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.emission_enabled = true
 	mat.emission = color
 	mat.emission_energy_multiplier = energy

@@ -14,6 +14,7 @@ static func populate(built: StratumFloor, run_seed: int, player: Player3D) -> vo
 			continue
 		if room == built.exit_room and StratumGenerator.is_guardian_floor(built.floor_number):
 			var guardian := StratumGuardian3D.new()
+			guardian.boss = StratumGuardian3D.get_boss(GameState.delve.current_ruin_id, built.floor_number)
 			built.guardian = guardian
 			spawn(built, guardian, "StratumGuardian", built.get_room_center(room))
 			continue
@@ -21,13 +22,40 @@ static func populate(built: StratumFloor, run_seed: int, player: Player3D) -> vo
 		var members := _pick_members(config, built.floor_number, room, is_side, quiet_rooms, rng)
 		if members.size() <= 1:
 			quiet_rooms += 1
-		var elite_chance := 0.36 if is_side else 0.22
-		var want_elite := members.size() >= 2 and rng.randf() < elite_chance
 		for idx in range(members.size()):
 			var member: String = members[idx]
 			var spot := _find_spot(built, built.rooms[room]["rect"], rng)
 			if spot != Vector3.INF:
-				spawn_kind(built, member, spot, want_elite and idx == 0, rng)
+				spawn_kind(built, member, spot)
+	_promote_elites(built, rng)
+
+
+static func _promote_elites(built: StratumFloor, rng: RandomNumberGenerator) -> void:
+	var candidates := built.enemies.filter(func(enemy: Node3D) -> bool: return enemy != built.guardian)
+	for i in range(mini(EliteModifiers.roll_count(built.floor_number, rng), candidates.size())):
+		var chosen: Node3D = candidates.pop_at(rng.randi_range(0, candidates.size() - 1))
+		EliteModifiers.promote(chosen, rng, EliteModifiers.get_modifier_count(built.floor_number))
+
+
+## Adds a group in a ring around a point of a floor that is already being played. Whoever
+## calls this connects their `killed` signals.
+static func spawn_wave(built: StratumFloor, kinds: Array, center: Vector3, distance: float) -> Array[Node3D]:
+	var spawned: Array[Node3D] = []
+	var start := randf() * TAU
+	for i in range(kinds.size()):
+		var spot := Vector3.INF
+		for attempt in range(12):
+			var angle := start + TAU * i / kinds.size() + attempt * 0.55
+			var candidate := center + Vector3.RIGHT.rotated(Vector3.UP, angle) * distance * (1.0 - 0.05 * attempt)
+			if built.is_clear_for_spawn(candidate, 0.7):
+				spot = Vector3(candidate.x, 0.0, candidate.z)
+				break
+		if spot == Vector3.INF:
+			spot = built.clamp_to_floor(center + Vector3(1.6, 0.0, 0.0).rotated(Vector3.UP, start + i), 0.9)
+		var enemy := spawn_kind(built, kinds[i], spot)
+		CombatVFX3D.spawn_self_pulse(built, spot, 1.8, Color(0.72, 0.42, 1.0))
+		spawned.append(enemy)
+	return spawned
 
 
 static func get_hp_multiplier(floor_number: int) -> float:
@@ -43,7 +71,7 @@ static func _scale(key: String, floor_number: int) -> float:
 	return float(config[key + "_base"]) * (1.0 + float(config[key + "_per_floor"]) * (floor_number - 1))
 
 
-static func spawn_kind(built: StratumFloor, kind: String, pos: Vector3, make_elite: bool = false, rng: RandomNumberGenerator = null) -> Node3D:
+static func spawn_kind(built: StratumFloor, kind: String, pos: Vector3) -> Node3D:
 	var count := built.enemies.size()
 	var enemy: Node3D = null
 	var node_name := ""
@@ -74,19 +102,16 @@ static func spawn_kind(built: StratumFloor, kind: String, pos: Vector3, make_eli
 		_:
 			push_error("FloorPopulation: unknown enemy '%s'" % kind)
 			return null
-	return spawn(built, enemy, node_name, pos, make_elite, rng)
+	return spawn(built, enemy, node_name, pos)
 
 
-static func spawn(built: StratumFloor, enemy: Node3D, node_name: String, pos: Vector3, make_elite: bool = false, rng: RandomNumberGenerator = null) -> Node3D:
+static func spawn(built: StratumFloor, enemy: Node3D, node_name: String, pos: Vector3) -> Node3D:
 	enemy.name = node_name
 	enemy.position = pos + Vector3(0.0, 0.08, 0.0)
 	enemy.set("target_player", built.player)
 	enemy.set("floor_map", built)
 	enemy.set("hp_mult", get_hp_multiplier(built.floor_number))
 	enemy.set("damage_mult", get_damage_multiplier(built.floor_number))
-	if make_elite:
-		var erng := rng if rng != null else RandomNumberGenerator.new()
-		EliteModifiers.promote(enemy, erng)
 	built.add_child(enemy)
 	built.enemies.append(enemy)
 	return enemy

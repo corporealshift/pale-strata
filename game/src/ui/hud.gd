@@ -50,6 +50,7 @@ var _dialogue_modal: NpcDialogueModal
 var _interact_btn: Button
 var _boss_box: VBoxContainer
 var _boss_name: Label
+var _boss_subtitle: Label
 var _boss_bar: ProgressBar
 var _fade: ColorRect
 var _pressed_btn: Button
@@ -333,6 +334,9 @@ func _build_ui() -> void:
 	_boss_name = UiKit.label("", 17, Color(0.62, 0.93, 1.0))
 	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_box.add_child(_boss_name)
+	_boss_subtitle = UiKit.label("", 13, UiKit.DIM)
+	_boss_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_box.add_child(_boss_subtitle)
 	_boss_bar = _make_bar(Color(0.30, 0.80, 0.92), Color(0.06, 0.09, 0.12, 0.9))
 	_boss_bar.max_value = 1.0
 	_boss_bar.step = 0.0
@@ -526,9 +530,11 @@ func set_interaction(prompt: String) -> void:
 	_interact_btn.text = prompt
 
 
-func show_boss(boss_name: String, health_ratio: float) -> void:
+func show_boss(boss_name: String, health_ratio: float, subtitle: String = "") -> void:
 	_boss_box.visible = true
 	_boss_name.text = boss_name
+	_boss_subtitle.text = subtitle
+	_boss_subtitle.visible = not subtitle.is_empty()
 	_boss_bar.value = health_ratio
 
 

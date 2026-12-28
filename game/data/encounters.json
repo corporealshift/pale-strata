@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "rho_hook_note": "What makes one floor differ from the next: elite modifiers, named bosses, strata anomalies and cursed chests. Names, titles and texts are free to rewrite. Elite and boss behaviour is picked by id in elite_modifiers.gd and enemy_guardian_3d.gd; 'attacks' maps an attack to the first phase that uses it.",
+  "elites": {
+    "first_floor": 2,
+    "two_modifiers_from_floor": 5,
+    "rare_drops_from_floor": 4,
+    "hp_mult": 1.35,
+    "damage_mult": 1.2,
+    "xp_mult": 2.0,
+    "scale": 1.18,
+    "modifiers": [
+      { "id": "frenzied", "name": "Frenzied", "color_hex": "#ff6a30", "speed": 1.25 },
+      { "id": "calcified", "name": "Calcified", "color_hex": "#e6dcc0", "hp_mult": 1.45, "hits_per_stagger": 3 },
+      { "id": "harmonic_ward", "name": "Harmonic-Ward", "color_hex": "#43e6ff", "ward_mult": 0.3, "ward_hits": 6, "ward_down_seconds": 7.0 },
+      { "id": "leeching", "name": "Leeching", "color_hex": "#7be08c", "leech": 1.2 },
+      { "id": "earthshaker", "name": "Earthshaker", "color_hex": "#ffbf47", "shock_every": 5.5, "shock_windup": 1.05, "shock_radius": 3.8, "shock_damage": 16.0 }
+    ]
+  },
+  "bosses": [
+    {
+      "id": "stratum_guardian",
+      "ruin": "chalk_foundations", "floor": 4,
+      "title": "Stratum Guardian", "subtitle": "Warden of the First Seal",
+      "color_hex": "#47ebff",
+      "scale": 1.0, "hp_mult": 1.0, "damage_mult": 1.0, "speed": 1.0, "xp_mult": 1.0,
+      "attacks": { "cleave": 1, "slam": 1, "volley": 2 },
+      "ring_from_phase": 2,
+      "core": { "at": 0.5, "seconds": 7.0, "type": "harmonic", "mult": 1.5, "text": "Core exposed  ·  Harmonic strikes ring true" }
+    },
+    {
+      "id": "cistern_warden",
+      "ruin": "collapsed_cistern", "floor": 2,
+      "title": "Collapsed Cistern Warden", "subtitle": "Keeper of the Measured Water",
+      "color_hex": "#3fd9b0",
+      "scale": 0.88, "hp_mult": 0.8, "damage_mult": 0.92, "speed": 1.35, "xp_mult": 0.8,
+      "attacks": { "cleave": 1, "sweep": 1, "volley": 2 },
+      "summons": [{ "at": 0.5, "kinds": ["stalker", "stalker"], "text": "The Warden calls the drowned hunters" }]
+    },
+    {
+      "id": "copper_root_sovereign",
+      "ruin": "chalk_foundations", "floor": 8,
+      "title": "Copper Root Sovereign", "subtitle": "What the Roots Were Fed",
+      "color_hex": "#5fe07a",
+      "scale": 1.18, "hp_mult": 1.12, "damage_mult": 1.0, "speed": 1.0, "xp_mult": 1.6,
+      "attacks": { "cleave": 1, "cone": 1, "nova": 1, "slam": 3 },
+      "summons": [
+        { "at": 0.6, "kinds": ["acolyte", "dredger"], "text": "The roots send up their gardeners" },
+        { "at": 0.3, "kinds": ["dredger", "acolyte", "dredger"], "text": "The roots send up everything they have" }
+      ]
+    }
+  ],
+  "cursed_chest": {
+    "first_floor": 2,
+    "chance": 0.25,
+    "guards": [3, 4],
+    "gold": [45, 80],
+    "shards": [4, 7],
+    "relic_chance": 0.22,
+    "notice": "Ambush! Defeat the guardians to unseal the Cursed Reliquary!"
+  },
+  "anomalies": {
+    "first_floor": 2,
+    "chance": 0.4,
+    "kinds": [
+      {
+        "id": "rich_quartz_veins", "name": "Rich Quartz Veins", "color_hex": "#ffd76a",
+        "text": "+50% gold and shards here",
+        "modifiers": [{ "key": "gold_find_pct", "value": 0.5 }, { "key": "shard_find_pct", "value": 0.5 }]
+      },
+      {
+        "id": "resonant_tremors", "name": "Resonant Tremors", "color_hex": "#5fe3ff",
+        "text": "Your skills hit 20% harder, but everything moves faster",
+        "modifiers": [{ "key": "damage_pct", "value": 0.2 }, { "key": "energy_regen_pct", "value": 0.15 }],
+        "enemy_speed": 1.15
+      },
+      {
+        "id": "dense_calcification", "name": "Dense Calcification", "color_hex": "#e8dfc6",
+        "text": "+25% XP, more crates, and more elites",
+        "modifiers": [{ "key": "xp_pct", "value": 0.25 }],
+        "extra_crates": 2,
+        "extra_elites": 1
+      },
+      {
+        "id": "thin_strata", "name": "Thin Strata", "color_hex": "#b9a2ff",
+        "text": "Skills cost 15% less energy",
+        "modifiers": [{ "key": "energy_cost_pct", "value": -0.15 }]
+      }
+    ]
+  }
+}

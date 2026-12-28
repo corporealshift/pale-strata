@@ -38,9 +38,10 @@ func on_enemy_killed(enemy: Node3D) -> void:
 		_drop_guardian_hoard(pos)
 		return
 	if EliteModifiers.is_elite(enemy):
+		var deep := floor_map.floor_number >= int(EliteModifiers.get_config()["rare_drops_from_floor"])
 		var roll := _rng.randf()
-		var rar := "unique" if roll < 0.14 else ("rare" if roll < 0.62 else "magic")
-		spawn_item(ItemGenerator.roll(floor_map.item_level + 1, _rng, rar), pos)
+		var rarity := "unique" if roll < (0.14 if deep else 0.05) else ("rare" if deep or roll < 0.40 else "magic")
+		spawn_item(ItemGenerator.roll(floor_map.item_level + 1, _rng, rarity), pos)
 		_drop_gold(pos, "gold")
 		_drop_gold(pos, "gold")
 		return
@@ -60,7 +61,7 @@ func _drop_gold(pos: Vector3, prefix: String) -> void:
 	var amount := _rng.randi_range(int(_drops[prefix + "_min"]), int(_drops[prefix + "_max"]))
 	var floor_bonus := maxi(0, floor_map.floor_number - 1)
 	var pile := GroundGold3D.new()
-	pile.amount = maxi(1, roundi(amount * (1.0 + float(_drops["gold_per_floor"]) * floor_bonus)))
+	pile.amount = maxi(1, GameState.scale_found_gold(roundi(amount * (1.0 + float(_drops["gold_per_floor"]) * floor_bonus))))
 	_place(pile, pos)
 
 

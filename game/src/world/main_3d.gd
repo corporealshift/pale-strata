@@ -797,7 +797,14 @@ func _on_enemy_killed(enemy: Node3D) -> void:
 func _connect_guardian(guardian: StratumGuardian3D) -> void:
 	guardian.shake_requested.connect(_add_shake)
 	guardian.health_changed.connect(func(ratio: float) -> void:
-		_hud.show_boss(StratumGuardian3D.DISPLAY_NAME, ratio)
+		_hud.show_boss(guardian.get_title(), ratio, guardian.get_subtitle())
+	)
+	guardian.announced.connect(func(text: String) -> void:
+		_hud.show_boss(guardian.get_title(), guardian.get_health_ratio(), guardian.get_subtitle())
+		_hud.show_toast(text, Color(1.0, 0.80, 0.46), MobileHUD.ToastPriority.LEVEL)
+	)
+	guardian.reinforcement_spawned.connect(func(enemy: Node3D) -> void:
+		enemy.connect("killed", _on_enemy_killed)
 	)
 	guardian.engaged_changed.connect(func(engaged: bool) -> void:
 		_floor.descent.set_label_visible(not engaged)
@@ -818,7 +825,7 @@ func _connect_guardian(guardian: StratumGuardian3D) -> void:
 		else:
 			SaveManager.auto_save()
 			_hud.show_toast(
-				"The Guardian falls  ·  The descent is open", Color(0.62, 0.93, 1.0), MobileHUD.ToastPriority.LEVEL
+				"%s falls  ·  The descent is open" % guardian.get_title(), Color(0.62, 0.93, 1.0), MobileHUD.ToastPriority.LEVEL
 			)
 	)
 

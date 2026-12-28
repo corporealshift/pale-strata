@@ -15,6 +15,8 @@ var sets_by_id: Dictionary = {}
 var affixes_by_id: Dictionary = {}
 var enchantments_by_id: Dictionary = {}
 var tonics_by_id: Dictionary = {}
+## Elites, bosses, cursed chests and floor anomalies
+var encounters: Dictionary = {}
 var camp_rumors: Dictionary = {}
 ## Prices and effects of the specialists' services
 var camp_services: Dictionary = {}
@@ -32,6 +34,7 @@ const MODIFIER_KEYS: Array[String] = [
 	"damage_flat", "skill_rank", "max_health", "max_energy", "health_on_hit", "light_radius_pct",
 	"move_speed_pct", "guard_seconds", "health_on_kill", "energy_on_kill", "skill_xp_pct",
 	"energy_on_hit", "relic_find_pct", "salvage_pct", "tonic_duration_pct",
+	"energy_cost_pct", "xp_pct", "gold_find_pct", "shard_find_pct",
 ]
 
 
@@ -63,6 +66,10 @@ func reload_all() -> void:
 	for entry in perks_doc.get("perks", []):
 		perks_by_id[String(entry["id"])] = entry
 	_validate_perks()
+
+	encounters = _load_json("res://data/encounters.json")
+	for anomaly: Dictionary in encounters.get("anomalies", {}).get("kinds", []):
+		_validate_modifiers(String(anomaly["id"]), anomaly["modifiers"])
 
 	enchantments_by_id.clear()
 	var ench_doc := _load_json("res://data/enchantments.json")

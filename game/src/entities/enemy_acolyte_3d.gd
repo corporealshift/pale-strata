@@ -16,12 +16,17 @@ const MAX_HP: float = 96.0
 const GRAVITY: float = 22.0
 const XP_REWARD: int = 52
 const MODEL_SCALE: float = 1.12
+## Part of its maximum health each ally gets back. A boss has far too much for the same share.
+const ALLY_HEAL: float = 0.18
+const BOSS_HEAL: float = 0.02
 
 var target_player: Player3D
 var home_position: Vector3 = Vector3.ZERO
 var floor_map: StratumFloor
 var hp_mult: float = 1.0
 var damage_mult: float = 1.0
+## Slows, bleeding and elite modifiers
+var status := EnemyStatus.new()
 
 var _max_hp: float = MAX_HP
 var _hp: float = MAX_HP
@@ -42,6 +47,10 @@ var _hp_bar_bg: MeshInstance3D
 var _hp_bar_fill: MeshInstance3D
 var _mesh_nodes: Array[MeshInstance3D] = []
 var _flash_timer: float = 0.0
+
+
+func _init() -> void:
+	add_child(status)
 
 
 func _ready() -> void:
@@ -121,6 +130,7 @@ func _physics_process(delta: float) -> void:
 
 	if _state == State.DEAD:
 		return
+	delta *= status.get_tempo()
 
 	_cast_cooldown = maxf(0.0, _cast_cooldown - delta)
 	_heal_cooldown = maxf(0.0, _heal_cooldown - delta)
@@ -144,7 +154,7 @@ func _physics_process(delta: float) -> void:
 					_state = State.IDLE
 				elif _heal_cooldown <= 0.0 and _has_wounded_ally():
 					_start_cast(dir, true)
-				elif dist < PREFERRED_MIN_RANGE:
+				elif dist < PREFERRED_MIN_RANGE and not is_on_wall():
 					move_vec = -dir * (MOVE_SPEED * 0.85)
 					_play_anim("Walk")
 				elif dist > CAST_RANGE or (_cast_cooldown <= 0.0 and not _has_clear_shot()):
@@ -186,8 +196,8 @@ func _physics_process(delta: float) -> void:
 				if _state_timer <= 0.0:
 					_state = State.REPOSITION
 
-	velocity.x = move_vec.x + _knockback_vel.x
-	velocity.z = move_vec.z + _knockback_vel.z
+	velocity.x = move_vec.x * status.get_move_mult() + _knockback_vel.x
+	velocity.z = move_vec.z * status.get_move_mult() + _knockback_vel.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	move_and_slide()
 	if global_position.y < -4.0:
@@ -217,6 +227,7 @@ func _fire_twin_bolts(dir: Vector3) -> void:
 		bolt.position = global_position + Vector3(0.0, 1.48, 0.0) + d * 0.65
 		bolt.dir = d
 		bolt.target_player = target_player
+		bolt.shooter = status
 		bolt.damage = 14.0 * damage_mult
 		get_parent().add_child(bolt)
 
@@ -247,9 +258,8 @@ func _pulse_sanctum_heal() -> void:
 			var amax = ally.get("_max_hp")
 			var ahp = ally.get("_hp")
 			if amax != null and ahp != null:
-				ally.set("_hp", minf(float(amax), float(ahp) + float(amax) * 0.18))
-				if ally.has_method("_update_hp_bar"):
-					ally.call("_update_hp_bar")
+				var share := BOSS_HEAL if ally == floor_map.guardian else ALLY_HEAL
+				(ally.get("status") as EnemyStatus).heal(float(amax) * share)
 
 
 func _has_clear_shot() -> bool:
@@ -260,6 +270,8 @@ func _has_clear_shot() -> bool:
 func take_damage(amount: float, knockback: Vector3, _accent: Color, interrupt: bool = false) -> void:
 	if _state == State.DEAD:
 		return
+	amount = status.take_hit(amount, interrupt)
+	interrupt = interrupt and status.staggers()
 	_hp = maxf(0.0, _hp - amount)
 	_apply_hit_flash()
 	_update_hp_bar()
@@ -287,7 +299,7 @@ func _die() -> void:
 	_play_anim("Death", true)
 	AudioManager.play_sfx("enemy_death", 0.09, -2.0, 120)
 	killed.emit(self)
-	GameState.register_kill(XP_REWARD)
+	GameState.register_kill(roundi(XP_REWARD * status.xp_mult))
 
 
 func _can_notice_player() -> bool:
@@ -352,7 +364,7 @@ func _apply_hit_flash() -> void:
 
 func _clear_hit_flash() -> void:
 	for m in _mesh_nodes:
-		m.material_overlay = null
+		m.material_overlay = status.overlay
 
 
 func _collect_meshes(root: Node) -> void:

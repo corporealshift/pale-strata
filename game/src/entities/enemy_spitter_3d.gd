@@ -22,6 +22,8 @@ var home_position: Vector3 = Vector3.ZERO
 var floor_map: StratumFloor
 var hp_mult: float = 1.0
 var damage_mult: float = 1.0
+## Slows, bleeding and elite modifiers
+var status := EnemyStatus.new()
 
 var _max_hp: float = MAX_HP
 var _hp: float = MAX_HP
@@ -41,6 +43,10 @@ var _hp_bar_bg: MeshInstance3D
 var _hp_bar_fill: MeshInstance3D
 var _mesh_nodes: Array[MeshInstance3D] = []
 var _flash_timer: float = 0.0
+
+
+func _init() -> void:
+	add_child(status)
 
 
 func _ready() -> void:
@@ -147,6 +153,7 @@ func _physics_process(delta: float) -> void:
 
 	if _state == State.DEAD:
 		return
+	delta *= status.get_tempo()
 
 	if _fire_cooldown > 0.0:
 		_fire_cooldown = maxf(0.0, _fire_cooldown - delta)
@@ -169,7 +176,7 @@ func _physics_process(delta: float) -> void:
 				_face_dir(dir, minf(1.0, delta * 9.0))
 				if dist > AGGRO_RANGE * 1.6:
 					_state = State.IDLE
-				elif dist < PREFERRED_MIN_RANGE:
+				elif dist < PREFERRED_MIN_RANGE and not is_on_wall():
 					# Skitter back to keep firing lane open!
 					move_vec = -dir * (MOVE_SPEED * 0.88)
 					_play_anim("Walk")
@@ -214,8 +221,8 @@ func _physics_process(delta: float) -> void:
 				if _state_timer <= 0.0:
 					_state = State.REPOSITION
 
-	velocity.x = move_vec.x + _knockback_vel.x
-	velocity.z = move_vec.z + _knockback_vel.z
+	velocity.x = move_vec.x * status.get_move_mult() + _knockback_vel.x
+	velocity.z = move_vec.z * status.get_move_mult() + _knockback_vel.z
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	else:
@@ -238,6 +245,7 @@ func _fire_quartz_bolt(dir: Vector3) -> void:
 	bolt.position = global_position + Vector3(0.0, 1.32, 0.0) + dir * 0.65
 	bolt.dir = Vector3(dir.x, 0.0, dir.z).normalized()
 	bolt.target_player = target_player
+	bolt.shooter = status
 	bolt.damage *= damage_mult
 	get_parent().add_child(bolt)
 
@@ -245,6 +253,8 @@ func _fire_quartz_bolt(dir: Vector3) -> void:
 func take_damage(amount: float, knockback: Vector3, _accent: Color, interrupt: bool = false) -> void:
 	if _state == State.DEAD:
 		return
+	amount = status.take_hit(amount, interrupt)
+	interrupt = interrupt and status.staggers()
 	_hp = maxf(0.0, _hp - amount)
 	_apply_hit_flash()
 	_update_hp_bar()
@@ -276,7 +286,7 @@ func _die() -> void:
 	_play_anim("Death", true)
 	AudioManager.play_sfx("enemy_death", 0.10, -2.5, 120)
 	killed.emit(self)
-	GameState.register_kill(XP_REWARD)
+	GameState.register_kill(roundi(XP_REWARD * status.xp_mult))
 
 
 ## Enemies only notice the player in their own room or across one bridge.
@@ -314,7 +324,7 @@ func _apply_hit_flash() -> void:
 
 func _clear_hit_flash() -> void:
 	for m in _mesh_nodes:
-		m.material_overlay = null
+		m.material_overlay = status.overlay
 
 
 func _collect_meshes(root: Node) -> void:

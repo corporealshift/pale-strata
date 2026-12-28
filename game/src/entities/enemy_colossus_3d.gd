@@ -21,6 +21,8 @@ var home_position: Vector3 = Vector3.ZERO
 var floor_map: StratumFloor
 var hp_mult: float = 1.0
 var damage_mult: float = 1.0
+## Slows, bleeding and elite modifiers
+var status := EnemyStatus.new()
 
 var _max_hp: float = MAX_HP
 var _hp: float = MAX_HP
@@ -38,6 +40,10 @@ var _hp_bar_bg: MeshInstance3D
 var _hp_bar_fill: MeshInstance3D
 var _mesh_nodes: Array[MeshInstance3D] = []
 var _flash_timer: float = 0.0
+
+
+func _init() -> void:
+	add_child(status)
 
 
 func _ready() -> void:
@@ -114,6 +120,7 @@ func _physics_process(delta: float) -> void:
 
 	if _state == State.DEAD:
 		return
+	delta *= status.get_tempo()
 
 	_knockback_vel = _knockback_vel.move_toward(Vector3.ZERO, 24.0 * delta)
 	var move_vec := Vector3.ZERO
@@ -157,7 +164,7 @@ func _physics_process(delta: float) -> void:
 					AudioManager.play_sfx("colossus_slam", 0.07, -0.5, 160)
 					if dist <= 3.75:
 						CombatVFX3D.spawn_hit_burst(get_parent(), target_player.global_position + Vector3(0.0, 1.2, 0.0), Color(1.0, 0.48, 0.14), true)
-						target_player.take_damage(29.0 * damage_mult)
+						status.strike(target_player, 29.0 * damage_mult)
 				if _state_timer <= 0.0:
 					_telegraph_mesh.visible = false
 					_glow_light.light_energy = 2.4
@@ -173,8 +180,8 @@ func _physics_process(delta: float) -> void:
 				if _state_timer <= 0.0:
 					_state = State.CHASE
 
-	velocity.x = move_vec.x + _knockback_vel.x
-	velocity.z = move_vec.z + _knockback_vel.z
+	velocity.x = move_vec.x * status.get_move_mult() + _knockback_vel.x
+	velocity.z = move_vec.z * status.get_move_mult() + _knockback_vel.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	move_and_slide()
 	if global_position.y < -4.0:
@@ -185,6 +192,8 @@ func _physics_process(delta: float) -> void:
 func take_damage(amount: float, knockback: Vector3, _accent: Color, interrupt: bool = false) -> void:
 	if _state == State.DEAD:
 		return
+	amount = status.take_hit(amount, interrupt)
+	interrupt = interrupt and status.staggers()
 	_hp = maxf(0.0, _hp - amount)
 	_apply_hit_flash()
 	_update_hp_bar()
@@ -212,7 +221,7 @@ func _die() -> void:
 	_play_anim("Death", true)
 	AudioManager.play_sfx("enemy_death", 0.06, -1.0, 120)
 	killed.emit(self)
-	GameState.register_kill(XP_REWARD)
+	GameState.register_kill(roundi(XP_REWARD * status.xp_mult))
 
 
 func _can_notice_player() -> bool:
@@ -277,7 +286,7 @@ func _apply_hit_flash() -> void:
 
 func _clear_hit_flash() -> void:
 	for m in _mesh_nodes:
-		m.material_overlay = null
+		m.material_overlay = status.overlay
 
 
 func _collect_meshes(root: Node) -> void:

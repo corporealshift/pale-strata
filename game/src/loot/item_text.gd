@@ -33,8 +33,12 @@ const PERCENT_LABELS: Dictionary = {
 	"relic_find_pct": "chance of finding relics",
 	"salvage_pct": "shards from salvage",
 	"tonic_duration_pct": "tonic duration",
+	"energy_cost_pct": "skill energy costs",
+	"xp_pct": "experience",
+	"gold_find_pct": "gold found",
+	"shard_find_pct": "shards found",
 }
-const LOWER_IS_BETTER: Array[String] = ["cooldown_pct", "damage_taken_pct"]
+const LOWER_IS_BETTER: Array[String] = ["cooldown_pct", "damage_taken_pct", "energy_cost_pct"]
 
 
 ## "key" or "key:skill_tag"

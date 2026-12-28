@@ -8,6 +8,8 @@ const LIFETIME: float = 2.1
 
 var dir: Vector3 = Vector3.FORWARD
 var target_player: Player3D
+## Who fired it, so an elite's bolts feed it too.
+var shooter: EnemyStatus
 var speed: float = 12.6
 var damage: float = 16.0
 ## Fans of bolts leave this off: the mobile renderer allows few lights per mesh.
@@ -57,7 +59,10 @@ func _physics_process(delta: float) -> void:
 		var offset := target_player.global_position - global_position
 		if Vector2(offset.x, offset.z).length() <= HIT_RADIUS:
 			CombatVFX3D.spawn_hit_burst(get_parent(), global_position, Color(0.32, 0.94, 1.0), false)
-			target_player.take_damage(damage)
+			if is_instance_valid(shooter):
+				shooter.strike(target_player, damage)
+			else:
+				target_player.take_damage(damage)
 			queue_free()
 
 

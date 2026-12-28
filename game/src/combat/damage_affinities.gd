@@ -102,6 +102,9 @@ static func evaluate(skill_id: String, enemy: Node) -> Dictionary:
 	var ekind := get_enemy_kind(enemy)
 	var table: Dictionary = ENEMY_MULT.get(ekind, {})
 	var mult: float = float(table.get(dtype, 1.0))
+	var status := enemy.get("status") as EnemyStatus
+	if status != null:
+		mult *= status.get_type_mult(dtype)
 	var tag := ""
 	if mult >= 1.2:
 		tag = "WEAK"

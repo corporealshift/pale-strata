@@ -347,7 +347,7 @@ func register_kill(xp_reward: int) -> void:
 	energy = minf(max_energy, energy + get_modifier("energy_on_kill"))
 	stats_changed.emit()
 	_recharge_flask()
-	grant_character_xp(xp_reward)
+	grant_character_xp(roundi(xp_reward * (1.0 + get_modifier("xp_pct"))))
 
 
 func _recharge_flask() -> void:
@@ -359,6 +359,15 @@ func _recharge_flask() -> void:
 		flask_kills = 0
 		health_flask_charges += 1
 		flasks_changed.emit()
+
+
+## Gold and shards found in the ruins, with whatever helps to find more.
+func scale_found_gold(amount: int) -> int:
+	return roundi(amount * (1.0 + get_modifier("gold_find_pct")))
+
+
+func scale_found_shards(amount: int) -> int:
+	return roundi(amount * (1.0 + get_modifier("shard_find_pct")))
 
 
 func add_gold(amount: int) -> void:
@@ -416,7 +425,7 @@ func get_skill_energy_cost(skill_id: String) -> float:
 		active_class_id,
 		sdef.get("scaling", {}),
 		total_stats,
-	)
+	) * maxf(0.4, 1.0 + get_skill_modifier(skill_id, "energy_cost_pct"))
 
 
 func get_skill_affinity_tag(skill_id: String) -> String:

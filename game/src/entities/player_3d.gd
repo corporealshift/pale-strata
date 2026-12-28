@@ -415,6 +415,7 @@ func _execute_skill_impact(
 			any_crit = any_crit or crit
 			hit_landed.emit(enemy.global_position + Vector3(0.0, 2.1, 0.0), amount, crit, heavy, aff_tag)
 			CombatVFX3D.spawn_hit_burst(get_parent(), enemy.global_position + Vector3(0.0, 1.3, 0.0), col, heavy or crit or aff_tag == "WEAK")
+			enemy.status.chip_ward(aff["type"])
 			enemy.call("take_damage", amount, knock * knock_force, col, heavy)
 			GameState.register_hit()
 			if w_en_gain > 0.0:
