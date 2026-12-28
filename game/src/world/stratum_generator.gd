@@ -60,6 +60,8 @@ var _hole := Rect2()
 var _secret_walls_placed: int = 0
 var _shrines_placed: int = 0
 var _chests_placed: int = 0
+## Crates added to every furnished room by the floor's anomaly
+var _extra_crates: int = 0
 
 
 static func get_config() -> Dictionary:
@@ -92,6 +94,8 @@ func _generate(floor_number: int, run_seed: int) -> StratumFloor:
 	_is_stratum2 = floor_number >= 5
 	_is_cistern_ruin = (GameState.delve != null and GameState.delve.current_ruin_id == "collapsed_cistern" and not _is_stratum2)
 	_rng.seed = hash([run_seed, floor_number, "cistern" if _is_cistern_ruin else "main"])
+	var anomaly := StrataAnomalies.get_def(StrataAnomalies.pick(run_seed, GameState.delve.current_ruin_id, floor_number))
+	_extra_crates = int(anomaly.get("extra_crates", 0))
 	_floor = StratumFloor.new()
 	_floor.name = "StratumFloor_%d" % floor_number
 	_floor.floor_number = floor_number
@@ -117,6 +121,7 @@ func _generate(floor_number: int, run_seed: int) -> StratumFloor:
 		_decorate_room(i)
 	_build_exterior_vistas()
 	_build_abyss()
+	_curse_chests(run_seed)
 	_kit.free()
 	if _kit2 != null:
 		_kit2.free()
@@ -869,6 +874,8 @@ func _decorate_room(index: int) -> void:
 	var want_breakables := (index == _floor.start_room) or (theme in ["guardhouse_armory", "library_study"] and _rng.randf() < 0.55) or (_rng.randf() < 0.24)
 	if want_breakables:
 		_place_breakable_cache(rect, 2 if index == _floor.start_room else _rng.randi_range(1, 3))
+		for i in range(_extra_crates):
+			_place_breakable_cache(rect, 1)
 
 	# 4b. D1/D2 Strata Shrines (1-2 per floor) & Reliquary Chests (1-2 per floor)!
 	if index >= 1 and index != _floor.exit_room and _shrines_placed < 2 and (_shrines_placed == 0 or _rng.randf() < 0.42):
@@ -1120,6 +1127,18 @@ func _place_shrine(pos: Vector3) -> void:
 	_floor.shrines.append(shrine)
 	_floor.extra_interactables.append(shrine)
 	_add_post(pos, 0.95)
+
+
+## Uses its own dice, so a floor keeps its shape whether or not its chests are cursed.
+func _curse_chests(run_seed: int) -> void:
+	var config: Dictionary = DataLoader.encounters["cursed_chest"]
+	if _floor.floor_number < int(config["first_floor"]):
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, _floor.floor_number, "cursed_chests"])
+	for chest in _floor.chests:
+		if rng.randf() < float(config["chance"]) and not chest.is_secret:
+			chest.curse()
 
 
 func _place_chest(pos: Vector3, is_secret: bool) -> TreasureChest3D:

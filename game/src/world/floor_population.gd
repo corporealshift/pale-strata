@@ -31,10 +31,23 @@ static func populate(built: StratumFloor, run_seed: int, player: Player3D) -> vo
 
 
 static func _promote_elites(built: StratumFloor, rng: RandomNumberGenerator) -> void:
+	var count := EliteModifiers.roll_count(built.floor_number, rng) + int(StrataAnomalies.get_value("extra_elites", 0.0))
 	var candidates := built.enemies.filter(func(enemy: Node3D) -> bool: return enemy != built.guardian)
-	for i in range(mini(EliteModifiers.roll_count(built.floor_number, rng), candidates.size())):
+	for i in range(mini(count, candidates.size())):
 		var chosen: Node3D = candidates.pop_at(rng.randi_range(0, candidates.size() - 1))
 		EliteModifiers.promote(chosen, rng, EliteModifiers.get_modifier_count(built.floor_number))
+
+
+## Kinds for a sudden fight on this floor, picked like any other pack.
+static func pick_guards(floor_number: int, count: int, rng: RandomNumberGenerator) -> Array[String]:
+	var packs: Array = StratumGenerator.get_config()["packs"].filter(func(pack: Dictionary) -> bool:
+		return int(pack["min_floor"]) <= floor_number
+	)
+	var kinds: Array[String] = []
+	while kinds.size() < count:
+		for kind: String in packs[rng.randi_range(0, packs.size() - 1)]["members"]:
+			kinds.append(kind)
+	return kinds.slice(0, count)
 
 
 ## Adds a group in a ring around a point of a floor that is already being played. Whoever
@@ -112,6 +125,7 @@ static func spawn(built: StratumFloor, enemy: Node3D, node_name: String, pos: Ve
 	enemy.set("floor_map", built)
 	enemy.set("hp_mult", get_hp_multiplier(built.floor_number))
 	enemy.set("damage_mult", get_damage_multiplier(built.floor_number))
+	(enemy.get("status") as EnemyStatus).haste *= StrataAnomalies.get_value("enemy_speed", 1.0)
 	built.add_child(enemy)
 	built.enemies.append(enemy)
 	return enemy

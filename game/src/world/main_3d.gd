@@ -229,6 +229,7 @@ func _load_floor(floor_number: int, at_anchor: bool) -> void:
 		_floor.queue_free()
 	_hud.hide_boss()
 	_hud.set_interaction("")
+	GameState.set_floor_anomaly(StrataAnomalies.pick(_run_seed, GameState.delve.current_ruin_id, floor_number))
 	_apply_lighting_for_floor(floor_number)
 	AudioManager.set_environment(floor_number)
 
@@ -255,6 +256,9 @@ func _load_floor(floor_number: int, at_anchor: bool) -> void:
 		GameState.rest()
 		_player.place_at(Vector3(0.0, 0.08, 4.2), Vector3.FORWARD)
 	else:
+		var anomaly := StrataAnomalies.get_def(GameState.floor_anomaly)
+		if not anomaly.is_empty():
+			_arrival_notes.append("%s: %s" % [anomaly["name"], anomaly["text"]])
 		_floor = StratumGenerator.generate(floor_number, _run_seed)
 		add_child(_floor)
 		RuinSecret3D.populate_floor(_floor, GameState.delve, _run_seed)
@@ -317,6 +321,30 @@ func _change_floor(floor_number: int, at_anchor: bool) -> void:
 	_maybe_show_act_briefing()
 
 
+## A cursed chest locks and calls its guards; it bursts open when the last one falls.
+func _spring_ambush(chest: TreasureChest3D) -> void:
+	var guards := chest.begin_ambush(_floor)
+	if guards.is_empty():
+		_on_ambush_beaten(chest)
+		return
+	_add_shake(0.35)
+	_hud.show_toast(String(DataLoader.encounters["cursed_chest"]["notice"]), Color(0.86, 0.58, 1.0), MobileHUD.ToastPriority.LEVEL)
+	for guard in guards:
+		guard.connect("killed", _on_enemy_killed)
+		guard.connect("killed", func(_enemy: Node3D) -> void:
+			if is_instance_valid(chest) and chest.count_guard_fallen():
+				_on_ambush_beaten(chest)
+		)
+
+
+func _on_ambush_beaten(chest: TreasureChest3D) -> void:
+	var res := chest.open_chest(self, _loot)
+	_add_shake(0.25)
+	_hud.show_toast(String(res["text"]), res["color"], MobileHUD.ToastPriority.LEVEL)
+	if not _inspect_mode:
+		SaveManager.auto_save()
+
+
 func _get_anchor_spawn() -> Vector3:
 	return _floor.anchor.position + Vector3(0.0, 0.08, 2.0)
 
@@ -343,7 +371,11 @@ func _on_interact_requested() -> void:
 			_hud.show_toast(String(res["text"]), res["color"], MobileHUD.ToastPriority.LEVEL)
 			SaveManager.auto_save()
 	elif target is TreasureChest3D:
-		var res := (target as TreasureChest3D).open_chest(self, _loot)
+		var chest := target as TreasureChest3D
+		if chest.is_sealed():
+			_spring_ambush(chest)
+			return
+		var res := chest.open_chest(self, _loot)
 		if not res.is_empty():
 			_hud.show_toast(String(res["text"]), res["color"], MobileHUD.ToastPriority.PICKUP)
 			SaveManager.auto_save()

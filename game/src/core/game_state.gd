@@ -77,6 +77,8 @@ var stratum_1_cleared: bool = false
 var tonics: Dictionary = {}
 ## Array of { "id": String, "label": String, "color": String, "remaining": float, "duration": float, "modifiers": Array }
 var active_buffs: Array[Dictionary] = []
+## Strata anomaly of the floor being played, or "". Follows from the run's seed, so not saved.
+var floor_anomaly: String = ""
 var _buff_tick_accum: float = 0.0
 ## Bought from Vesper; the next charted floor spends it.
 var pending_survey_chart: bool = false
@@ -131,6 +133,7 @@ func init_character(class_id: String) -> void:
 	delve.reset()
 	codex.reset()
 	town_quests.reset()
+	floor_anomaly = ""
 	attuned_floors.clear()
 	stratum_1_cleared = false
 	gold = 0
@@ -297,6 +300,7 @@ func _recompute_derived(fill_growth: bool = true) -> void:
 	for buff: Dictionary in active_buffs:
 		_add_modifiers(buff.get("modifiers", []), 1)
 	_add_modifiers(DataLoader.get_blessing_def(camp_blessing).get("modifiers", []), 1)
+	_add_modifiers(StrataAnomalies.get_def(floor_anomaly).get("modifiers", []), 1)
 
 	var old_max_health := max_health
 	var old_max_energy := max_energy
@@ -882,6 +886,15 @@ func get_skill_state(skill_id: String) -> Dictionary:
 
 func is_safe_hub() -> bool:
 	return current_floor == -2 or current_floor == 0
+
+
+func set_floor_anomaly(anomaly_id: String) -> void:
+	if anomaly_id == floor_anomaly:
+		return
+	floor_anomaly = anomaly_id
+	_recompute_derived(false)
+	stats_changed.emit()
+	buffs_changed.emit()
 
 
 func enter_floor(floor_number: int) -> void:

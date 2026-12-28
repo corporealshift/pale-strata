@@ -197,3 +197,28 @@ func _fight_bosses() -> void:
 		boss.take_damage(1e9, Vector3.ZERO, Color.WHITE)
 		_check(not main._floor.descent.sealed, "%s opens the way" % id)
 		_check(state.delve.get_guardian_kills(spec[0], spec[1]) == 1, "%s counts" % id)
+
+
+func _fight_cursed_chest() -> void:
+	await _enter(3)
+	var floor_map: Node3D = main._floor
+	var chest: Node3D = floor_map.chests.filter(func(c: Node3D) -> bool: return not c.is_secret)[0]
+	if not chest.cursed:
+		chest.curse()
+	player.place_at(chest.position + Vector3(0.0, 0.08, 1.6), Vector3.FORWARD)
+	await _seconds(0.1)
+	var before: int = floor_map.enemies.size()
+	var gold: int = state.gold
+	main._on_interact_requested()
+	var guards: Array = floor_map.enemies.slice(before)
+	_check(guards.size() in [3, 4], "%d guards" % guards.size())
+	_check(chest.get_prompt().is_empty() and not chest.opened, "locked while they live")
+	for guard: Node3D in guards:
+		_check(floor_map.area_at(guard.global_position) == floor_map.area_at(chest.global_position), "in the same room")
+	await _seconds(6.0)
+	_check(state.health < state.max_health, "they attack")
+	for guard: Node3D in guards:
+		_check(not chest.opened, "not yet")
+		guard.take_damage(1e9, Vector3.ZERO, Color.WHITE)
+	_check(chest.opened and state.gold > gold, "it bursts open")
+	_check(main._loot.get_items().any(func(drop: Node3D) -> bool: return drop.item["rarity"] in ["rare", "unique"]), "with rare gear")

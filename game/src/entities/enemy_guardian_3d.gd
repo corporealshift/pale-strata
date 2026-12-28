@@ -124,7 +124,7 @@ func _ready() -> void:
 	_accent = Color(String(boss["color_hex"]))
 	hp_mult *= float(boss["hp_mult"])
 	damage_mult *= float(boss["damage_mult"])
-	status.haste = float(boss["speed"])
+	status.haste *= float(boss["speed"])
 	status.xp_mult = float(boss["xp_mult"])
 	_reset_cooldowns()
 	_max_hp = MAX_HP * hp_mult

@@ -795,6 +795,9 @@ func _sync_tonics_and_buffs() -> void:
 		var blessing := DataLoader.get_blessing_def(GameState.camp_blessing)
 		if not blessing.is_empty():
 			parts.append(String(blessing["name"]))
+		var anomaly := StrataAnomalies.get_def(GameState.floor_anomaly)
+		if not anomaly.is_empty():
+			parts.append(String(anomaly["name"]))
 		_buff_strip.text = "  ·  ".join(parts)
 		_buff_strip.visible = not parts.is_empty()
 

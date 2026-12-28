@@ -100,6 +100,8 @@ func _run() -> void:
 		"ambient lines": _test_ambient_lines,
 		"elites": _test_elites,
 		"bosses": _test_bosses,
+		"anomalies": _test_anomalies,
+		"cursed chests": _test_cursed_chests,
 	}
 	_group = "scripts"
 	_check(_log.messages.is_empty(), "every script loads: %s" % "; ".join(_log.messages))
@@ -1155,3 +1157,74 @@ func _test_bosses() -> void:
 	_equal(Guardian.get_boss("collapsed_cistern", 2)["scale"], 0.88, "a smaller Warden")
 	_equal(Guardian.get_boss("chalk_foundations", 8)["scale"], 1.18, "a larger Sovereign")
 	_equal(Guardian.get_boss("chalk_foundations", 8)["summons"].map(func(w: Dictionary) -> float: return w["at"]), [0.6, 0.3], "waves at 60% and 30%")
+
+
+# --- Anomalies and cursed chests -------------------------------------------------------------
+
+func _test_anomalies() -> void:
+	var Anomalies: GDScript = load("res://src/world/strata_anomalies.gd")
+	var counts: Dictionary = {}
+	for run in range(400):
+		var id: String = Anomalies.pick(run, "chalk_foundations", 3)
+		counts[id] = int(counts.get(id, 0)) + 1
+		_check(Anomalies.pick(run, "chalk_foundations", 1).is_empty(), "Floor 1 is always ordinary")
+	_check(counts[""] > 200 and counts[""] < 280, "about 40%% of floors: %s" % counts)
+	_equal(counts.size(), 5, "all four appear")
+	_equal(Anomalies.pick(9, "chalk_foundations", 4), Anomalies.pick(9, "chalk_foundations", 4), "the same after reloading")
+	var differs := range(40).any(func(run: int) -> bool:
+		return Anomalies.pick(run, "chalk_foundations", 2) != Anomalies.pick(run, "collapsed_cistern", 2)
+	)
+	_check(differs, "each ruin has its own")
+
+	state.init_character("delver")
+	var damage: float = state.get_skill_damage("seismic_slam")
+	var cost: float = state.get_skill_energy_cost("seismic_slam")
+	var regen: float = state.energy_regen_per_sec
+	state.set_floor_anomaly("resonant_tremors")
+	_check(is_equal_approx(state.get_skill_damage("seismic_slam"), damage * 1.2), "Resonant Tremors: +20% damage")
+	_check(is_equal_approx(state.energy_regen_per_sec, regen * 1.15), "+15% energy")
+	_equal(Anomalies.get_value("enemy_speed", 1.0), 1.15, "and faster enemies")
+	state.set_floor_anomaly("thin_strata")
+	_check(is_equal_approx(state.get_skill_energy_cost("seismic_slam"), cost * 0.85), "Thin Strata: cheaper skills")
+	state.set_floor_anomaly("rich_quartz_veins")
+	_equal([state.scale_found_gold(100), state.scale_found_shards(4)], [150, 6], "Rich Quartz Veins: half as much again")
+	state.set_floor_anomaly("dense_calcification")
+	state.character_xp = 0
+	state.register_kill(40)
+	_equal(state.character_xp, 50, "Dense Calcification: +25% XP")
+	_equal(state.to_save_dict().has("floor_anomaly"), false, "not saved")
+	state.set_floor_anomaly("")
+	_check(is_equal_approx(state.get_skill_damage("seismic_slam"), damage), "gone with the floor")
+
+
+func _test_cursed_chests() -> void:
+	var Builder: GDScript = load("res://src/world/stratum_generator.gd")
+	var Population: GDScript = load("res://src/world/floor_population.gd")
+	state.init_character("delver")
+	var total := 0
+	var cursed := 0
+	for run in range(14):
+		var built: Node3D = Builder.generate(3, run)
+		for chest: Node3D in built.chests:
+			if chest.is_secret:
+				_check(not chest.cursed, "hidden chests are never cursed")
+			else:
+				total += 1
+				cursed += int(chest.cursed)
+			if chest.cursed:
+				_equal(chest.get_prompt(), "BREAK THE SEAL", "its prompt warns")
+		if run < 2:
+			var again: Node3D = Builder.generate(3, run)
+			_equal(
+				built.chests.map(func(c: Node3D) -> Array: return [c.position, c.cursed]),
+				again.chests.map(func(c: Node3D) -> Array: return [c.position, c.cursed]), "the same chests are cursed"
+			)
+			again.free()
+		built.free()
+	_check(cursed > 0 and cursed < total * 0.6, "%d of %d chests cursed" % [cursed, total])
+	var first: Node3D = Builder.generate(1, 3)
+	_check(not first.chests.any(func(c: Node3D) -> bool: return c.cursed), "none on Floor 1")
+	first.free()
+	for floor_number in range(2, 9):
+		var guards: Array = Population.pick_guards(floor_number, 4, _rng(floor_number))
+		_check(guards.size() == 4 and guards.all(func(k: String) -> bool: return Delve.ENEMY_KINDS.has(k)), "guards for Floor %d" % floor_number)
