@@ -36,6 +36,8 @@ var current_stratum_name: String = ""
 var current_floor: int = 1
 ## Floors whose Stratum Anchor can be travelled to, in ascending order.
 var attuned_floors: Array[int] = []
+## Per-ruin fast-travel checkpoints: ruin_id -> sorted Array[int] of attuned floor numbers.
+var attuned_floors_by_ruin: Dictionary = {}
 
 # Trained stats, without gear: stat_id -> int. Skill and item requirements read these,
 # so taking off a ring can never invalidate something else that is equipped.
@@ -150,6 +152,7 @@ func init_character(class_id: String) -> void:
 	town_quests.record_landmarks(0)
 	floor_anomaly = ""
 	attuned_floors.clear()
+	attuned_floors_by_ruin.clear()
 	stratum_1_cleared = false
 	gold = 0
 	tonics = {"stone_skin": 1, "resonance_surge": 1, "piercing_sight": 0}
@@ -930,7 +933,8 @@ func to_save_dict() -> Dictionary:
 		"unspent_perk_points": unspent_perk_points,
 		"current_region_id": current_region_id,
 		"current_floor": current_floor,
-		"attuned_floors": attuned_floors.duplicate(),
+		"attuned_floors": get_attuned_floors(),
+		"attuned_floors_by_ruin": attuned_floors_by_ruin.duplicate(true),
 		"stats": stats.duplicate(true),
 		"perk_ranks": perk_ranks.duplicate(true),
 		"health": health,
@@ -972,10 +976,14 @@ func load_save_dict(data: Dictionary) -> void:
 	run_seed = int(data.get("run_seed", 42))
 	stratum_1_cleared = bool(data.get("stratum_1_cleared", false))
 
-	attuned_floors.clear()
+	var legacy_attuned: Array[int] = []
 	for f: Variant in data.get("attuned_floors", []):
-		attuned_floors.append(int(f))
-	attuned_floors.sort()
+		var fn := int(f)
+		if fn > 0 and not legacy_attuned.has(fn):
+			legacy_attuned.append(fn)
+	legacy_attuned.sort()
+	attuned_floors.clear()
+	attuned_floors_by_ruin.clear()
 
 	var s_dict: Variant = data.get("stats", {})
 	if s_dict is Dictionary:
@@ -1037,7 +1045,33 @@ func load_save_dict(data: Dictionary) -> void:
 		delve.from_dict(delve_dict)
 	else:
 		delve.reset()
-		delve.import_legacy(attuned_floors, stratum_1_cleared)
+		delve.import_legacy(legacy_attuned, stratum_1_cleared)
+
+	var saved_by_ruin: Variant = data.get("attuned_floors_by_ruin", {})
+	if saved_by_ruin is Dictionary and not saved_by_ruin.is_empty():
+		for rid_key: Variant in saved_by_ruin:
+			var rid := str(rid_key)
+			if DelveTracker.get_ruin_def(rid).is_empty():
+				continue
+			var raw_list: Variant = saved_by_ruin[rid_key]
+			if raw_list is Array:
+				var cleaned: Array[int] = []
+				for fv: Variant in raw_list:
+					var fn := int(fv)
+					if fn > 0 and not cleaned.has(fn):
+						cleaned.append(fn)
+				cleaned.sort()
+				if not cleaned.is_empty():
+					attuned_floors_by_ruin[rid] = cleaned
+	elif not legacy_attuned.is_empty():
+		# Legacy save migration: old flat checkpoints belonged to Chalk Foundations;
+		# any other already-scouted ruin gets its Floor 1 Survey Anchor preserved.
+		attuned_floors_by_ruin["chalk_foundations"] = legacy_attuned.duplicate()
+		for ruin: Dictionary in DelveTracker.get_ruins():
+			var rid := String(ruin["id"])
+			if rid != "chalk_foundations" and delve.is_scouted(rid):
+				attuned_floors_by_ruin[rid] = [1]
+	_sync_active_attuned_floors()
 	var codex_dict: Variant = data.get("codex", {})
 	codex.from_dict(codex_dict if codex_dict is Dictionary else {})
 	var quests_dict: Variant = data.get("town_quests", {})
@@ -1166,10 +1200,62 @@ func on_player_died() -> int:
 	return lost
 
 
-func attune_floor(floor_number: int) -> void:
-	if not attuned_floors.has(floor_number):
-		attuned_floors.append(floor_number)
-		attuned_floors.sort()
+func _resolve_ruin_id(ruin_id: String = "") -> String:
+	if not ruin_id.is_empty():
+		return ruin_id
+	if delve != null and not delve.current_ruin_id.is_empty():
+		return delve.current_ruin_id
+	return "chalk_foundations"
+
+
+func _sync_active_attuned_floors() -> void:
+	attuned_floors = get_attuned_floors()
+
+
+func attune_floor(floor_number: int, ruin_id: String = "") -> void:
+	if floor_number <= 0:
+		return
+	var rid := _resolve_ruin_id(ruin_id)
+	var list: Array[int] = get_attuned_floors(rid)
+	if not list.has(floor_number):
+		list.append(floor_number)
+		list.sort()
+	attuned_floors_by_ruin[rid] = list
+	_sync_active_attuned_floors()
+
+
+func get_attuned_floors(ruin_id: String = "") -> Array[int]:
+	var rid := _resolve_ruin_id(ruin_id)
+	var out: Array[int] = []
+	var raw: Variant = attuned_floors_by_ruin.get(rid, [])
+	if raw is Array:
+		for fv: Variant in raw:
+			var fn := int(fv)
+			if fn > 0 and not out.has(fn):
+				out.append(fn)
+	out.sort()
+	return out
+
+
+func is_floor_attuned(floor_number: int, ruin_id: String = "") -> bool:
+	return get_attuned_floors(ruin_id).has(floor_number)
+
+
+func has_any_attuned_floors() -> bool:
+	for rid: String in attuned_floors_by_ruin:
+		var list: Variant = attuned_floors_by_ruin[rid]
+		if list is Array and not list.is_empty():
+			return true
+	return false
+
+
+func get_fast_travel_ruins() -> Array[String]:
+	var out: Array[String] = []
+	for ruin: Dictionary in DelveTracker.get_ruins():
+		var rid := String(ruin["id"])
+		if (delve != null and delve.is_scouted(rid)) or not get_attuned_floors(rid).is_empty():
+			out.append(rid)
+	return out
 
 
 ## Full health, energy and flasks: at anchors, and when reforming after a fall.

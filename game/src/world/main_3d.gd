@@ -171,7 +171,7 @@ func _on_continue_save(slot: int) -> void:
 	# Always resume at Chalkhead Settlement (Town); walk north to the Pale Shelf or fast-travel at the Guild Waystone!
 	_load_floor(-2, false)
 	_player.locked = false
-	var ck_note := " · Use the Guild Waystone to fast travel" if not GameState.attuned_floors.is_empty() else " · Walk north onto The Pale Shelf"
+	var ck_note := " · Use the Guild Waystone to fast travel" if GameState.has_any_attuned_floors() else " · Walk north onto The Pale Shelf"
 	_hud.show_toast("Loaded Slot %d · Chalkhead Town%s" % [slot, ck_note], Color(0.86, 0.90, 0.96), MobileHUD.ToastPriority.LEVEL)
 	_maybe_show_act_briefing()
 
@@ -280,7 +280,7 @@ func _load_floor(floor_number: int, at_anchor: bool) -> void:
 		var is_f1_survey := (floor_number == 1 and not GameState.delve.is_scouted(GameState.delve.current_ruin_id))
 		if _floor.anchor != null:
 			_floor.anchor.set_attuned(
-				GameState.attuned_floors.has(floor_number) and not is_f1_survey
+				GameState.is_floor_attuned(floor_number) and not is_f1_survey
 			)
 			if is_f1_survey:
 				var found_n := GameState.delve.get_secrets(GameState.delve.current_ruin_id).size()
@@ -466,7 +466,7 @@ func _use_camp_station(station: CampStation3D) -> void:
 			else:
 				_hud.open_guild_crew()
 		"camp_descent":
-			if GameState.current_floor == -2 or GameState.attuned_floors.size() > 0:
+			if GameState.current_floor == -2 or GameState.has_any_attuned_floors():
 				_hud.open_anchor_panel()
 			else:
 				_change_floor(1, false)
@@ -618,9 +618,9 @@ func _use_camp_station(station: CampStation3D) -> void:
 			if station.station_id.begins_with("ruin_"):
 				var rid := DelveTracker.ruin_for_station(station.station_id)
 				if not rid.is_empty():
-					GameState.delve.current_ruin_id = rid
-					GameState.delve.discover_ruin(rid)
-				if GameState.delve.is_scouted(rid) or (rid == "chalk_foundations" and not GameState.attuned_floors.is_empty()):
+					GameState.delve.enter_ruin(rid)
+					GameState._sync_active_attuned_floors()
+				if GameState.delve.is_scouted(rid) or GameState.is_floor_attuned(1, rid):
 					_change_floor(0, false)
 				else:
 					var rname := String(DelveTracker.get_ruin_def(rid).get("name", "the ruin"))
@@ -1010,6 +1010,26 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 			"ruin": "kiln_shaft", "kind": "hound", "yaw_offset_deg": -34.0,
 			"cam": Vector3(3.6, 2.5, 4.4), "look": Vector3(0.0, 0.65, 0.0),
 		},
+		{
+			"name": "30-boss-arch-calcinator.png", "floor": 10, "mode": "qa_boss_closeup", "class_id": "delver",
+			"ruin": "chalk_foundations", "boss_id": "bedrock_architect",
+			"cam": Vector3(2.8, 4.1, 8.4), "look": Vector3(0.0, 2.35, 0.0),
+		},
+		{
+			"name": "31-boss-drowned-regulator.png", "floor": 11, "mode": "qa_boss_closeup", "class_id": "delver",
+			"ruin": "sluice_vaults", "boss_id": "verdigris_leviathan",
+			"cam": Vector3(6.2, 4.3, 8.2), "look": Vector3(0.0, 2.15, 0.0),
+		},
+		{
+			"name": "32-boss-choir-sovereign.png", "floor": 3, "mode": "qa_boss_closeup", "class_id": "delver",
+			"ruin": "singing_ossuary", "boss_id": "ossuary_choir_warden",
+			"cam": Vector3(5.6, 4.2, 7.6), "look": Vector3(0.0, 2.05, 0.0),
+		},
+		{
+			"name": "33-boss-slag-colossus.png", "floor": 3, "mode": "qa_boss_closeup", "class_id": "delver",
+			"ruin": "kiln_shaft", "boss_id": "furnace_houndmaster",
+			"cam": Vector3(5.8, 4.2, 7.8), "look": Vector3(0.0, 1.98, 0.0),
+		},
 	]
 
 	for idx in range(shots.size()):
@@ -1038,7 +1058,7 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 			GameState.delve.enter_ruin("kiln_shaft")
 			GameState.delve.record_scout_complete()
 			s["floor"] = DelveTracker.get_last_floor("kiln_shaft")
-		elif mode == "qa_closeup":
+		elif mode == "qa_closeup" or mode == "qa_boss_closeup":
 			GameState.delve.reset()
 			GameState.delve.enter_ruin(String(s.get("ruin", "chalk_foundations")))
 			GameState.delve.record_scout_complete()
@@ -1175,6 +1195,41 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 			rim_l.light_color = Color(0.55, 0.82, 1.0) if kind_id != "hound" else Color(1.0, 0.52, 0.20)
 			rim_l.light_energy = 2.6
 			rim_l.omni_range = 10.0
+			_floor.add_child(rim_l)
+		elif mode == "qa_boss_closeup":
+			var c := _floor.get_room_center(0)
+			_player.place_at(c + Vector3(-12.0, 0.08, -12.0), Vector3.FORWARD)
+			_camera_pivot.position = c
+			for ex_e in _floor.enemies:
+				if is_instance_valid(ex_e):
+					ex_e.visible = false
+			var want_id := String(s.get("boss_id", "bedrock_architect"))
+			var bdef: Dictionary = DataLoader.encounters["bosses"][0]
+			for entry: Dictionary in DataLoader.encounters["bosses"]:
+				if String(entry["id"]) == want_id:
+					bdef = entry
+					break
+			var g := StratumGuardian3D.new()
+			g.boss = bdef
+			g.floor_map = _floor
+			g.target_player = _player
+			g.position = c
+			_floor.add_child(g)
+			g.set_physics_process(false)
+			var cam_v: Vector3 = s["cam"]
+			var to_cam := Vector3(cam_v.x, 0.0, cam_v.z).normalized()
+			g._face(to_cam, 1.0)
+			var key_l := OmniLight3D.new()
+			key_l.position = c + Vector3(3.4, 4.4, 4.4)
+			key_l.light_color = Color(1.0, 0.96, 0.92)
+			key_l.light_energy = 3.8
+			key_l.omni_range = 16.0
+			_floor.add_child(key_l)
+			var rim_l := OmniLight3D.new()
+			rim_l.position = c + Vector3(-3.4, 3.6, -3.0)
+			rim_l.light_color = Color(String(bdef.get("color_hex", "#5ce6ff")))
+			rim_l.light_energy = 3.4
+			rim_l.omni_range = 14.0
 			_floor.add_child(rim_l)
 		elif mode == "qa_kiln_biome":
 			var anchor_pos := _floor.anchor.position if _floor.anchor != null else _floor.get_room_center(_floor.exit_room)

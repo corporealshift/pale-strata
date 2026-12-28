@@ -1607,7 +1607,10 @@ func _test_act1_dungeons() -> void:
 	for nk: String in ["skitterer", "wraith", "cantor", "hound"]:
 		_check(Delve.ENEMY_KINDS.has(nk), "%s in ENEMY_KINDS" % nk)
 		_check(Aff.ENEMY_MULT.has(nk), "%s in DamageAffinities" % nk)
-	for glb: String in ["salt_skitterer.glb", "cistern_wraith.glb", "choir_cantor.glb", "kiln_hound.glb"]:
+	for glb: String in [
+		"salt_skitterer.glb", "cistern_wraith.glb", "choir_cantor.glb", "kiln_hound.glb",
+		"arch_calcinator.glb", "drowned_regulator.glb", "choir_sovereign.glb", "slag_colossus.glb",
+	]:
 		_check(ResourceLoader.exists("res://assets/models/%s" % glb), "3D model %s exists" % glb)
 
 	# Tier-gated quests & guaranteed Named Unique + Feat Point rewards
@@ -1643,4 +1646,31 @@ func _test_act1_dungeons() -> void:
 	state.inventory.bag.clear()
 	_equal(d.claim_reward("chalk_foundations", "unseal_the_calcinator"), "", "Tier 3 Capstone claims cleanly")
 	_equal(state.inventory.bag[0]["unique_id"], "ribs_of_the_shelf", "Capstone awards Ribs of the Shelf")
+
+	# Per-ruin attuned checkpoints: isolated per ruin + save/load + legacy migration
+	state.init_character("delver")
+	state.delve.enter_ruin("chalk_foundations")
+	state.attune_floor(1)
+	state.attune_floor(4)
+	_check(state.is_floor_attuned(4, "chalk_foundations"), "Floor 4 attuned in Chalk Foundations")
+	_check(not state.is_floor_attuned(4, "sluice_vaults"), "Floor 4 NOT leaked to Sluice Vaults")
+	_check(not state.is_floor_attuned(1, "kiln_shaft"), "Floor 1 NOT leaked to Kiln Shaft")
+	state.delve.enter_ruin("kiln_shaft")
+	state.attune_floor(3)
+	_equal(state.get_attuned_floors("kiln_shaft"), [3], "Kiln Shaft tracks its own checkpoint")
+	_equal(state.get_attuned_floors("chalk_foundations"), [1, 4], "Chalk Foundations keeps its checkpoints")
+	_equal(state.get_fast_travel_ruins(), ["chalk_foundations", "kiln_shaft"], "fast travel lists unlocked ruins")
+	var saved_attuned: Dictionary = _through_json(state.to_save_dict())
+	state.init_character("delver")
+	state.load_save_dict(saved_attuned)
+	_equal(state.get_attuned_floors("chalk_foundations"), [1, 4], "Chalk Foundations checkpoints survive save")
+	_equal(state.get_attuned_floors("kiln_shaft"), [3], "Kiln Shaft checkpoints survive save")
+	_check(not state.is_floor_attuned(4, "sluice_vaults"), "Sluice Vaults stays unattuned after load")
+	# Legacy save migration (flat attuned_floors only, no attuned_floors_by_ruin)
+	saved_attuned.erase("attuned_floors_by_ruin")
+	saved_attuned["attuned_floors"] = [1, 4]
+	state.init_character("delver")
+	state.load_save_dict(saved_attuned)
+	_equal(state.get_attuned_floors("chalk_foundations"), [1, 4], "legacy checkpoints migrate to Chalk Foundations")
+	_check(not state.is_floor_attuned(4, "sluice_vaults"), "legacy checkpoints do not leak to Sluice Vaults")
 	state.init_character("delver")

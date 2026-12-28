@@ -772,10 +772,6 @@ func _sync_flasks() -> void:
 
 func _sync_progression() -> void:
 	var zone_name := GameState.current_stratum_name
-	if GameState.current_floor >= 5:
-		zone_name = "Stratum II — Copper Root · Floor %d / 8" % GameState.current_floor
-	elif GameState.current_floor in [1, 2] and GameState.delve.current_ruin_id == "collapsed_cistern":
-		zone_name = "Collapsed Cistern · Floor %d / 2" % GameState.current_floor
 	_info_label.text = "%s Lv.%d  ·  %s" % [
 		GameState.active_class_id.to_upper(), GameState.character_level, zone_name
 	]

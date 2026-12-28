@@ -156,8 +156,11 @@ func _ready() -> void:
 	_model_root.scale = Vector3.ONE * float(boss["scale"])
 	add_child(_model_root)
 	_load_model()
+	var custom_model := String(boss.get("model_path", ""))
 	if boss["id"] != "stratum_guardian":
-		status.overlay = EliteModifiers.make_rim_material(_accent, 0.85)
+		var rim_strength := float(boss.get("rim_strength", 0.28 if not custom_model.is_empty() else 0.85))
+		if rim_strength > 0.01:
+			status.overlay = EliteModifiers.make_rim_material(_accent, rim_strength)
 	_set_flash(false)
 
 	_glow_light = OmniLight3D.new()
@@ -173,8 +176,10 @@ func _ready() -> void:
 
 
 func _load_model() -> void:
-	var sculpted := ResourceLoader.exists(SCULPTED_MODEL)
-	var scene: PackedScene = load(SCULPTED_MODEL if sculpted else FALLBACK_MODEL)
+	var custom_path := String(boss.get("model_path", ""))
+	var target_path := custom_path if (not custom_path.is_empty() and ResourceLoader.exists(custom_path)) else SCULPTED_MODEL
+	var sculpted := ResourceLoader.exists(target_path)
+	var scene: PackedScene = load(target_path if sculpted else FALLBACK_MODEL)
 	var model := scene.instantiate() as Node3D
 	if not sculpted:
 		model.scale = Vector3.ONE * FALLBACK_SCALE

@@ -345,7 +345,7 @@ static func build(run_seed: int, player: Player3D) -> StratumFloor:
 
 	var main_ruin := CampStation3D.new()
 	main_ruin.position = Vector3(0.0, 0.0, -69.2)
-	var unlocked := GameState.delve.is_scouted("chalk_foundations") or not GameState.attuned_floors.is_empty()
+	var unlocked := GameState.delve.is_scouted("chalk_foundations") or GameState.is_floor_attuned(1, "chalk_foundations")
 	var main_prompt := "ENTER DELVE CAMP / STRATUM I" if unlocked else "SCOUT CHALK FOUNDATIONS (FLOOR 1)"
 	main_ruin.setup("ruin_chalk_foundations", "Stratum I · Chalk Foundations", main_prompt, Color(0.42, 0.94, 1.0), 4.0, 4.0)
 	floor_map.add_child(main_ruin)
