@@ -52,6 +52,27 @@ const ENEMY_MULT: Dictionary = {
 		"quake": 1.35,
 		"precision": 0.75,
 	},
+	"skitterer": {
+		"quake": 1.50,
+		"physical": 1.30,
+		"precision": 0.75,
+	},
+	"wraith": {
+		"harmonic": 1.45,
+		"precision": 1.35,
+		"physical": 0.65,
+	},
+	"cantor": {
+		"physical": 1.40,
+		"precision": 1.40,
+		"harmonic": 0.55,
+	},
+	"hound": {
+		"harmonic": 1.40,
+		"quake": 1.30,
+		"physical": 0.70,
+		"precision": 0.70,
+	},
 }
 
 const MATCHUP_HINTS: Dictionary = {
@@ -93,6 +114,14 @@ static func get_enemy_kind(enemy: Node) -> String:
 		return "colossus"
 	if enemy is MarrowArbalest3D:
 		return "arbalest"
+	if enemy is SaltSkitterer3D:
+		return "skitterer"
+	if enemy is CisternWraith3D:
+		return "wraith"
+	if enemy is ChoirCantor3D:
+		return "cantor"
+	if enemy is KilnHound3D:
+		return "hound"
 	return ""
 
 

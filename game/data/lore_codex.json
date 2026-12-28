@@ -73,6 +73,46 @@
       "tactics": "It draws a green line before it fires, so step off the line. Physical and Quake hits scatter it. Bolts tend to pass between the bones."
     },
     {
+      "id": "skitterer",
+      "name": "Salt Skitterer",
+      "title": "The Crust That Scuttles",
+      "color_hex": "#72e6da",
+      "study_kills": 5,
+      "habitat": "Upper and mid strata, wherever salt-crust collects around collapsed supply stacks.",
+      "field_notes": "Six jointed limestone legs carrying a ridged back sealed with turquoise brine. They never travel alone, and when a shell cracks open the salt inside hangs in the air like fog.",
+      "tactics": "Arrows skid off the domed shell, but Quake and heavy Physical swings shatter whole packs at once. Step clear of the chalk cloud when one bursts."
+    },
+    {
+      "id": "wraith",
+      "name": "Cistern Wraith",
+      "title": "What the Runoff Kept",
+      "color_hex": "#54d8f2",
+      "study_kills": 5,
+      "habitat": "Mid-depth galleries, flooded locks, and leaking aqueduct vaults.",
+      "field_notes": "Drenched burial cloth held upright by cold groundwater mist and a corroded bronze collar. Its touch leaves lantern flames guttering and strips the charge right out of a glyph.",
+      "tactics": "Plain iron passes right through the mist. Harmonic strikes and Precision bolts scatter it before it can drain your Energy."
+    },
+    {
+      "id": "cantor",
+      "name": "Choir Cantor",
+      "title": "The Tuning Priest",
+      "color_hex": "#b788ff",
+      "study_kills": 5,
+      "habitat": "Mid-to-deep vaults and ossuary naves, always behind armored escorts.",
+      "field_notes": "Taller than an Acolyte and dressed in fluted stone-silk. When it lifts its crystal censer, every construct in earshot wraps itself in a hard pale shell of sound.",
+      "tactics": "Shrugs off Harmonic magic. Cut it down first with Physical or Precision strikes to strip its choir shields — each Cantor carries loose Strata Shards."
+    },
+    {
+      "id": "hound",
+      "name": "Kiln Hound",
+      "title": "The Furnace Watch",
+      "color_hex": "#ff8838",
+      "study_kills": 5,
+      "habitat": "Deep foundations, kiln shafts, and sealed spillway approaches.",
+      "field_notes": "Riveted bronze and dark shale over a live furnace belly. The ancients cast them to patrol the hot sluice chambers where men could not stay an hour.",
+      "tactics": "Armored against blades and bolts; Harmonic and Quake strikes crack its ribs. Sidestep the glowing molten line before it lunges."
+    },
+    {
       "id": "guardian",
       "name": "Stratum Guardian",
       "title": "The Lock",

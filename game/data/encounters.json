@@ -20,7 +20,7 @@
   "bosses": [
     {
       "id": "stratum_guardian",
-      "ruin": "chalk_foundations", "floor": 4,
+      "ruin": "chalk_foundations", "floor": 4, "tier": 1,
       "title": "Stratum Guardian", "subtitle": "Warden of the First Seal",
       "color_hex": "#47ebff",
       "scale": 1.0, "hp_mult": 1.0, "damage_mult": 1.0, "speed": 1.0, "xp_mult": 1.0,
@@ -30,7 +30,7 @@
     },
     {
       "id": "cistern_warden",
-      "ruin": "collapsed_cistern", "floor": 2,
+      "ruin": "collapsed_cistern", "floor": 2, "tier": 1,
       "title": "Collapsed Cistern Warden", "subtitle": "Keeper of the Measured Water",
       "color_hex": "#3fd9b0",
       "scale": 0.88, "hp_mult": 0.8, "damage_mult": 0.92, "speed": 1.35, "xp_mult": 0.8,
@@ -39,7 +39,7 @@
     },
     {
       "id": "copper_root_sovereign",
-      "ruin": "chalk_foundations", "floor": 8,
+      "ruin": "chalk_foundations", "floor": 8, "tier": 2,
       "title": "Copper Root Sovereign", "subtitle": "What the Roots Were Fed",
       "color_hex": "#5fe07a",
       "scale": 1.18, "hp_mult": 1.12, "damage_mult": 1.0, "speed": 1.0, "xp_mult": 1.6,
@@ -48,6 +48,101 @@
         { "at": 0.6, "kinds": ["acolyte", "dredger"], "text": "The roots send up their gardeners" },
         { "at": 0.3, "kinds": ["dredger", "acolyte", "dredger"], "text": "The roots send up everything they have" }
       ]
+    },
+    {
+      "id": "bedrock_architect",
+      "ruin": "chalk_foundations", "floor": 12, "tier": 3,
+      "title": "The Bedrock Architect", "subtitle": "Lord of the Deep Foundations",
+      "color_hex": "#ffba47",
+      "scale": 1.24, "hp_mult": 1.28, "damage_mult": 1.08, "speed": 1.05, "xp_mult": 2.0,
+      "attacks": { "cleave": 1, "slam": 1, "cone": 2, "nova": 2 },
+      "ring_from_phase": 1,
+      "core": { "at": 0.45, "seconds": 8.0, "type": "harmonic", "mult": 1.5, "text": "Foundation core exposed  ·  Crack it with Harmonic strikes" },
+      "summons": [{ "at": 0.55, "kinds": ["cantor", "hound"], "text": "The Architect wakes its furnace guard" }]
+    },
+    {
+      "id": "sluice_breaker",
+      "ruin": "sluice_vaults", "floor": 4, "tier": 1,
+      "title": "Sluice-Breaker Construct", "subtitle": "Gatekeeper of the Upper Lock",
+      "color_hex": "#45d8c8",
+      "scale": 1.02, "hp_mult": 1.05, "damage_mult": 1.0, "speed": 1.15, "xp_mult": 1.1,
+      "attacks": { "cleave": 1, "sweep": 1, "slam": 2 },
+      "summons": [{ "at": 0.5, "kinds": ["wraith", "wraith"], "text": "The sluice gates spill cold runoff" }]
+    },
+    {
+      "id": "lock_foreman",
+      "ruin": "sluice_vaults", "floor": 8, "tier": 2,
+      "title": "Foreman of the Lock", "subtitle": "Master of the Stolen Tide",
+      "color_hex": "#58e6ff",
+      "scale": 1.14, "hp_mult": 1.16, "damage_mult": 1.05, "speed": 1.1, "xp_mult": 1.5,
+      "attacks": { "cleave": 1, "cone": 1, "volley": 1, "nova": 2 },
+      "ring_from_phase": 2,
+      "summons": [{ "at": 0.55, "kinds": ["dredger", "wraith"], "text": "The Foreman summons the canal crew" }]
+    },
+    {
+      "id": "verdigris_leviathan",
+      "ruin": "sluice_vaults", "floor": 12, "tier": 3,
+      "title": "The Verdigris Leviathan", "subtitle": "Heart of the Sluice Vaults",
+      "color_hex": "#3de8a4",
+      "scale": 1.26, "hp_mult": 1.32, "damage_mult": 1.12, "speed": 1.05, "xp_mult": 2.2,
+      "attacks": { "cleave": 1, "sweep": 1, "cone": 2, "nova": 2 },
+      "ring_from_phase": 2,
+      "summons": [
+        { "at": 0.65, "kinds": ["dredger", "cantor"], "text": "Pressurized valves burst open" },
+        { "at": 0.30, "kinds": ["dredger", "wraith", "cantor"], "text": "The Valveworks throw everything at the breach" }
+      ]
+    },
+    {
+      "id": "spillway_cantor",
+      "ruin": "sunken_spillway", "floor": 4, "tier": 1,
+      "title": "Spillway Cantor", "subtitle": "Voice of the Deep Channel",
+      "color_hex": "#b788ff",
+      "scale": 1.06, "hp_mult": 1.08, "damage_mult": 1.04, "speed": 1.12, "xp_mult": 1.25,
+      "attacks": { "volley": 1, "nova": 1, "cone": 2 },
+      "summons": [{ "at": 0.55, "kinds": ["cantor", "wraith"], "text": "The Spillway Choir takes up the note" }]
+    },
+    {
+      "id": "kiln_forged_warden",
+      "ruin": "sunken_spillway", "floor": 9, "tier": 2,
+      "title": "Kiln-Forged Warden", "subtitle": "Furnace of the Lower Shelf",
+      "color_hex": "#ff8438",
+      "scale": 1.18, "hp_mult": 1.22, "damage_mult": 1.10, "speed": 1.15, "xp_mult": 1.7,
+      "attacks": { "cleave": 1, "slam": 1, "cone": 1, "nova": 2 },
+      "ring_from_phase": 1,
+      "summons": [{ "at": 0.5, "kinds": ["hound", "hound"], "text": "The furnace grates swing wide" }]
+    },
+    {
+      "id": "first_seal_sovereign",
+      "ruin": "sunken_spillway", "floor": 13, "tier": 3,
+      "title": "The First Seal Sovereign", "subtitle": "What Holds the Shelf Aloft",
+      "color_hex": "#ffd45e",
+      "scale": 1.30, "hp_mult": 1.38, "damage_mult": 1.15, "speed": 1.08, "xp_mult": 2.5,
+      "attacks": { "cleave": 1, "slam": 1, "cone": 1, "nova": 2, "sweep": 2 },
+      "ring_from_phase": 1,
+      "core": { "at": 0.45, "seconds": 8.0, "type": "harmonic", "mult": 1.5, "text": "The First Seal cracks  ·  Strike with Harmonic power" },
+      "summons": [
+        { "at": 0.65, "kinds": ["cantor", "hound"], "text": "The Sovereign calls the deep choir" },
+        { "at": 0.30, "kinds": ["dredger", "hound", "cantor"], "text": "The entire spillway trembles" }
+      ]
+    },
+    {
+      "id": "ossuary_choir_warden",
+      "ruin": "singing_ossuary", "floor": 4, "tier": 1,
+      "title": "Choir-Warden of the Ossuary", "subtitle": "Keeper of the Unscratched Name",
+      "color_hex": "#c896ff",
+      "scale": 1.05, "hp_mult": 1.02, "damage_mult": 1.02, "speed": 1.18, "xp_mult": 1.4,
+      "attacks": { "volley": 1, "nova": 1, "sweep": 2 },
+      "summons": [{ "at": 0.5, "kinds": ["cantor", "arbalest"], "text": "The ossuary chimes wake the choir" }]
+    },
+    {
+      "id": "furnace_houndmaster",
+      "ruin": "kiln_shaft", "floor": 4, "tier": 1,
+      "title": "The Furnace Houndmaster", "subtitle": "Forger of the Bronze Pack",
+      "color_hex": "#ff8838",
+      "scale": 1.12, "hp_mult": 1.08, "damage_mult": 1.06, "speed": 1.22, "xp_mult": 1.45,
+      "attacks": { "cleave": 1, "slam": 1, "cone": 2 },
+      "ring_from_phase": 2,
+      "summons": [{ "at": 0.5, "kinds": ["hound", "skitterer", "skitterer"], "text": "The Houndmaster looses the kennel" }]
     }
   ],
   "cursed_chest": {

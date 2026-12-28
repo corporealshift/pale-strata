@@ -31,24 +31,45 @@ func enter_floor(new_floor: StratumFloor) -> void:
 	_pickups.clear()
 
 
+func _get_ruin_loot_mults() -> Vector2:
+	if floor_map == null or floor_map.floor_number <= 0 or GameState.delve == null:
+		return Vector2.ONE
+	var ruin := DelveTracker.get_ruin_def(GameState.delve.current_ruin_id)
+	return Vector2(float(ruin.get("loot_rarity_mult", 1.0)), float(ruin.get("unique_chance_mult", 1.0)))
+
+
 func on_enemy_killed(enemy: Node3D) -> void:
 	var pos := Vector3(enemy.global_position.x, 0.0, enemy.global_position.z)
 	_roll_tablet(pos)
+	var mults := _get_ruin_loot_mults()
+	var rarity_mult := mults.x
+	var unique_mult := mults.y
 	if enemy is StratumGuardian3D:
-		_drop_guardian_hoard(pos)
+		_drop_guardian_hoard(pos, rarity_mult, unique_mult)
 		return
 	if EliteModifiers.is_elite(enemy):
 		var deep := floor_map.floor_number >= int(EliteModifiers.get_config()["rare_drops_from_floor"])
 		var roll := _rng.randf()
-		var rarity := "unique" if roll < (0.14 if deep else 0.05) else ("rare" if deep or roll < 0.40 else "magic")
+		var u_cut := minf(0.42, (0.14 if deep else 0.05) * unique_mult)
+		var r_cut := minf(0.85, (0.40 * rarity_mult))
+		var rarity := "unique" if roll < u_cut else ("rare" if deep or roll < r_cut else "magic")
 		spawn_item(ItemGenerator.roll(floor_map.item_level + 1, _rng, rarity), pos)
 		_drop_gold(pos, "gold")
 		_drop_gold(pos, "gold")
 		return
 	if _rng.randf() < float(_drops["gold_chance"]):
 		_drop_gold(pos, "gold")
-	if _rng.randf() < float(_drops["item_chance"]):
-		spawn_item(ItemGenerator.roll(_roll_item_level(), _rng), pos)
+	if _rng.randf() < minf(0.85, float(_drops["item_chance"]) * rarity_mult):
+		var forced := ""
+		if rarity_mult > 1.25:
+			var bonus_roll := _rng.randf()
+			if bonus_roll < 0.04 * unique_mult:
+				forced = "unique"
+			elif bonus_roll < 0.24 * (rarity_mult - 1.0):
+				forced = "rare"
+			elif bonus_roll < 0.55 * (rarity_mult - 1.0):
+				forced = "magic"
+		spawn_item(ItemGenerator.roll(_roll_item_level(), _rng, forced), pos)
 
 
 ## Items land within a level of their floor.
@@ -66,9 +87,12 @@ func _drop_gold(pos: Vector3, prefix: String) -> void:
 
 
 ## Guardians always drop one Rare or Relic, two ordinary rolls and a heap of gold.
-func _drop_guardian_hoard(pos: Vector3) -> void:
-	var prize := "unique" if _rng.randf() < float(_drops["guardian_relic_chance"]) else "rare"
-	for rarity: String in [prize, "", ""]:
+## Side dungeons with boosted loot_rarity_mult add an extra guaranteed Rare roll!
+func _drop_guardian_hoard(pos: Vector3, rarity_mult: float = 1.0, unique_mult: float = 1.0) -> void:
+	var u_chance := minf(0.88, float(_drops["guardian_relic_chance"]) * unique_mult)
+	var prize := "unique" if _rng.randf() < u_chance else "rare"
+	var rolls: Array[String] = [prize, "rare" if rarity_mult >= 1.4 else "", ""]
+	for rarity: String in rolls:
 		spawn_item(ItemGenerator.roll(floor_map.item_level + 1, _rng, rarity), pos)
 	_drop_gold(pos, "guardian_gold")
 

@@ -45,6 +45,7 @@ var _kit: Node3D
 var _kit2: Node3D
 var _is_stratum2: bool = false
 var _is_cistern_ruin: bool = false
+var _biome_id: String = "chalk_foundations"
 var _flagstone: StandardMaterial3D
 var _stone: StandardMaterial3D
 var _damp_stone: StandardMaterial3D
@@ -69,10 +70,9 @@ static func get_config() -> Dictionary:
 
 
 static func get_max_floor() -> int:
-	# Stratum I (Floors 1-4: Chalk Foundations) descends directly into Stratum II (Floors 5-8: Copper Root)!
-	if GameState.delve != null and GameState.delve.current_ruin_id == "collapsed_cistern":
-		return 2
-	return 8
+	if GameState.delve != null and not GameState.delve.current_ruin_id.is_empty():
+		return DelveTracker.get_last_floor(GameState.delve.current_ruin_id)
+	return DelveTracker.get_deepest_built_floor()
 
 
 static func is_final_floor(floor_number: int) -> bool:
@@ -80,9 +80,17 @@ static func is_final_floor(floor_number: int) -> bool:
 
 
 static func is_guardian_floor(floor_number: int) -> bool:
+	if GameState.delve != null and not GameState.delve.current_ruin_id.is_empty():
+		return DelveTracker.is_boss_floor(GameState.delve.current_ruin_id, floor_number)
 	if floor_number == get_max_floor():
 		return true
 	return floor_number % int(get_config().get("guardian_every", 4)) == 0
+
+
+## Only Floor 1 (Survey Anchor) and Boss Floors carry fast-travel Anchors; intermediate
+## non-boss floors have no checkpoint, raising tension between boss tiers.
+static func has_anchor_floor(floor_number: int) -> bool:
+	return floor_number == 1 or is_guardian_floor(floor_number)
 
 
 static func generate(floor_number: int, run_seed: int) -> StratumFloor:
@@ -91,10 +99,13 @@ static func generate(floor_number: int, run_seed: int) -> StratumFloor:
 
 func _generate(floor_number: int, run_seed: int) -> StratumFloor:
 	_config = get_config()
-	_is_stratum2 = floor_number >= 5
-	_is_cistern_ruin = (GameState.delve != null and GameState.delve.current_ruin_id == "collapsed_cistern" and not _is_stratum2)
-	_rng.seed = hash([run_seed, floor_number, "cistern" if _is_cistern_ruin else "main"])
-	var anomaly := StrataAnomalies.get_def(StrataAnomalies.pick(run_seed, GameState.delve.current_ruin_id, floor_number))
+	var rid := GameState.delve.current_ruin_id if GameState.delve != null else "chalk_foundations"
+	var rdef := DelveTracker.get_ruin_def(rid)
+	_biome_id = String(rdef.get("biome", rid))
+	_is_stratum2 = floor_number >= 5 or _biome_id in ["sluice_vaults", "sunken_spillway"]
+	_is_cistern_ruin = (_biome_id == "collapsed_cistern")
+	_rng.seed = hash([run_seed, floor_number, _biome_id])
+	var anomaly := StrataAnomalies.get_def(StrataAnomalies.pick(run_seed, rid, floor_number))
 	_extra_crates = int(anomaly.get("extra_crates", 0))
 	_floor = StratumFloor.new()
 	_floor.name = "StratumFloor_%d" % floor_number
@@ -116,7 +127,8 @@ func _generate(floor_number: int, run_seed: int) -> StratumFloor:
 	for link in _links:
 		_build_link(link)
 	_build_descent()
-	_build_anchor()
+	if has_anchor_floor(floor_number):
+		_build_anchor()
 	for i in range(_floor.rooms.size()):
 		_decorate_room(i)
 	_build_exterior_vistas()
@@ -324,8 +336,22 @@ func _build_materials() -> void:
 	_slate_floor.albedo_color = Color(0.58, 0.66, 0.76)
 	_warm_stone = _make_stone("stone_flagstone", 1.15, 0.86, 0.30)
 	_warm_stone.albedo_color = Color(1.02, 0.94, 0.82)
-	if _is_stratum2:
-		# Stratum II — Copper Root: wet oxidized verdigris-basalt & deep teal aqueduct stone!
+	if _biome_id == "singing_ossuary":
+		# Singing Ossuary side ruin: pale bone-lavender limestone & violet slate vaults!
+		_flagstone.albedo_color = Color(0.76, 0.72, 0.84)
+		_stone.albedo_color = Color(0.66, 0.60, 0.76)
+		_damp_stone.albedo_color = Color(0.56, 0.50, 0.68)
+		_slate_floor.albedo_color = Color(0.46, 0.40, 0.60)
+		_warm_stone.albedo_color = Color(0.84, 0.78, 0.90)
+	elif _biome_id == "kiln_shaft":
+		# Kiln Shaft side ruin: scorched bronze-ochre masonry & soot-darkened slag stone!
+		_flagstone.albedo_color = Color(0.78, 0.64, 0.54)
+		_stone.albedo_color = Color(0.66, 0.52, 0.44)
+		_damp_stone.albedo_color = Color(0.56, 0.42, 0.36)
+		_slate_floor.albedo_color = Color(0.44, 0.34, 0.30)
+		_warm_stone.albedo_color = Color(0.92, 0.74, 0.54)
+	elif _is_stratum2:
+		# Stratum II — Copper Root / Sluice Vaults / Sunken Spillway: wet oxidized verdigris-basalt!
 		_flagstone.albedo_color = Color(0.64, 0.78, 0.74)
 		_flagstone.roughness = 0.74
 		_stone.albedo_color = Color(0.56, 0.72, 0.68)

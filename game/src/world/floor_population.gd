@@ -19,7 +19,16 @@ static func populate(built: StratumFloor, run_seed: int, player: Player3D) -> vo
 			spawn(built, guardian, "StratumGuardian", built.get_room_center(room))
 			continue
 		var is_side := room > built.exit_room
-		var members := _pick_members(config, built.floor_number, room, is_side, quiet_rooms, rng)
+		var members := DungeonEcology.pick_room_members(
+			GameState.delve.current_ruin_id,
+			built.floor_number,
+			StratumGenerator.get_max_floor(),
+			room,
+			is_side,
+			quiet_rooms,
+			int(config.get("max_enemies_per_room", 8)),
+			rng
+		)
 		if members.size() <= 1:
 			quiet_rooms += 1
 		for idx in range(members.size()):
@@ -38,16 +47,9 @@ static func _promote_elites(built: StratumFloor, rng: RandomNumberGenerator) -> 
 		EliteModifiers.promote(chosen, rng, EliteModifiers.get_modifier_count(built.floor_number))
 
 
-## Kinds for a sudden fight on this floor, picked like any other pack.
+## Kinds for a sudden fight on this floor, picked from the floor's active ecology curve.
 static func pick_guards(floor_number: int, count: int, rng: RandomNumberGenerator) -> Array[String]:
-	var packs: Array = StratumGenerator.get_config()["packs"].filter(func(pack: Dictionary) -> bool:
-		return int(pack["min_floor"]) <= floor_number
-	)
-	var kinds: Array[String] = []
-	while kinds.size() < count:
-		for kind: String in packs[rng.randi_range(0, packs.size() - 1)]["members"]:
-			kinds.append(kind)
-	return kinds.slice(0, count)
+	return DungeonEcology.pick_wave(GameState.delve.current_ruin_id, floor_number, StratumGenerator.get_max_floor(), count, rng)
 
 
 ## Adds a group in a ring around a point of a floor that is already being played. Whoever
@@ -112,6 +114,20 @@ static func spawn_kind(built: StratumFloor, kind: String, pos: Vector3) -> Node3
 		"arbalest":
 			enemy = MarrowArbalest3D.new()
 			node_name = "MarrowArbalest_%d" % count
+		"skitterer":
+			var sk := SaltSkitterer3D.new()
+			sk.flank_side = 1.0 if count % 2 == 0 else -1.0
+			enemy = sk
+			node_name = "SaltSkitterer_%d" % count
+		"wraith":
+			enemy = CisternWraith3D.new()
+			node_name = "CisternWraith_%d" % count
+		"cantor":
+			enemy = ChoirCantor3D.new()
+			node_name = "ChoirCantor_%d" % count
+		"hound":
+			enemy = KilnHound3D.new()
+			node_name = "KilnHound_%d" % count
 		_:
 			push_error("FloorPopulation: unknown enemy '%s'" % kind)
 			return null

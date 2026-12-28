@@ -140,7 +140,15 @@
           "text": "A splinter of the Second Stratum, come up through the grass like a tooth. The ground around it is warm."
         }
       ],
-      "chest": [135, -82, -135]
+      "chest": [135, -82, -135],
+      "ruin_portal": {
+        "station_id": "ruin_sluice_vaults",
+        "pos": [118, -81],
+        "yaw": 0,
+        "title": "Act I · The Sluice Vaults",
+        "prompt": "ENTER THE SLUICE VAULTS",
+        "color_hex": "#48e0c8"
+      }
     },
     {
       "id": "wind_gap",
@@ -227,7 +235,15 @@
         }
       ],
       "chest": [33, -172, -140],
-      "waystone": [1, -152]
+      "waystone": [1, -152],
+      "ruin_portal": {
+        "station_id": "ruin_sunken_spillway",
+        "pos": [16, -171],
+        "yaw": 0,
+        "title": "Act I · The Sunken Spillway",
+        "prompt": "ENTER THE SUNKEN SPILLWAY",
+        "color_hex": "#5ef2ff"
+      }
     },
     {
       "id": "pilgrims_stair",
@@ -318,7 +334,15 @@
           "text": "The company buried its own here. The headstones face the wrong way, as if to keep an eye on something downhill."
         }
       ],
-      "crates": [[-123, -34]]
+      "crates": [[-123, -34]],
+      "ruin_portal": {
+        "station_id": "ruin_singing_ossuary",
+        "pos": [-111, -58],
+        "yaw": 0,
+        "title": "Side Ruin · The Singing Ossuary",
+        "prompt": "ENTER THE SINGING OSSUARY",
+        "color_hex": "#d6a8ff"
+      }
     },
     {
       "id": "shelfs_edge",
@@ -429,7 +453,15 @@
         }
       ],
       "chest": [-81, 99, -120],
-      "waystone": [-88, 88]
+      "waystone": [-88, 88],
+      "ruin_portal": {
+        "station_id": "ruin_kiln_shaft",
+        "pos": [-105, 89],
+        "yaw": 0,
+        "title": "Side Ruin · The Kiln Shaft",
+        "prompt": "ENTER THE KILN SHAFT",
+        "color_hex": "#ff9654"
+      }
     },
     {
       "id": "old_quarry",

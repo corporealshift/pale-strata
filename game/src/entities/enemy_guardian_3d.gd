@@ -110,11 +110,20 @@ func _init() -> void:
 	add_child(status)
 
 
-## The boss waiting at the end of a ruin's floor; unknown floors get the classic Guardian.
+## The boss waiting at the end of a ruin's floor or tier; unknown floors get the classic Guardian.
 static func get_boss(ruin_id: String, floor_number: int) -> Dictionary:
 	var bosses: Array = DataLoader.encounters["bosses"]
 	for entry: Dictionary in bosses:
 		if entry["ruin"] == ruin_id and int(entry["floor"]) == floor_number:
+			return entry
+	var tier := DelveTracker.get_boss_tier(ruin_id, floor_number)
+	if tier > 0:
+		for entry: Dictionary in bosses:
+			if entry["ruin"] == ruin_id and int(entry.get("tier", 0)) == tier:
+				return entry
+	# Last-resort match any boss belonging to this ruin
+	for entry: Dictionary in bosses:
+		if entry["ruin"] == ruin_id:
 			return entry
 	return bosses[0]
 

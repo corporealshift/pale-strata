@@ -77,13 +77,22 @@ func open() -> void:
 	if GameState.current_floor == 0 and not floors_to_show.has(1):
 		floors_to_show.append(1)
 	floors_to_show.sort()
+	var rid := GameState.delve.current_ruin_id if GameState.delve != null else "chalk_foundations"
+	var ruin_def := DelveTracker.get_ruin_def(rid)
+	var is_side := String(ruin_def.get("kind", "main")) == "side"
 	for floor_number in floors_to_show:
-		var sub := "Entrance" if floor_number == 1 and not GameState.attuned_floors.has(1) else ("Guardian" if floor_number == max_floor else "Checkpoint")
+		var sub := "Checkpoint"
+		if floor_number == 1:
+			sub = "Entrance" if not GameState.attuned_floors.has(1) else "Survey Anchor"
+		elif floor_number == max_floor:
+			sub = "Side Boss" if is_side else "Capstone Boss"
+		elif DelveTracker.is_boss_floor(rid, floor_number):
+			sub = "Tier %d Boss" % DelveTracker.get_boss_tier(rid, floor_number)
 		var btn := UiKit.button("Floor %d\n%s" % [floor_number, sub], Vector2(138.0, 68.0), 15)
 		btn.disabled = floor_number == GameState.current_floor
 		btn.pressed.connect(_travel.bind(floor_number))
 		_list.add_child(btn)
-	_hint.text = "Fast travel between Chalkhead Town, The Pale Shelf, unlocked Delve Camps, and attuned checkpoints."
+	_hint.text = "Fast travel between Chalkhead Town, The Pale Shelf, Delve Camp, Floor 1 Survey, and attuned Boss Checkpoints."
 	visible = true
 	get_tree().paused = true
 	# While open, Android Back closes this panel instead of quitting the game.

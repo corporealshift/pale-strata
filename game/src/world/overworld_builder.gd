@@ -468,6 +468,31 @@ static func _build_wilds(floor_map: StratumFloor, kits: Dictionary, rng: RandomN
 			stone.setup("waystone", "Waystone", "WALK BACK TO THE TRAILHEAD", Color(0.70, 0.90, 1.0), 2.9, 3.2)
 			floor_map.add_child(stone)
 			floor_map.extra_interactables.append(stone)
+		if wild.has("ruin_portal"):
+			var rp: Dictionary = wild["ruin_portal"]
+			var at := _to_ground(rp["pos"])
+			var yaw := float(rp.get("yaw", 0.0))
+			var col := Color(String(rp.get("color_hex", "#5ce6ff")))
+			var wild_k: Node3D = kits.get("wild")
+			if wild_k != null and wild_k.find_child("TemplePorticoHero", true, false) != null:
+				_place_kit_scaled(floor_map, wild_k, "TemplePorticoHero", at, yaw, Vector3(0.95, 0.95, 0.95))
+			else:
+				_place_kit(floor_map, kits.get("ow"), "RuinEntrancePortal", at, yaw)
+			_add_post(floor_map, at + Vector3(-2.6, 0.0, 0.0).rotated(Vector3.UP, deg_to_rad(yaw)), 1.0)
+			_add_post(floor_map, at + Vector3(2.6, 0.0, 0.0).rotated(Vector3.UP, deg_to_rad(yaw)), 1.0)
+			var forward_off := Vector3(0.0, 0.0, 4.2).rotated(Vector3.UP, deg_to_rad(yaw))
+			_add_light(floor_map, at + Vector3(0.0, 2.8, 0.0) + forward_off * 0.75, col, 3.2, 12.0)
+			var portal_station := CampStation3D.new()
+			portal_station.position = at + forward_off
+			var sid := String(rp["station_id"])
+			var rid := DelveTracker.ruin_for_station(sid)
+			var prompt := String(rp.get("prompt", "ENTER RUIN"))
+			if not rid.is_empty() and GameState.delve.is_scouted(rid):
+				prompt = "ENTER CAMP / %s" % String(DelveTracker.get_ruin_def(rid).get("name", "RUIN")).to_upper()
+			portal_station.setup(sid, String(rp.get("title", "Ancient Ruin")), prompt, col, 4.0, 4.0)
+			floor_map.add_child(portal_station)
+			floor_map.extra_interactables.append(portal_station)
+			floor_map.add_lane(portal_station.position, 2.8)
 		for crate: Array in wild.get("crates", []):
 			_place_crate(floor_map, kits["s1"], _to_ground(crate), rng)
 

@@ -109,6 +109,7 @@ func _run() -> void:
 		"feat page": _test_feat_page,
 		"feat respec": _test_feat_respec,
 		"skill runes": _test_skill_runes,
+		"act 1 dungeons and ecology": _test_act1_dungeons,
 	}
 	_group = "scripts"
 	_check(_log.messages.is_empty(), "every script loads: %s" % "; ".join(_log.messages))
@@ -645,7 +646,7 @@ func _test_delve_saves() -> void:
 
 
 func _test_codex() -> void:
-	_equal(Codex.get_bestiary().size(), 8, "monsters")
+	_equal(Codex.get_bestiary().size(), 12, "monsters")
 	_check(Codex.get_lore().size() >= 12, "at least 12 journals")
 	for beast: Dictionary in Codex.get_bestiary():
 		for key: String in ["name", "title", "habitat", "field_notes", "tactics", "color_hex"]:
@@ -1529,4 +1530,117 @@ func _test_skill_runes() -> void:
 	saved.erase("equipped_runes")
 	state.load_save_dict(saved)
 	_equal(state.get_equipped_rune_id("seismic_slam"), "", "old saves load cleanly without equipped_runes")
+	state.init_character("delver")
+
+
+# --- Act I Dungeons, Boss-Only Anchors, Ecology & New Monsters --------------------------------
+
+func _test_act1_dungeons() -> void:
+	var Gen: GDScript = load("res://src/world/stratum_generator.gd")
+	var Eco: GDScript = load("res://src/world/dungeon_ecology.gd")
+	var Aff: GDScript = load("res://src/combat/damage_affinities.gd")
+	var Boss: GDScript = load("res://src/entities/enemy_guardian_3d.gd")
+
+	Delve._deepest_built_floor = 0
+	var expected_ruins := [
+		"chalk_foundations", "sluice_vaults", "sunken_spillway",
+		"collapsed_cistern", "singing_ossuary", "kiln_shaft",
+	]
+	for rid: String in expected_ruins:
+		var rdef: Dictionary = Delve.get_ruin_def(rid)
+		_check(not rdef.is_empty(), "ruin %s exists" % rid)
+		_check(not String(rdef.get("overworld_station", "")).is_empty(), "%s has overworld_station" % rid)
+		_check((rdef.get("ecology", []) as Array).size() >= 5, "%s defines gradual ecology" % rid)
+
+	# Main dungeons roll 10-15 floors split into 3 Boss Tiers of 3-5 floors each across seeds
+	var chalk_totals := {}
+	for seed_i in range(1, 35):
+		for rid: String in ["chalk_foundations", "sluice_vaults", "sunken_spillway"]:
+			var lay: Dictionary = Delve.get_ruin_layout(rid, seed_i)
+			var total := int(lay["total_floors"])
+			var fr: Array = Delve.get_ruin_def(rid)["floor_range"]
+			_check(total >= int(fr[0]) and total <= int(fr[1]), "%s seed %d total %d in range" % [rid, seed_i, total])
+			var tiers: Array = lay["tiers"]
+			_equal(tiers.size(), 3, "%s seed %d has 3 boss tiers" % [rid, seed_i])
+			var bosses: Array = lay["boss_floors"]
+			_equal(bosses.size(), 3, "%s seed %d has 3 boss floors" % [rid, seed_i])
+			_equal(int(bosses[2]), total, "%s seed %d final boss on last floor" % [rid, seed_i])
+			for t: Dictionary in tiers:
+				var span := int(t["last"]) - int(t["first"]) + 1
+				_check(span >= 3 and span <= 5, "%s tier %d span %d in [3..5]" % [rid, int(t["tier"]), span])
+				var bdef: Dictionary = Boss.get_boss(rid, int(t["boss_floor"]))
+				_check(not String(bdef.get("title", "")).is_empty(), "%s tier %d has named boss" % [rid, int(t["tier"])])
+			if rid == "chalk_foundations":
+				chalk_totals[total] = true
+	_check(chalk_totals.size() >= 4, "chalk_foundations varies floor count across seeds (%s)" % [chalk_totals.keys()])
+	_equal(Delve.get_ruin_layout("chalk_foundations", 77), Delve.get_ruin_layout("chalk_foundations", 77), "layout deterministic per seed")
+
+	# Boss-only Anchors: Floor 1 + Boss Floors ONLY!
+	state.init_character("delver")
+	state.run_seed = 42
+	state.delve.current_ruin_id = "chalk_foundations"
+	var chalk_lay: Dictionary = Delve.get_ruin_layout("chalk_foundations", 42)
+	var chalk_bosses: Array = chalk_lay["boss_floors"]
+	for f in range(1, int(chalk_lay["total_floors"]) + 1):
+		var want_anchor: bool = (f == 1) or chalk_bosses.has(f)
+		_equal(Gen.has_anchor_floor(f), want_anchor, "floor %d anchor == %s" % [f, str(want_anchor)])
+
+	# Side dungeons: 3-5 floors + boosted loot/unique multipliers
+	for side_id: String in ["singing_ossuary", "kiln_shaft"]:
+		var rdef: Dictionary = Delve.get_ruin_def(side_id)
+		_check(float(rdef.get("loot_rarity_mult", 1.0)) >= 1.5, "%s boosts loot rarity" % side_id)
+		_check(float(rdef.get("unique_chance_mult", 1.0)) >= 2.0, "%s boosts unique chance" % side_id)
+		var lay: Dictionary = Delve.get_ruin_layout(side_id, 42)
+		_check(int(lay["total_floors"]) >= 3 and int(lay["total_floors"]) <= 5, "%s rolls 3-5 floors" % side_id)
+
+	# Gradual Ecology transitions across normalized depth 0.0 -> 1.0
+	var early_w: Dictionary = Eco.get_weights("chalk_foundations", 1, 13)
+	var mid_w: Dictionary = Eco.get_weights("chalk_foundations", 7, 13)
+	var deep_w: Dictionary = Eco.get_weights("chalk_foundations", 13, 13)
+	_check(float(early_w.get("husk", 0.0)) > float(deep_w.get("husk", 0.0)), "husks fade in deep floors")
+	_check(float(early_w.get("skitterer", 0.0)) > float(deep_w.get("skitterer", 0.0)), "skitterers fade in deep floors")
+	_check(float(mid_w.get("wraith", 0.0)) > 0.0, "wraiths mix into mid floors")
+	_check(float(deep_w.get("cantor", 0.0)) > float(early_w.get("cantor", 0.0)), "cantors emerge in deep floors")
+	_check(float(deep_w.get("hound", 0.0)) > float(early_w.get("hound", 0.0)), "kiln hounds emerge in deep floors")
+
+	# All 4 new monsters exist in affinities, enemy kinds, and 3D model assets
+	for nk: String in ["skitterer", "wraith", "cantor", "hound"]:
+		_check(Delve.ENEMY_KINDS.has(nk), "%s in ENEMY_KINDS" % nk)
+		_check(Aff.ENEMY_MULT.has(nk), "%s in DamageAffinities" % nk)
+	for glb: String in ["salt_skitterer.glb", "cistern_wraith.glb", "choir_cantor.glb", "kiln_hound.glb"]:
+		_check(ResourceLoader.exists("res://assets/models/%s" % glb), "3D model %s exists" % glb)
+
+	# Tier-gated quests & guaranteed Named Unique + Feat Point rewards
+	state.init_character("delver")
+	state.run_seed = 42
+	var d: RefCounted = state.delve
+	d.enter_ruin("singing_ossuary")
+	d.record_secret("ossuary_slab")
+	d.record_scout_complete()
+	var oss_last: int = Delve.get_last_floor("singing_ossuary")
+	d.record_floor_reached(oss_last)
+	d.record_guardian_killed(oss_last)
+	var fp_before: int = state.unspent_perk_points
+	state.inventory.bag.clear()
+	_equal(d.claim_reward("singing_ossuary", "choir_of_the_unlisted"), "", "Singing Ossuary quest pays out")
+	_equal(state.inventory.bag[0]["unique_id"], "face_of_the_choir", "awards named Unique Face of the Choir")
+	_equal(state.unspent_perk_points, fp_before + 1, "awards +1 Bonus Feat Point")
+
+	# Main dungeon Tier 3 quest stays locked until Tier 2 Boss falls, then unlocks!
+	d.enter_ruin("chalk_foundations")
+	d.record_secret("resonance_conduit")
+	d.record_scout_complete()
+	_check(not _offers(d, "chalk_foundations", "unseal_the_calcinator"), "Tier 3 Capstone locked before Tier 2 Boss")
+	var b1: int = int(chalk_bosses[0])
+	var b2: int = int(chalk_bosses[1])
+	var b3: int = int(chalk_bosses[2])
+	d.record_guardian_killed(b1)
+	_check(_offers(d, "chalk_foundations", "cut_the_taproot"), "Tier 2 Boss quest unlocks after Tier 1 Boss")
+	_check(not _offers(d, "chalk_foundations", "unseal_the_calcinator"), "Tier 3 Capstone still locked before Tier 2 Boss")
+	d.record_guardian_killed(b2)
+	_check(_offers(d, "chalk_foundations", "unseal_the_calcinator"), "Tier 3 Capstone unlocks after Tier 2 Boss")
+	d.record_guardian_killed(b3)
+	state.inventory.bag.clear()
+	_equal(d.claim_reward("chalk_foundations", "unseal_the_calcinator"), "", "Tier 3 Capstone claims cleanly")
+	_equal(state.inventory.bag[0]["unique_id"], "ribs_of_the_shelf", "Capstone awards Ribs of the Shelf")
 	state.init_character("delver")

@@ -6,21 +6,146 @@
       "id": "chalk_foundations",
       "name": "Chalk Foundations",
       "overworld_station": "ruin_chalk_foundations",
-      "floors": 8,
+      "floors": 15,
+      "floor_range": [10, 15],
+      "tier_count": 3,
+      "tier_floor_range": [3, 5],
+      "biome": "chalk_foundations",
+      "loot_rarity_mult": 1.0,
+      "unique_chance_mult": 1.0,
       "guaranteed_secrets": ["resonance_conduit"],
       "secret_count": 4,
       "kind": "main",
-      "lore": "A drowned keep's cellars, or so the first surveyors thought. No keep needs foundations this deep."
+      "lore": "A drowned keep's cellars, or so the first surveyors thought. No keep needs foundations this deep.",
+      "ecology": [
+        { "enemy": "husk",      "role": "frontline", "center": 0.14, "spread": 0.42, "weight": 2.4 },
+        { "enemy": "skitterer", "role": "skirmish",  "center": 0.12, "spread": 0.36, "weight": 1.9 },
+        { "enemy": "stalker",   "role": "skirmish",  "center": 0.34, "spread": 0.40, "weight": 1.8 },
+        { "enemy": "spitter",   "role": "ranged",    "center": 0.32, "spread": 0.42, "weight": 1.6 },
+        { "enemy": "wraith",    "role": "skirmish",  "center": 0.48, "spread": 0.38, "weight": 1.7 },
+        { "enemy": "arbalest",  "role": "ranged",    "center": 0.56, "spread": 0.42, "weight": 1.5 },
+        { "enemy": "dredger",   "role": "heavy",     "center": 0.62, "spread": 0.42, "weight": 1.6 },
+        { "enemy": "acolyte",   "role": "support",   "center": 0.66, "spread": 0.38, "weight": 1.4 },
+        { "enemy": "cantor",    "role": "support",   "center": 0.84, "spread": 0.36, "weight": 1.8 },
+        { "enemy": "hound",     "role": "heavy",     "center": 0.86, "spread": 0.34, "weight": 1.9 },
+        { "enemy": "colossus",  "role": "heavy",     "center": 0.90, "spread": 0.36, "weight": 1.6 }
+      ]
     },
     {
       "id": "collapsed_cistern",
       "name": "Collapsed Cistern",
       "overworld_station": "ruin_cistern",
       "floors": 2,
+      "tier_count": 1,
+      "biome": "collapsed_cistern",
+      "loot_rarity_mult": 1.45,
+      "unique_chance_mult": 1.85,
       "guaranteed_secrets": ["alchemical_basin", "sounding_chart"],
       "secret_count": 4,
       "kind": "side",
-      "lore": "The Shelf fell in here one night last spring. The water under it had left long before."
+      "lore": "The Shelf fell in here one night last spring. The water under it had left long before.",
+      "ecology": [
+        { "enemy": "skitterer", "role": "skirmish",  "center": 0.15, "spread": 0.70, "weight": 2.0 },
+        { "enemy": "wraith",    "role": "skirmish",  "center": 0.55, "spread": 0.75, "weight": 2.1 },
+        { "enemy": "husk",      "role": "frontline", "center": 0.25, "spread": 0.65, "weight": 1.7 },
+        { "enemy": "spitter",   "role": "ranged",    "center": 0.60, "spread": 0.65, "weight": 1.5 },
+        { "enemy": "dredger",   "role": "heavy",     "center": 0.90, "spread": 0.55, "weight": 1.4 }
+      ]
+    },
+    {
+      "id": "sluice_vaults",
+      "name": "The Sluice Vaults",
+      "overworld_station": "ruin_sluice_vaults",
+      "floors": 14,
+      "floor_range": [11, 14],
+      "tier_count": 3,
+      "tier_floor_range": [3, 5],
+      "biome": "sluice_vaults",
+      "loot_rarity_mult": 1.15,
+      "unique_chance_mult": 1.20,
+      "guaranteed_secrets": ["tide_register"],
+      "secret_count": 3,
+      "kind": "main",
+      "lore": "Beneath the Glass Field lie the pressure chambers that once fed every fountain on the Shelf.",
+      "ecology": [
+        { "enemy": "skitterer", "role": "skirmish",  "center": 0.10, "spread": 0.36, "weight": 2.0 },
+        { "enemy": "wraith",    "role": "skirmish",  "center": 0.30, "spread": 0.45, "weight": 2.3 },
+        { "enemy": "spitter",   "role": "ranged",    "center": 0.26, "spread": 0.42, "weight": 1.8 },
+        { "enemy": "dredger",   "role": "heavy",     "center": 0.50, "spread": 0.45, "weight": 2.1 },
+        { "enemy": "acolyte",   "role": "support",   "center": 0.58, "spread": 0.40, "weight": 1.5 },
+        { "enemy": "arbalest",  "role": "ranged",    "center": 0.64, "spread": 0.40, "weight": 1.6 },
+        { "enemy": "cantor",    "role": "support",   "center": 0.84, "spread": 0.36, "weight": 1.9 },
+        { "enemy": "colossus",  "role": "heavy",     "center": 0.88, "spread": 0.36, "weight": 1.7 }
+      ]
+    },
+    {
+      "id": "sunken_spillway",
+      "name": "The Sunken Spillway",
+      "overworld_station": "ruin_sunken_spillway",
+      "floors": 15,
+      "floor_range": [12, 15],
+      "tier_count": 3,
+      "tier_floor_range": [3, 5],
+      "biome": "sunken_spillway",
+      "loot_rarity_mult": 1.25,
+      "unique_chance_mult": 1.35,
+      "guaranteed_secrets": ["structural_ledger"],
+      "secret_count": 3,
+      "kind": "main",
+      "lore": "Below Moonwell Hollow, flooded stone stairs descend into the master spillway that holds the entire Shelf aloft.",
+      "ecology": [
+        { "enemy": "wraith",    "role": "skirmish",  "center": 0.16, "spread": 0.40, "weight": 1.9 },
+        { "enemy": "stalker",   "role": "skirmish",  "center": 0.22, "spread": 0.38, "weight": 1.7 },
+        { "enemy": "arbalest",  "role": "ranged",    "center": 0.36, "spread": 0.42, "weight": 1.8 },
+        { "enemy": "dredger",   "role": "heavy",     "center": 0.46, "spread": 0.44, "weight": 1.9 },
+        { "enemy": "hound",     "role": "heavy",     "center": 0.66, "spread": 0.42, "weight": 2.2 },
+        { "enemy": "cantor",    "role": "support",   "center": 0.72, "spread": 0.40, "weight": 2.1 },
+        { "enemy": "colossus",  "role": "heavy",     "center": 0.90, "spread": 0.36, "weight": 2.0 }
+      ]
+    },
+    {
+      "id": "singing_ossuary",
+      "name": "The Singing Ossuary",
+      "overworld_station": "ruin_singing_ossuary",
+      "floors": 5,
+      "floor_range": [3, 5],
+      "tier_count": 1,
+      "biome": "singing_ossuary",
+      "loot_rarity_mult": 1.60,
+      "unique_chance_mult": 2.25,
+      "guaranteed_secrets": ["ossuary_slab"],
+      "secret_count": 2,
+      "kind": "side",
+      "lore": "A vaulted burial gallery beneath the Terraces where lavender censer-stone still hums in four-part harmony.",
+      "ecology": [
+        { "enemy": "husk",      "role": "frontline", "center": 0.15, "spread": 0.55, "weight": 1.8 },
+        { "enemy": "wraith",    "role": "skirmish",  "center": 0.35, "spread": 0.60, "weight": 2.1 },
+        { "enemy": "acolyte",   "role": "support",   "center": 0.45, "spread": 0.55, "weight": 1.8 },
+        { "enemy": "arbalest",  "role": "ranged",    "center": 0.60, "spread": 0.55, "weight": 1.7 },
+        { "enemy": "cantor",    "role": "support",   "center": 0.82, "spread": 0.55, "weight": 2.4 }
+      ]
+    },
+    {
+      "id": "kiln_shaft",
+      "name": "The Kiln Shaft",
+      "overworld_station": "ruin_kiln_shaft",
+      "floors": 5,
+      "floor_range": [3, 5],
+      "tier_count": 1,
+      "biome": "kiln_shaft",
+      "loot_rarity_mult": 1.65,
+      "unique_chance_mult": 2.35,
+      "guaranteed_secrets": ["slag_crucible"],
+      "secret_count": 2,
+      "kind": "side",
+      "lore": "Deep beneath Kiln Hollow the First Builders poured bronze ribs for the Shelf. The furnaces never cooled.",
+      "ecology": [
+        { "enemy": "skitterer", "role": "skirmish",  "center": 0.15, "spread": 0.55, "weight": 1.8 },
+        { "enemy": "dredger",   "role": "heavy",     "center": 0.45, "spread": 0.60, "weight": 2.0 },
+        { "enemy": "spitter",   "role": "ranged",    "center": 0.40, "spread": 0.55, "weight": 1.5 },
+        { "enemy": "hound",     "role": "heavy",     "center": 0.72, "spread": 0.60, "weight": 2.5 },
+        { "enemy": "colossus",  "role": "heavy",     "center": 0.90, "spread": 0.50, "weight": 1.8 }
+      ]
     }
   ],
   "secrets": [
@@ -124,9 +249,10 @@
         {
           "id": "break_the_warden",
           "name": "Break the Warden",
-          "brief": "Something at the bottom keeps this ruin shut. Put it down and the site is ours to study.",
-          "objective": { "type": "kill_guardian", "text": "Defeat the Stratum Guardian", "count": 1, "floors": [4, 4] },
-          "reward": { "gold": 200, "shards": 8, "gear": "rare" }
+          "brief": "Something at the bottom of the first tier keeps this ruin shut. Put it down and the way deeper opens.",
+          "objective": { "type": "kill_guardian", "text": "Defeat the Tier 1 Boss", "count": 1, "floors": [4, 4], "tier": 1, "tier_span": "boss" },
+          "reward": { "gold": 200, "shards": 8, "gear": "rare" },
+          "ruins": ["chalk_foundations", "sluice_vaults", "sunken_spillway"]
         },
         {
           "id": "hold_the_cistern",
@@ -139,16 +265,42 @@
         {
           "id": "follow_the_root",
           "name": "Follow the Root",
-          "brief": "There is copper growing through the floor under the Guardian's hall. Go and see how far it runs.",
-          "objective": { "type": "reach_floor", "text": "Reach Floor 6", "count": 1, "floors": [6, 6] },
-          "reward": { "gold": 220, "shards": 6 }
+          "brief": "There is copper growing through the floor under the first Guardian's hall. Push into the second tier and see how far it runs.",
+          "objective": { "type": "reach_floor", "text": "Push into Tier 2", "count": 1, "floors": [6, 6], "tier": 2, "tier_span": "reach_mid" },
+          "reward": { "gold": 220, "shards": 6 },
+          "ruins": ["chalk_foundations", "sluice_vaults", "sunken_spillway"]
         },
         {
           "id": "cut_the_taproot",
           "name": "Cut the Taproot",
-          "brief": "A second Guardian, and this one has roots. Bring it down before it brings the rest of us down.",
-          "objective": { "type": "kill_guardian", "text": "Defeat the Copper Root Guardian", "count": 1, "floors": [8, 8] },
-          "reward": { "gold": 420, "shards": 14, "gear": "unique" }
+          "brief": "A second Boss guards the middle tiers, wrapped in living copper. Bring it down to unlock the deepest vaults.",
+          "objective": { "type": "kill_guardian", "text": "Defeat the Tier 2 Boss", "count": 1, "floors": [8, 8], "tier": 2, "tier_span": "boss" },
+          "reward": { "gold": 420, "shards": 14, "gear": "unique" },
+          "ruins": ["chalk_foundations", "sluice_vaults", "sunken_spillway"]
+        },
+        {
+          "id": "unseal_the_calcinator",
+          "name": "The Arch-Calcinator",
+          "brief": "We reached the final tier of Chalk Foundations. Put down the Arch-Calcinator at the bottom and claim the Guild's oldest relic.",
+          "objective": { "type": "kill_guardian", "text": "Defeat the Chalk Foundations Capstone Boss", "count": 1, "floors": [10, 15], "tier": 3, "tier_span": "boss" },
+          "reward": { "gold": 650, "shards": 18, "unique_id": "ribs_of_the_shelf", "feat_points": 1 },
+          "ruins": ["chalk_foundations"]
+        },
+        {
+          "id": "flood_regulator",
+          "name": "The Drowned Regulator",
+          "brief": "At the bottom of the Sluice Vaults sits the valve-engine that starved Chalkhead's wells. Break the Regulator and bring back what the flood left behind.",
+          "objective": { "type": "kill_guardian", "text": "Defeat the Sluice Vaults Capstone Boss", "count": 1, "floors": [11, 14], "tier": 3, "tier_span": "boss" },
+          "reward": { "gold": 720, "shards": 20, "unique_id": "what_the_flood_left", "feat_points": 1 },
+          "ruins": ["sluice_vaults"]
+        },
+        {
+          "id": "pale_conduit_capstone",
+          "name": "Heart of the Spillway",
+          "brief": "Every fracture on the Shelf points beneath Moonwell Hollow. Shatter the Pale Conduit on the final floor before the plateau gives way.",
+          "objective": { "type": "kill_guardian", "text": "Defeat the Sunken Spillway Capstone Boss", "count": 1, "floors": [12, 15], "tier": 3, "tier_span": "boss" },
+          "reward": { "gold": 850, "shards": 24, "unique_id": "seal_of_no_builder", "feat_points": 1 },
+          "ruins": ["sunken_spillway"]
         }
       ]
     },
@@ -172,8 +324,24 @@
           "id": "green_iron",
           "name": "Green Iron",
           "brief": "Dredgers wear a bronze I can't match. Bring down enough of them and I'll stop trying to.",
-          "objective": { "type": "kill", "enemy": "dredger", "text": "Fell Verdigris Dredgers", "count": 8, "floors": [5, 8] },
+          "objective": { "type": "kill", "enemy": "dredger", "text": "Fell Verdigris Dredgers", "count": 8, "floors": [5, 8], "tier": 2 },
           "reward": { "gold": 180, "shards": 6, "gear": "rare" }
+        },
+        {
+          "id": "salt_carapaces",
+          "name": "Salt Carapaces",
+          "brief": "Those skittering brine-scarabs pack mineral salt harder than limestone. Crack eight shells for my quenching trough.",
+          "objective": { "type": "kill", "enemy": "skitterer", "text": "Crush Salt Skitterers", "count": 8, "floors": [2, 4], "tier": 1 },
+          "reward": { "gold": 110, "shards": 4, "gear": "magic" },
+          "ruins": ["chalk_foundations", "sluice_vaults", "kiln_shaft"]
+        },
+        {
+          "id": "quench_the_hounds",
+          "name": "Quench the Hounds",
+          "brief": "Bronze kiln-hounds are prowling the deepest galleries. Break their furnace-ribs and bring me the slag.",
+          "objective": { "type": "kill", "enemy": "hound", "text": "Slay Kiln Hounds", "count": 6, "floors": [9, 15], "tier": 3 },
+          "reward": { "gold": 360, "shards": 10, "gear": "rare" },
+          "ruins": ["chalk_foundations", "sunken_spillway"]
         }
       ]
     },
@@ -236,8 +404,16 @@
           "id": "the_second_voice",
           "name": "The Second Voice",
           "brief": "Acolytes sing to keep each other whole. Take the singers and the rest will come apart.",
-          "objective": { "type": "kill", "enemy": "acolyte", "text": "Silence Chalk Acolytes", "count": 8, "floors": [5, 8] },
+          "objective": { "type": "kill", "enemy": "acolyte", "text": "Silence Chalk Acolytes", "count": 8, "floors": [5, 8], "tier": 2 },
           "reward": { "shards": 8, "gear": "rare" }
+        },
+        {
+          "id": "silence_the_cantors",
+          "name": "Break the High Choir",
+          "brief": "In the deepest tier, Choir Cantors swing censer-stone that knits every wound in the room. Cut their song short.",
+          "objective": { "type": "kill", "enemy": "cantor", "text": "Silence Choir Cantors", "count": 6, "floors": [9, 15], "tier": 3 },
+          "reward": { "gold": 320, "shards": 12, "gear": "rare" },
+          "ruins": ["chalk_foundations", "sluice_vaults", "sunken_spillway"]
         }
       ]
     },
@@ -333,8 +509,17 @@
           "id": "name_the_guardian",
           "name": "The Last Name",
           "brief": "One name on the slab was scratched out. I believe it belongs to the Guardian. Bring it down so I can be sure.",
-          "objective": { "type": "kill_guardian", "text": "Fell the Guardian for Wen", "count": 1, "floors": [4, 4] },
-          "reward": { "shards": 8, "gear": "rare" }
+          "objective": { "type": "kill_guardian", "text": "Fell the Guardian for Wen", "count": 1, "floors": [4, 4], "tier": 1, "tier_span": "boss" },
+          "reward": { "shards": 8, "gear": "rare" },
+          "ruins": ["chalk_foundations"]
+        },
+        {
+          "id": "choir_of_the_unlisted",
+          "name": "Silence the Singing Ossuary",
+          "brief": "The Choir Sovereign beneath the Burial Terraces keeps singing the dead upright. End its recital and claim its Relic mask.",
+          "objective": { "type": "kill_guardian", "text": "Defeat the Choir Sovereign in the Singing Ossuary", "count": 1, "floors": [3, 5], "tier": 1, "tier_span": "boss" },
+          "reward": { "gold": 280, "shards": 12, "unique_id": "face_of_the_choir", "feat_points": 1 },
+          "ruins": ["singing_ossuary"]
         }
       ]
     },
@@ -366,8 +551,16 @@
           "id": "heart_of_the_golem",
           "name": "Heart of the Golem",
           "brief": "A Colossus stays hot inside for years. I only need the middles.",
-          "objective": { "type": "kill", "enemy": "colossus", "text": "Shatter Shale Colossi", "count": 6, "floors": [5, 8] },
+          "objective": { "type": "kill", "enemy": "colossus", "text": "Shatter Shale Colossi", "count": 6, "floors": [5, 8], "tier": 2 },
           "reward": { "gold": 260, "shards": 12 }
+        },
+        {
+          "id": "forge_of_the_kiln",
+          "name": "The Slag Colossus",
+          "brief": "Something colossal is still tending the crucibles at the bottom of the Kiln Shaft. Smash it and keep the Breaker's Knuckles it wears.",
+          "objective": { "type": "kill_guardian", "text": "Defeat the Slag Colossus in the Kiln Shaft", "count": 1, "floors": [3, 5], "tier": 1, "tier_span": "boss" },
+          "reward": { "gold": 320, "shards": 14, "unique_id": "breakers_knuckles", "feat_points": 1 },
+          "ruins": ["kiln_shaft"]
         }
       ]
     },
@@ -453,9 +646,18 @@
             "per_floor": 2,
             "text": "Turn Copper Root valves",
             "count": 4,
-            "floors": [5, 7]
+            "floors": [5, 7],
+            "tier": 2
           },
           "reward": { "gold": 240, "shards": 8, "gear": "rare" }
+        },
+        {
+          "id": "drain_the_wraiths",
+          "name": "Cold Water, Cold Hands",
+          "brief": "Cistern Wraiths condense wherever groundwater still seeps. Disperse ten of them before they drink our lamps dry.",
+          "objective": { "type": "kill", "enemy": "wraith", "text": "Disperse Cistern Wraiths", "count": 10, "floors": [2, 8], "tier": 2 },
+          "reward": { "gold": 220, "shards": 8, "gear": "rare" },
+          "ruins": ["sluice_vaults", "sunken_spillway", "singing_ossuary"]
         }
       ]
     }

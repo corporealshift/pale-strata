@@ -114,6 +114,18 @@ static func _make_item(base: Dictionary, rarity: String, item_level: int) -> Dic
 	return item
 
 
+static func make_unique(unique_id: String, item_level: int, rng: RandomNumberGenerator = null) -> Dictionary:
+	var unique: Dictionary = DataLoader.uniques_by_id.get(unique_id, {})
+	if unique.is_empty():
+		return {}
+	var item := _make_unique(unique, item_level)
+	if rng != null:
+		item["visual_seed"] = rng.randi()
+	else:
+		item["visual_seed"] = _seed_from(["unique", unique_id, item_level])
+	return item
+
+
 static func _make_unique(unique: Dictionary, item_level: int) -> Dictionary:
 	var item := _make_item(DataLoader.item_bases_by_id[unique["base_id"]], "unique", item_level)
 	item["name"] = String(unique["name"])

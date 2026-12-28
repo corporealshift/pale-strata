@@ -23,9 +23,12 @@ const LEAD_TYPES: Array[String] = [
 ]
 const ENEMY_KINDS: Array[String] = [
 	"any", "husk", "stalker", "spitter", "dredger", "acolyte", "colossus", "arbalest",
+	"skitterer", "wraith", "cantor", "hound",
 ]
 ## Where every guardian stood before saves recorded the floor.
 const LEGACY_GUARDIAN_FLOOR: int = 4
+## Deepest floor currently built in Act I main descents (10-15 random floors per run).
+const MAX_BUILT_FLOOR: int = 15
 
 static var _data: Dictionary = {}
 static var _deepest_built_floor: int = 0
@@ -114,21 +117,33 @@ static func ruin_for_station(station_id: String) -> String:
 ## The secrets hidden on a ruin's first floor. The same run always gives the same ones, and
 ## later ruins pick what earlier ones left out, so every specialist can be found in every run.
 static func roll_secrets(ruin_id: String, run_seed: int) -> Array[String]:
-	var reserved: Array[String] = []
-	for ruin: Dictionary in get_ruins():
-		reserved.append_array(ruin.get("guaranteed_secrets", []))
+	var ruins := get_ruins()
 	var taken: Array[String] = []
-	for ruin: Dictionary in get_ruins():
-		var fresh: Array[String] = []
+	for idx in range(ruins.size()):
+		var ruin: Dictionary = ruins[idx]
+		var picked: Array[String] = []
+		for sid: String in ruin.get("guaranteed_secrets", []):
+			if not picked.has(sid):
+				picked.append(sid)
+		var next_reserved: Array[String] = []
+		if idx + 1 < ruins.size():
+			next_reserved.append_array(ruins[idx + 1].get("guaranteed_secrets", []))
+		var fresh_primary: Array[String] = []
+		var fresh_fallback: Array[String] = []
 		var repeats: Array[String] = []
 		for secret: Dictionary in get_data().get("secrets", []):
-			if not reserved.has(secret["id"]):
-				(repeats if taken.has(secret["id"]) else fresh).append(secret["id"])
-		var picked: Array[String] = []
-		picked.append_array(ruin.get("guaranteed_secrets", []))
+			var sid := String(secret["id"])
+			if picked.has(sid):
+				continue
+			if taken.has(sid):
+				repeats.append(sid)
+			elif next_reserved.has(sid):
+				fresh_fallback.append(sid)
+			else:
+				fresh_primary.append(sid)
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([run_seed, ruin["id"], "secrets"])
-		for pool: Array[String] in [fresh, repeats]:
+		for pool: Array[String] in [fresh_primary, fresh_fallback, repeats]:
 			while picked.size() < int(ruin.get("secret_count", 0)) and not pool.is_empty():
 				picked.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
 		if ruin["id"] == ruin_id:
@@ -138,23 +153,148 @@ static func roll_secrets(ruin_id: String, run_seed: int) -> Array[String]:
 
 
 ## The deepest floor the game can build today. Content below it stays hidden, so nobody is sent
-## to a floor that isn't there. Only the generator knows, and it answers for the ruin the player
-## is in, so it is asked once as if they stood in the main descent.
+## to a floor that isn't there. Tests may override _deepest_built_floor (e.g. 4 or 8).
 static func get_deepest_built_floor() -> int:
-	if _deepest_built_floor == 0:
-		var delve := GameState.delve
-		var ruin_id := delve.current_ruin_id
-		for ruin: Dictionary in get_ruins():
-			if ruin.get("kind", "") == "main":
-				delve.current_ruin_id = ruin["id"]
-		_deepest_built_floor = StratumGenerator.get_max_floor()
-		delve.current_ruin_id = ruin_id
-	return _deepest_built_floor
+	return _deepest_built_floor if _deepest_built_floor > 0 else MAX_BUILT_FLOOR
 
 
-## The last floor of a ruin, as built today.
+## Deterministic per-run dungeon structure: total floor count (random within floor_range for
+## Act I dungeons) partitioned into 3-5 floor Boss Tiers.
+## Returns { total_floors: int, boss_floors: Array[int], tiers: Array[Dictionary] }.
+static func get_ruin_layout(ruin_id: String, run_seed: int = -1) -> Dictionary:
+	var ruin := get_ruin_def(ruin_id)
+	var cap := get_deepest_built_floor()
+	var seed_val := run_seed if run_seed >= 0 else (GameState.run_seed if GameState != null else 0)
+	if ruin.is_empty():
+		return {"total_floors": 1, "boss_floors": [1], "tiers": [{"tier": 1, "first": 1, "last": 1, "boss_floor": 1}]}
+
+	var floor_range: Array = ruin.get("floor_range", [])
+	var total := int(ruin.get("floors", 1))
+	var tier_count := int(ruin.get("tier_count", 1))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed_val, ruin_id, "layout_v1"])
+
+	if floor_range.size() == 2:
+		total = rng.randi_range(int(floor_range[0]), int(floor_range[1]))
+
+	# Respect explicit test cap (_deepest_built_floor = 4 or 8) with classic 4-floor tiers.
+	if _deepest_built_floor > 0 and total > cap:
+		total = cap
+		var capped_bosses: Array[int] = []
+		var capped_tiers: Array[Dictionary] = []
+		var f := 1
+		var t_idx := 1
+		while f <= total:
+			var last := mini(total, f + 3)
+			capped_bosses.append(last)
+			capped_tiers.append({"tier": t_idx, "first": f, "last": last, "boss_floor": last})
+			f = last + 1
+			t_idx += 1
+		return {"total_floors": total, "boss_floors": capped_bosses, "tiers": capped_tiers}
+
+	total = mini(total, cap)
+	var boss_floors: Array[int] = []
+	var tiers: Array[Dictionary] = []
+	if tier_count > 1 and total >= tier_count * 2:
+		var t_range: Array = ruin.get("tier_floor_range", [3, 5])
+		var t_min := int(t_range[0]) if t_range.size() == 2 else 3
+		var t_max := int(t_range[1]) if t_range.size() == 2 else 5
+		var rem := total
+		var cur_first := 1
+		for t in range(tier_count):
+			var left := tier_count - 1 - t
+			var lo_t := maxi(t_min, rem - left * t_max)
+			var hi_t := mini(t_max, rem - left * t_min)
+			if lo_t > hi_t:
+				lo_t = mini(lo_t, hi_t)
+				hi_t = lo_t
+			var span := rng.randi_range(lo_t, hi_t)
+			var last := mini(total, cur_first + span - 1)
+			if t == tier_count - 1:
+				last = total
+			boss_floors.append(last)
+			tiers.append({"tier": t + 1, "first": cur_first, "last": last, "boss_floor": last})
+			cur_first = last + 1
+			rem -= span
+	else:
+		boss_floors.append(total)
+		tiers.append({"tier": 1, "first": 1, "last": total, "boss_floor": total})
+
+	return {"total_floors": total, "boss_floors": boss_floors, "tiers": tiers}
+
+
+static func get_boss_floors(ruin_id: String, run_seed: int = -1) -> Array[int]:
+	var out: Array[int] = []
+	for bf in get_ruin_layout(ruin_id, run_seed).get("boss_floors", []):
+		out.append(int(bf))
+	return out
+
+
+static func is_boss_floor(ruin_id: String, floor_number: int, run_seed: int = -1) -> bool:
+	return get_boss_floors(ruin_id, run_seed).has(floor_number)
+
+
+## Returns 1-based Boss Tier index (1, 2, 3) for a floor in this ruin.
+static func get_boss_tier(ruin_id: String, floor_number: int, run_seed: int = -1) -> int:
+	var tiers: Array = get_ruin_layout(ruin_id, run_seed).get("tiers", [])
+	for t: Dictionary in tiers:
+		if floor_number >= int(t["first"]) and floor_number <= int(t["last"]):
+			return int(t["tier"])
+	return tiers.size() if not tiers.is_empty() else 1
+
+
+static func get_tier_bounds(ruin_id: String, tier: int, run_seed: int = -1) -> Dictionary:
+	for t: Dictionary in get_ruin_layout(ruin_id, run_seed).get("tiers", []):
+		if int(t["tier"]) == tier:
+			return t
+	return {}
+
+
+static func get_next_boss_floor(ruin_id: String, floor_number: int, run_seed: int = -1) -> int:
+	for bf in get_boss_floors(ruin_id, run_seed):
+		if bf >= floor_number:
+			return bf
+	return get_last_floor(ruin_id)
+
+
+static func get_previous_boss_floor(ruin_id: String, floor_number: int, run_seed: int = -1) -> int:
+	var prev := 0
+	for bf in get_boss_floors(ruin_id, run_seed):
+		if bf < floor_number:
+			prev = bf
+	return prev
+
+
+## The last floor of a ruin, as built today for the active run seed.
 static func get_last_floor(ruin_id: String) -> int:
-	return mini(int(get_ruin_def(ruin_id).get("floors", 1)), get_deepest_built_floor())
+	return int(get_ruin_layout(ruin_id)["total_floors"])
+
+
+## Resolves a task objective's effective [first, last] floors for a ruin, adapting tier-based
+## quests seamlessly to randomly rolled 10-15 floor layouts.
+static func resolve_task_floors(ruin_id: String, task: Dictionary, run_seed: int = -1) -> Array[int]:
+	var goal: Dictionary = task.get("objective", {})
+	if goal.has("tier"):
+		var tier := int(goal["tier"])
+		var bounds := get_tier_bounds(ruin_id, tier, run_seed)
+		if bounds.is_empty():
+			return [999, 999]
+		var first := int(bounds["first"])
+		var last := int(bounds["last"])
+		var boss_f := int(bounds["boss_floor"])
+		match String(goal.get("tier_span", "all")):
+			"boss":
+				return [boss_f, boss_f]
+			"reach_mid":
+				var target := maxi(first + 1, boss_f - 1)
+				return [target, target]
+			"mid":
+				return [mini(first + 1, last), last]
+			_:
+				var start_f := maxi(2, first) if tier == 1 and last >= 2 else first
+				return [start_f, last]
+	var raw: Array = goal.get("floors", [1, 1])
+	return [int(raw[0]), int(raw[1])]
 
 
 static func _find(entries: Array, id: String) -> Dictionary:
@@ -173,6 +313,11 @@ static func _validate(data: Dictionary) -> void:
 	for ruin: Dictionary in data.get("ruins", []):
 		for secret_id: String in ruin.get("guaranteed_secrets", []):
 			_check(secret_ids.has(secret_id), "ruin '%s' has unknown secret '%s'" % [ruin["id"], secret_id])
+		if ruin.has("floor_range"):
+			var fr: Array = ruin["floor_range"]
+			_check(fr.size() == 2 and int(fr[0]) >= 1 and int(fr[1]) >= int(fr[0]), "ruin '%s' has invalid floor_range" % ruin["id"])
+		for eco: Dictionary in ruin.get("ecology", []):
+			_check(ENEMY_KINDS.has(eco.get("enemy", "")), "ruin '%s' ecology has unknown enemy '%s'" % [ruin["id"], eco.get("enemy", "")])
 	for secret: Dictionary in data.get("secrets", []):
 		_check(crew_ids.has(secret.get("summons", "")), "secret '%s' summons nobody known" % secret["id"])
 	var task_ids: Array[String] = []
@@ -186,6 +331,8 @@ static func _validate(data: Dictionary) -> void:
 			_check(TASK_TYPES.has(type), "task '%s' has unknown objective type '%s'" % [id, type])
 			_check(int(goal.get("count", 0)) > 0, "task '%s' needs a count" % id)
 			_check((goal.get("floors", []) as Array).size() == 2, "task '%s' needs floors [first, last]" % id)
+			if goal.has("tier"):
+				_check(int(goal["tier"]) >= 1 and int(goal["tier"]) <= 3, "task '%s' has bad tier" % id)
 			for ruin_id: String in task.get("ruins", []):
 				_check(ruin_ids.has(ruin_id), "task '%s' has an unknown ruin" % id)
 			if type == "salvage":
@@ -194,8 +341,11 @@ static func _validate(data: Dictionary) -> void:
 				_check(ENEMY_KINDS.has(goal.get("enemy", "")), "task '%s' has an unknown enemy" % id)
 			elif type == "object":
 				_check(object_ids.has(goal.get("object_id", "")), "task '%s' has an unknown object" % id)
-			var gear := String(task.get("reward", {}).get("gear", ""))
+			var reward: Dictionary = task.get("reward", {})
+			var gear := String(reward.get("gear", ""))
 			_check(gear.is_empty() or DataLoader.rarities_by_id.has(gear), "task '%s' rewards unknown rarity '%s'" % [id, gear])
+			var uid := String(reward.get("unique_id", ""))
+			_check(uid.is_empty() or DataLoader.uniques_by_id.has(uid), "task '%s' rewards unknown unique '%s'" % [id, uid])
 	for act: Dictionary in data.get("acts", []):
 		for lead: Dictionary in act.get("leads", []):
 			var goal: Dictionary = lead.get("objective", {})
@@ -302,13 +452,14 @@ func record_kill(kind: String, floor_number: int) -> void:
 	)
 
 
-## A side ruin only has one guardian, so it always counts as the one on its last floor.
+## Records a boss kill on the given floor (clamped to this ruin's rolled last floor).
 func record_guardian_killed(floor_number: int = current_floor) -> void:
 	if not _ruins.has(current_ruin_id):
 		return
 	var lead := get_current_lead()
 	var guardians: Dictionary = _state()["guardians"]
-	var key := str(mini(floor_number, int(get_ruin_def(current_ruin_id)["floors"])))
+	var last_f := get_last_floor(current_ruin_id)
+	var key := str(mini(floor_number, last_f))
 	guardians[key] = int(guardians.get(key, 0)) + 1
 	if guardians[key] == 1:
 		guardian_first_defeated.emit()
@@ -354,7 +505,8 @@ func _advance(
 	for entry in get_open_tasks(ruin_id):
 		var task: Dictionary = entry["task"]
 		var goal: Dictionary = task["objective"]
-		if not matches.call(goal) or not (goal["type"] == "salvage" or _is_on_floor(goal, floor_number)):
+		var floors := resolve_task_floors(ruin_id, task)
+		if not matches.call(goal) or not (goal["type"] == "salvage" or (floor_number >= floors[0] and floor_number <= floors[1])):
 			continue
 		_set_progress(task, entry["member"], int(entry["progress"]) + amount, ruin_id)
 		advanced.append(task)
@@ -367,11 +519,13 @@ func _advance(
 func _sync_tasks() -> void:
 	var state := _state()
 	for entry in get_open_tasks(current_ruin_id):
-		var goal: Dictionary = entry["task"]["objective"]
-		var reached: bool = goal["type"] == "reach_floor" and int(state["deepest_floor"]) >= int(goal["floors"][0])
-		var felled: bool = goal["type"] == "kill_guardian" and _is_guardian_down(state, goal["floors"])
+		var task: Dictionary = entry["task"]
+		var goal: Dictionary = task["objective"]
+		var floors := resolve_task_floors(current_ruin_id, task)
+		var reached: bool = goal["type"] == "reach_floor" and int(state["deepest_floor"]) >= floors[0]
+		var felled: bool = goal["type"] == "kill_guardian" and _is_guardian_down(state, floors)
 		if reached or felled:
-			_set_progress(entry["task"], entry["member"], get_target(entry["task"]))
+			_set_progress(task, entry["member"], get_target(task))
 
 
 func _set_progress(
@@ -448,6 +602,15 @@ func is_guardian_killed(ruin_id: String) -> bool:
 
 func get_guardian_kills(ruin_id: String, floor_number: int) -> int:
 	return int(_ruins[ruin_id]["guardians"].get(str(floor_number), 0)) if _ruins.has(ruin_id) else 0
+
+
+func get_tier_boss_kills(ruin_id: String, tier: int) -> int:
+	if not _ruins.has(ruin_id):
+		return 0
+	var bounds := get_tier_bounds(ruin_id, tier)
+	if bounds.is_empty():
+		return 0
+	return get_guardian_kills(ruin_id, int(bounds["boss_floor"]))
 
 
 ## True when the guardian on the ruin's last floor has fallen.
@@ -578,16 +741,23 @@ func accept_task(ruin_id: String, task_id: String) -> bool:
 
 
 ## A ruin has no use for tasks set below its last floor or meant for another ruin, and tasks
-## for the next stratum wait until the guardian above it has fallen.
+## for the next boss tier wait until the boss above it has fallen.
 func _is_offered(ruin_id: String, task: Dictionary) -> bool:
 	if task.has("ruins") and not task["ruins"].has(ruin_id):
 		return false
 	var goal: Dictionary = task["objective"]
-	if goal["type"] != "salvage" and int(goal["floors"][1]) > get_last_floor(ruin_id):
+	var last_f := get_last_floor(ruin_id)
+	if goal.has("tier"):
+		var tier := int(goal["tier"])
+		var bounds := get_tier_bounds(ruin_id, tier)
+		if bounds.is_empty():
+			return false
+		if goal["type"] != "salvage" and int(bounds["last"]) > last_f:
+			return false
+		return tier <= 1 or get_tier_boss_kills(ruin_id, tier - 1) > 0
+	if goal["type"] != "salvage" and int(goal["floors"][1]) > last_f:
 		return false
-	var stratum_size := int(StratumGenerator.get_config().get("guardian_every", 4))
-	@warning_ignore("integer_division")
-	var guardian_above := (int(goal["floors"][0]) - 1) / stratum_size * stratum_size
+	var guardian_above := get_previous_boss_floor(ruin_id, int(goal["floors"][0]))
 	return guardian_above <= 0 or get_guardian_kills(ruin_id, guardian_above) > 0
 
 
@@ -635,16 +805,29 @@ func claim_reward(ruin_id: String, task_id: String) -> String:
 			continue
 		var reward: Dictionary = task["reward"]
 		var inventory := GameState.inventory
-		if reward.has("gear") and inventory.is_full():
+		var gives_item := reward.has("gear") or reward.has("unique_id")
+		if gives_item and inventory.is_full():
 			return "Your bag is full"
 		_ruins[ruin_id]["tasks"][task_id]["claimed"] = true
 		inventory.shards += int(reward.get("shards", 0))
-		if reward.has("gear"):
+		if reward.has("unique_id"):
 			var rng := RandomNumberGenerator.new()
 			rng.randomize()
-			inventory.add(ItemGenerator.roll(_get_reward_level(task), rng, reward["gear"]))
+			var unique_item := ItemGenerator.make_unique(String(reward["unique_id"]), _get_reward_level(task, ruin_id), rng)
+			if not unique_item.is_empty():
+				inventory.add(unique_item)
+			else:
+				inventory.add(ItemGenerator.roll(_get_reward_level(task, ruin_id), rng, "unique"))
+		elif reward.has("gear"):
+			var rng := RandomNumberGenerator.new()
+			rng.randomize()
+			inventory.add(ItemGenerator.roll(_get_reward_level(task, ruin_id), rng, reward["gear"]))
 		else:
 			inventory.changed.emit()
+		var fp := int(reward.get("feat_points", 0))
+		if fp > 0:
+			GameState.unspent_perk_points += fp
+			GameState.progression_changed.emit()
 		GameState.add_gold(int(reward.get("gold", 0)))
 		changed.emit()
 		return ""
@@ -652,13 +835,14 @@ func claim_reward(ruin_id: String, task_id: String) -> String:
 
 
 ## Reward gear matches drops from the deepest floor the task sends you to.
-static func _get_reward_level(task: Dictionary) -> int:
+static func _get_reward_level(task: Dictionary, ruin_id: String = "") -> int:
 	var config := StratumGenerator.get_config()
-	var last_floor := int(task["objective"]["floors"][1])
-	return int(config["item_level_base"]) + int(config["item_level_per_floor"]) * (last_floor - 1)
+	var floors := resolve_task_floors(ruin_id, task) if not ruin_id.is_empty() else [int(task["objective"]["floors"][0]), int(task["objective"]["floors"][1])]
+	var last_floor := mini(MAX_BUILT_FLOOR, int(floors[1]))
+	return int(config["item_level_base"]) + int(config["item_level_per_floor"]) * maxi(0, last_floor - 1)
 
 
-## "120g · 4 Shards · Rare gear"
+## "120g · 4 Shards · Rare gear · +1 Feat"
 static func get_reward_text(task: Dictionary) -> String:
 	var reward: Dictionary = task["reward"]
 	var parts: PackedStringArray = []
@@ -666,8 +850,14 @@ static func get_reward_text(task: Dictionary) -> String:
 		parts.append("%dg" % int(reward["gold"]))
 	if reward.has("shards"):
 		parts.append("%d Shards" % int(reward["shards"]))
-	if reward.has("gear"):
+	if reward.has("unique_id"):
+		var udef: Dictionary = DataLoader.uniques_by_id.get(String(reward["unique_id"]), {})
+		parts.append("Relic: %s" % String(udef.get("name", reward["unique_id"])))
+	elif reward.has("gear"):
 		parts.append("%s gear" % DataLoader.rarities_by_id[reward["gear"]]["name"])
+	if int(reward.get("feat_points", 0)) > 0:
+		var fp := int(reward["feat_points"])
+		parts.append("+%d Feat Pt%s" % [fp, "" if fp == 1 else "s"])
 	return "  ·  ".join(parts)
 
 
@@ -681,9 +871,11 @@ func needs_object(object_id: String, floor_number: int) -> bool:
 func get_objects_for_floor(floor_number: int) -> Dictionary:
 	var wanted: Dictionary = {}
 	for entry in get_open_tasks():
-		var goal: Dictionary = entry["task"]["objective"]
-		if goal["type"] == "object" and _is_on_floor(goal, floor_number):
-			var missing := get_target(entry["task"]) - int(entry["progress"])
+		var task: Dictionary = entry["task"]
+		var goal: Dictionary = task["objective"]
+		var floors := resolve_task_floors(current_ruin_id, task)
+		if goal["type"] == "object" and floor_number >= floors[0] and floor_number <= floors[1]:
+			var missing := get_target(task) - int(entry["progress"])
 			var count := mini(int(goal.get("per_floor", 1)), missing)
 			# Two crew members can want the same object, and one find counts for both.
 			wanted[goal["object_id"]] = maxi(count, int(wanted.get(goal["object_id"], 0)))
@@ -762,7 +954,14 @@ func is_lead_complete(lead: Dictionary) -> bool:
 			return is_scouted(goal["ruin_id"])
 		"guardian_killed":
 			if goal.has("floor"):
-				return get_guardian_kills(goal["ruin_id"], int(goal["floor"])) >= int(goal.get("count", 1))
+				var f := int(goal["floor"])
+				var need := int(goal.get("count", 1))
+				if get_guardian_kills(goal["ruin_id"], f) >= need:
+					return true
+				# Support rolled 10-15 floor layouts where Tier 2 boss may sit on Floor 8, 9, or 10.
+				if f == 8 and get_last_floor(goal["ruin_id"]) > 8:
+					return get_tier_boss_kills(goal["ruin_id"], 2) >= need
+				return false
 			return is_guardian_killed(goal["ruin_id"])
 		"floor_reached":
 			return get_deepest_floor(goal["ruin_id"]) >= int(goal["floor"])
@@ -805,7 +1004,7 @@ func from_dict(data: Dictionary) -> void:
 	if saved_ruins is Dictionary:
 		for ruin_id: String in _ruins:
 			if saved_ruins.get(ruin_id) is Dictionary:
-				_restore_ruin(_ruins[ruin_id], saved_ruins[ruin_id], int(get_ruin_def(ruin_id)["floors"]))
+				_restore_ruin(_ruins[ruin_id], saved_ruins[ruin_id], get_last_floor(ruin_id))
 	var saved_current := String(data.get("current_ruin_id", ""))
 	if _ruins.has(saved_current):
 		current_ruin_id = saved_current

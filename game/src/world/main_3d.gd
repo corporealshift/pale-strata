@@ -278,14 +278,18 @@ func _load_floor(floor_number: int, at_anchor: bool) -> void:
 		_loot.enter_floor(_floor)
 
 		var is_f1_survey := (floor_number == 1 and not GameState.delve.is_scouted(GameState.delve.current_ruin_id))
-		_floor.anchor.set_attuned(
-			GameState.attuned_floors.has(floor_number) and not is_f1_survey
-		)
-		if is_f1_survey:
-			var found_n := GameState.delve.get_secrets(GameState.delve.current_ruin_id).size()
-			_floor.anchor.set_survey_state(true, found_n, 1)
-			if _floor.descent != null:
-				_floor.descent.set_survey_sealed(true)
+		if _floor.anchor != null:
+			_floor.anchor.set_attuned(
+				GameState.attuned_floors.has(floor_number) and not is_f1_survey
+			)
+			if is_f1_survey:
+				var found_n := GameState.delve.get_secrets(GameState.delve.current_ruin_id).size()
+				_floor.anchor.set_survey_state(true, found_n, 1)
+				if _floor.descent != null:
+					_floor.descent.set_survey_sealed(true)
+		elif floor_number > 1:
+			var next_boss := DelveTracker.get_next_boss_floor(GameState.delve.current_ruin_id, floor_number)
+			_arrival_notes.append("No Anchor here · Next Boss Checkpoint on Floor %d" % next_boss)
 		if at_anchor and _floor.anchor != null:
 			_player.place_at(_get_anchor_spawn(), Vector3.BACK)
 		else:
@@ -354,6 +358,8 @@ func _on_ambush_beaten(chest: TreasureChest3D) -> void:
 
 
 func _get_anchor_spawn() -> Vector3:
+	if _floor.anchor == null:
+		return _floor.get_start_position()
 	return _floor.anchor.position + Vector3(0.0, 0.08, 2.0)
 
 
@@ -371,7 +377,7 @@ func _on_interact_requested() -> void:
 			)
 		else:
 			_change_floor(_floor.descent.next_floor, false)
-	elif target == _floor.anchor:
+	elif _floor.anchor != null and target == _floor.anchor:
 		_use_anchor()
 	elif target is Shrine3D:
 		var res := (target as Shrine3D).activate(self, _loot)
@@ -442,16 +448,6 @@ func _use_camp_station(station: CampStation3D) -> void:
 			_change_floor(-2, false)
 		"waystone":
 			_walk_back()
-		"ruin_chalk_foundations", "ruin_cistern":
-			var rid := DelveTracker.ruin_for_station(station.station_id)
-			if not rid.is_empty():
-				GameState.delve.current_ruin_id = rid
-				GameState.delve.discover_ruin(rid)
-			if GameState.delve.is_scouted(rid) or (rid == "chalk_foundations" and not GameState.attuned_floors.is_empty()):
-				_change_floor(0, false)
-			else:
-				_hud.show_toast("Scouting Floor 1 — Find secrets & attune the Anchor to deploy the Guild Camp!", Color(0.48, 0.92, 1.0), MobileHUD.ToastPriority.LEVEL)
-				_change_floor(1, false)
 		"town_well":
 			AudioManager.play_sfx("skill_cast_crystal", 0.04, -5.0)
 			_hud.show_toast("The town well is choked with humming chalk-quartz. The cisterns below have failed.", Color(0.46, 0.90, 1.0), MobileHUD.ToastPriority.LEVEL)
@@ -619,6 +615,18 @@ func _use_camp_station(station: CampStation3D) -> void:
 			if zone == "town":
 				_hud.show_town_quests("orin")
 		_:
+			if station.station_id.begins_with("ruin_"):
+				var rid := DelveTracker.ruin_for_station(station.station_id)
+				if not rid.is_empty():
+					GameState.delve.current_ruin_id = rid
+					GameState.delve.discover_ruin(rid)
+				if GameState.delve.is_scouted(rid) or (rid == "chalk_foundations" and not GameState.attuned_floors.is_empty()):
+					_change_floor(0, false)
+				else:
+					var rname := String(DelveTracker.get_ruin_def(rid).get("name", "the ruin"))
+					_hud.show_toast("Scouting %s Floor 1 — Find secrets & attune the Anchor to deploy Camp!" % rname, Color(0.48, 0.92, 1.0), MobileHUD.ToastPriority.LEVEL)
+					_change_floor(1, false)
+				return
 			if station.station_id.begins_with("crew_"):
 				var mid := station.station_id.substr(5)
 				var member := DelveTracker.get_crew_def(mid)
@@ -643,6 +651,8 @@ func _hear(speaker: String, zone: String) -> String:
 
 
 func _use_anchor() -> void:
+	if _floor == null or _floor.anchor == null:
+		return
 	GameState.rest()
 	if _floor.anchor.attuned:
 		SaveManager.auto_save()
@@ -884,8 +894,10 @@ func _connect_guardian(guardian: StratumGuardian3D) -> void:
 	)
 	guardian.killed.connect(func(_enemy: Node3D) -> void:
 		_floor.descent.unseal()
-		var ruin := DelveTracker.get_ruin_def(GameState.delve.current_ruin_id)
-		if ruin["kind"] == "main" and _floor.floor_number == 4:
+		var rid := GameState.delve.current_ruin_id
+		var ruin := DelveTracker.get_ruin_def(rid)
+		var tier := DelveTracker.get_boss_tier(rid, _floor.floor_number)
+		if ruin.get("kind", "") == "main" and tier == 1:
 			GameState.stratum_1_cleared = true
 		if _floor.descent.is_stratum_end:
 			SaveManager.auto_save()
@@ -896,7 +908,7 @@ func _connect_guardian(guardian: StratumGuardian3D) -> void:
 		else:
 			SaveManager.auto_save()
 			_hud.show_toast(
-				"%s falls  ·  The descent is open" % guardian.get_title(), Color(0.62, 0.93, 1.0), MobileHUD.ToastPriority.LEVEL
+				"%s falls · Tier %d Quests unlocked at Camp · Descent open!" % [guardian.get_title(), tier + 1], Color(0.62, 0.93, 1.0), MobileHUD.ToastPriority.LEVEL
 			)
 	)
 
@@ -970,6 +982,14 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 			"name": "09_skills_runes.png", "floor": 0, "mode": "qa_runes", "class_id": "delver",
 			"cam": CAM_BASE_OFFSET, "look": Vector3.ZERO,
 		},
+		{
+			"name": "10_act1_new_monsters.png", "floor": 2, "mode": "qa_act1_monsters", "class_id": "delver",
+			"cam": Vector3(7.2, 7.6, 8.8), "look": Vector3(0.0, 0.9, -0.5),
+		},
+		{
+			"name": "11_kiln_shaft_biome.png", "floor": 3, "mode": "qa_kiln_biome", "class_id": "delver",
+			"cam": CAM_BASE_OFFSET * 0.85, "look": Vector3(0.0, 0.8, 0.0),
+		},
 	]
 
 	for idx in range(shots.size()):
@@ -989,6 +1009,15 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 			GameState.delve.record_scout_complete()
 		elif mode == "qa_hidden_secret" or mode == "qa_town_bubbles":
 			GameState.delve.reset()
+		elif mode == "qa_act1_monsters":
+			GameState.delve.reset()
+			GameState.delve.enter_ruin("singing_ossuary")
+			GameState.delve.record_scout_complete()
+		elif mode == "qa_kiln_biome":
+			GameState.delve.reset()
+			GameState.delve.enter_ruin("kiln_shaft")
+			GameState.delve.record_scout_complete()
+			s["floor"] = DelveTracker.get_last_floor("kiln_shaft")
 		_load_floor(int(s["floor"]), false)
 		_player.set_physics_process(false)
 		for e in _floor.enemies:
@@ -1070,6 +1099,36 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 			GameState.equip_skill_rune("seismic_slam", "ss_cracked_seam")
 			GameState.equip_skill_rune("iron_brace", "ib_thornwall")
 			_hud.open_modal(CharacterModal.Tab.LOADOUT)
+		elif mode == "qa_act1_monsters":
+			var c := _floor.get_room_center(0)
+			_player.place_at(c + Vector3(0.0, 0.08, 3.2), Vector3.FORWARD)
+			_camera_pivot.position = c + Vector3(0.0, 0.0, 0.6)
+			# Spawn all 4 new Act I monsters side-by-side for visual QA inspection!
+			var showcase_specs := [
+				["skitterer", c + Vector3(-3.0, 0.08, -0.4)],
+				["wraith", c + Vector3(-1.0, 0.08, -1.2)],
+				["cantor", c + Vector3(1.1, 0.08, -1.2)],
+				["hound", c + Vector3(3.1, 0.08, -0.3)],
+			]
+			for spec in showcase_specs:
+				var m: Node3D = FloorPopulation.spawn_kind(_floor, String(spec[0]), spec[1])
+				if m != null:
+					m.set_physics_process(false)
+					m.look_at(_player.global_position, Vector3.UP)
+			var qa_light := OmniLight3D.new()
+			qa_light.position = c + Vector3(0.0, 3.8, 2.2)
+			qa_light.light_color = Color(0.95, 0.94, 1.0)
+			qa_light.light_energy = 2.6
+			qa_light.omni_range = 14.0
+			_floor.add_child(qa_light)
+		elif mode == "qa_kiln_biome":
+			var anchor_pos := _floor.anchor.position if _floor.anchor != null else _floor.get_room_center(_floor.exit_room)
+			_player.place_at(anchor_pos + Vector3(0.0, 0.08, 2.8), Vector3.FORWARD)
+			_camera_pivot.position = anchor_pos
+			var h: Node3D = FloorPopulation.spawn_kind(_floor, "hound", anchor_pos + Vector3(2.4, 0.08, 0.4))
+			if h != null:
+				h.set_physics_process(false)
+				h.look_at(_player.global_position, Vector3.UP)
 		elif mode == "qa_feats" or mode == "qa_sheet":
 			GameState.character_level = 9
 			GameState.unspent_perk_points = 12
@@ -1319,37 +1378,68 @@ func _apply_lighting_for_floor(floor_number: int) -> void:
 		if _vista_mesh != null:
 			_vista_mesh.visible = true
 		_update_vista_backdrop("res://assets/textures/vista_citadel_chasm.jpg", Color(0.76, 0.82, 0.90))
-	elif floor_number >= 5:
-		# Stratum II — Copper Root (Floors 5-8): deep verdigris-emerald abyssal aqueduct atmosphere!
-		_sky_mat.sky_top_color = Color(0.018, 0.055, 0.052)
-		_sky_mat.sky_horizon_color = Color(0.06, 0.16, 0.14)
-		_sky_mat.ground_horizon_color = Color(0.03, 0.09, 0.08)
-		env.ambient_light_color = Color(0.09, 0.22, 0.19)
-		env.ambient_light_energy = 0.19
-		env.tonemap_exposure = 1.00
-		env.fog_light_color = Color(0.025, 0.075, 0.068)
-		env.fog_density = 0.019
-		_dir_light.light_color = Color(0.46, 0.88, 0.74)
-		_dir_light.light_energy = 0.20
-		if _vista_mesh != null:
-			_vista_mesh.visible = true
-		_update_vista_backdrop("res://assets/textures/vista_citadel_chasm.jpg", Color(0.32, 0.62, 0.54))
 	else:
-		# Stratum I — Chalk Foundations (Floors 1-4): deep Diablo-1 dungeon dread!
-		_sky_mat.sky_top_color = Color(0.025, 0.04, 0.075)
-		_sky_mat.sky_horizon_color = Color(0.09, 0.14, 0.21)
-		_sky_mat.ground_horizon_color = Color(0.05, 0.08, 0.13)
-		env.ambient_light_color = Color(0.12, 0.17, 0.25)
-		env.ambient_light_energy = 0.15
-		env.tonemap_exposure = 0.98
-		env.fog_light_color = Color(0.035, 0.055, 0.09)
-		env.fog_density = 0.018
-		_dir_light.light_color = Color(0.56, 0.72, 0.94)
-		_dir_light.light_energy = 0.17
-		if _vista_mesh != null:
-			_vista_mesh.visible = true
-		var tex_path := "res://assets/textures/vista_cliff_ruins.jpg" if (floor_number % 2 == 1) else "res://assets/textures/vista_citadel_chasm.jpg"
-		_update_vista_backdrop(tex_path, Color(0.46, 0.56, 0.68))
+		var rid := GameState.delve.current_ruin_id if GameState.delve != null else "chalk_foundations"
+		var biome := String(DelveTracker.get_ruin_def(rid).get("biome", rid))
+		if biome == "singing_ossuary":
+			_sky_mat.sky_top_color = Color(0.045, 0.028, 0.078)
+			_sky_mat.sky_horizon_color = Color(0.14, 0.10, 0.24)
+			_sky_mat.ground_horizon_color = Color(0.08, 0.05, 0.14)
+			env.ambient_light_color = Color(0.22, 0.16, 0.32)
+			env.ambient_light_energy = 0.18
+			env.tonemap_exposure = 1.00
+			env.fog_light_color = Color(0.07, 0.045, 0.12)
+			env.fog_density = 0.018
+			_dir_light.light_color = Color(0.76, 0.62, 0.96)
+			_dir_light.light_energy = 0.19
+			if _vista_mesh != null:
+				_vista_mesh.visible = true
+			_update_vista_backdrop("res://assets/textures/vista_citadel_chasm.jpg", Color(0.46, 0.36, 0.62))
+		elif biome == "kiln_shaft":
+			_sky_mat.sky_top_color = Color(0.06, 0.028, 0.018)
+			_sky_mat.sky_horizon_color = Color(0.18, 0.09, 0.05)
+			_sky_mat.ground_horizon_color = Color(0.11, 0.05, 0.03)
+			env.ambient_light_color = Color(0.28, 0.15, 0.09)
+			env.ambient_light_energy = 0.18
+			env.tonemap_exposure = 1.00
+			env.fog_light_color = Color(0.10, 0.045, 0.025)
+			env.fog_density = 0.018
+			_dir_light.light_color = Color(1.0, 0.68, 0.42)
+			_dir_light.light_energy = 0.21
+			if _vista_mesh != null:
+				_vista_mesh.visible = true
+			_update_vista_backdrop("res://assets/textures/vista_citadel_chasm.jpg", Color(0.62, 0.36, 0.24))
+		elif floor_number >= 5 or biome in ["sluice_vaults", "sunken_spillway"]:
+			# Deep Stratum / Sluice Vaults / Sunken Spillway: verdigris-emerald abyssal aqueduct atmosphere!
+			_sky_mat.sky_top_color = Color(0.018, 0.055, 0.052)
+			_sky_mat.sky_horizon_color = Color(0.06, 0.16, 0.14)
+			_sky_mat.ground_horizon_color = Color(0.03, 0.09, 0.08)
+			env.ambient_light_color = Color(0.09, 0.22, 0.19)
+			env.ambient_light_energy = 0.19
+			env.tonemap_exposure = 1.00
+			env.fog_light_color = Color(0.025, 0.075, 0.068)
+			env.fog_density = 0.019
+			_dir_light.light_color = Color(0.46, 0.88, 0.74)
+			_dir_light.light_energy = 0.20
+			if _vista_mesh != null:
+				_vista_mesh.visible = true
+			_update_vista_backdrop("res://assets/textures/vista_citadel_chasm.jpg", Color(0.32, 0.62, 0.54))
+		else:
+			# Stratum I — Chalk Foundations (Floors 1-4): deep Diablo-1 dungeon dread!
+			_sky_mat.sky_top_color = Color(0.025, 0.04, 0.075)
+			_sky_mat.sky_horizon_color = Color(0.09, 0.14, 0.21)
+			_sky_mat.ground_horizon_color = Color(0.05, 0.08, 0.13)
+			env.ambient_light_color = Color(0.12, 0.17, 0.25)
+			env.ambient_light_energy = 0.15
+			env.tonemap_exposure = 0.98
+			env.fog_light_color = Color(0.035, 0.055, 0.09)
+			env.fog_density = 0.018
+			_dir_light.light_color = Color(0.56, 0.72, 0.94)
+			_dir_light.light_energy = 0.17
+			if _vista_mesh != null:
+				_vista_mesh.visible = true
+			var tex_path := "res://assets/textures/vista_cliff_ruins.jpg" if (floor_number % 2 == 1) else "res://assets/textures/vista_citadel_chasm.jpg"
+			_update_vista_backdrop(tex_path, Color(0.46, 0.56, 0.68))
 
 
 ## Mounts the atmospheric painted ruined canyon/citadel backdrop outside the castle walls
