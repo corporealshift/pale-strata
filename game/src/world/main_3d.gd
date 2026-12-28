@@ -983,12 +983,32 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 			"cam": CAM_BASE_OFFSET, "look": Vector3.ZERO,
 		},
 		{
-			"name": "10_act1_new_monsters.png", "floor": 2, "mode": "qa_act1_monsters", "class_id": "delver",
-			"cam": Vector3(7.2, 7.6, 8.8), "look": Vector3(0.0, 0.9, -0.5),
+			"name": "29-act1-monsters-lineup.png", "floor": 2, "mode": "qa_act1_monsters", "class_id": "delver",
+			"cam": Vector3(5.6, 6.8, 8.6), "look": Vector3(-0.2, 0.9, -0.4),
 		},
 		{
 			"name": "11_kiln_shaft_biome.png", "floor": 3, "mode": "qa_kiln_biome", "class_id": "delver",
 			"cam": CAM_BASE_OFFSET * 0.85, "look": Vector3(0.0, 0.8, 0.0),
+		},
+		{
+			"name": "25-salt-skitterer-closeup.png", "floor": 1, "mode": "qa_closeup", "class_id": "delver",
+			"ruin": "chalk_foundations", "kind": "skitterer",
+			"cam": Vector3(2.4, 2.0, 3.2), "look": Vector3(0.0, 0.45, 0.0),
+		},
+		{
+			"name": "26-cistern-wraith-closeup.png", "floor": 2, "mode": "qa_closeup", "class_id": "delver",
+			"ruin": "sluice_vaults", "kind": "wraith",
+			"cam": Vector3(3.1, 2.7, 4.4), "look": Vector3(0.0, 1.05, 0.0),
+		},
+		{
+			"name": "27-choir-cantor-closeup.png", "floor": 2, "mode": "qa_closeup", "class_id": "delver",
+			"ruin": "singing_ossuary", "kind": "cantor",
+			"cam": Vector3(3.2, 2.8, 4.5), "look": Vector3(0.0, 1.12, 0.0),
+		},
+		{
+			"name": "28-kiln-hound-closeup.png", "floor": 2, "mode": "qa_closeup", "class_id": "delver",
+			"ruin": "kiln_shaft", "kind": "hound", "yaw_offset_deg": -34.0,
+			"cam": Vector3(3.6, 2.5, 4.4), "look": Vector3(0.0, 0.65, 0.0),
 		},
 	]
 
@@ -1018,6 +1038,10 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 			GameState.delve.enter_ruin("kiln_shaft")
 			GameState.delve.record_scout_complete()
 			s["floor"] = DelveTracker.get_last_floor("kiln_shaft")
+		elif mode == "qa_closeup":
+			GameState.delve.reset()
+			GameState.delve.enter_ruin(String(s.get("ruin", "chalk_foundations")))
+			GameState.delve.record_scout_complete()
 		_load_floor(int(s["floor"]), false)
 		_player.set_physics_process(false)
 		for e in _floor.enemies:
@@ -1101,26 +1125,57 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 			_hud.open_modal(CharacterModal.Tab.LOADOUT)
 		elif mode == "qa_act1_monsters":
 			var c := _floor.get_room_center(0)
-			_player.place_at(c + Vector3(0.0, 0.08, 3.2), Vector3.FORWARD)
-			_camera_pivot.position = c + Vector3(0.0, 0.0, 0.6)
-			# Spawn all 4 new Act I monsters side-by-side for visual QA inspection!
+			_player.place_at(c + Vector3(-0.4, 0.08, 3.0), Vector3.FORWARD)
+			_camera_pivot.position = c + Vector3(-0.2, 0.0, 0.4)
+			# Spawn all 4 new Act I monsters in a clean unoccluded arc facing the Delver!
 			var showcase_specs := [
-				["skitterer", c + Vector3(-3.0, 0.08, -0.4)],
-				["wraith", c + Vector3(-1.0, 0.08, -1.2)],
-				["cantor", c + Vector3(1.1, 0.08, -1.2)],
-				["hound", c + Vector3(3.1, 0.08, -0.3)],
+				["skitterer", c + Vector3(-3.3, 0.08, 0.1)],
+				["wraith", c + Vector3(-1.3, 0.08, -1.2)],
+				["cantor", c + Vector3(0.7, 0.08, -1.3)],
+				["hound", c + Vector3(2.1, 0.08, -0.1)],
 			]
 			for spec in showcase_specs:
 				var m: Node3D = FloorPopulation.spawn_kind(_floor, String(spec[0]), spec[1])
 				if m != null:
 					m.set_physics_process(false)
-					m.look_at(_player.global_position, Vector3.UP)
+					var face_v: Vector3 = (_player.global_position - m.global_position)
+					face_v.y = 0.0
+					if m.has_method("_face_dir") and face_v.length() > 0.01:
+						m._face_dir(face_v.normalized(), 1.0)
 			var qa_light := OmniLight3D.new()
 			qa_light.position = c + Vector3(0.0, 3.8, 2.2)
 			qa_light.light_color = Color(0.95, 0.94, 1.0)
 			qa_light.light_energy = 2.6
 			qa_light.omni_range = 14.0
 			_floor.add_child(qa_light)
+		elif mode == "qa_closeup":
+			var c := _floor.get_room_center(0)
+			# Park player behind camera out of the tight portrait frame
+			_player.place_at(c + Vector3(-10.0, 0.08, -10.0), Vector3.FORWARD)
+			_camera_pivot.position = c
+			for ex_e in _floor.enemies:
+				if is_instance_valid(ex_e):
+					ex_e.visible = false
+			var kind_id := String(s.get("kind", "skitterer"))
+			var m: Node3D = FloorPopulation.spawn_kind(_floor, kind_id, c)
+			if m != null:
+				m.set_physics_process(false)
+				var cam_v: Vector3 = s["cam"]
+				var to_cam := Vector3(cam_v.x, 0.0, cam_v.z).normalized().rotated(Vector3.UP, deg_to_rad(float(s.get("yaw_offset_deg", 0.0))))
+				if m.has_method("_face_dir"):
+					m._face_dir(to_cam, 1.0)
+			var key_l := OmniLight3D.new()
+			key_l.position = c + Vector3(2.4, 3.0, 3.2)
+			key_l.light_color = Color(1.0, 0.96, 0.90)
+			key_l.light_energy = 3.2
+			key_l.omni_range = 12.0
+			_floor.add_child(key_l)
+			var rim_l := OmniLight3D.new()
+			rim_l.position = c + Vector3(-2.6, 2.4, -2.2)
+			rim_l.light_color = Color(0.55, 0.82, 1.0) if kind_id != "hound" else Color(1.0, 0.52, 0.20)
+			rim_l.light_energy = 2.6
+			rim_l.omni_range = 10.0
+			_floor.add_child(rim_l)
 		elif mode == "qa_kiln_biome":
 			var anchor_pos := _floor.anchor.position if _floor.anchor != null else _floor.get_room_center(_floor.exit_room)
 			_player.place_at(anchor_pos + Vector3(0.0, 0.08, 2.8), Vector3.FORWARD)
