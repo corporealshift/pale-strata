@@ -466,6 +466,17 @@ func _add_skill_card(list: Control, action: Callable) -> Dictionary:
 	var xp_bar := _make_bar(Color(0.45, 0.85, 0.95), 6.0)
 	texts.add_child(xp_bar)
 
+	# Lithic Rune selector row (3 unlockable behavior-modifying glyphs per skill!)
+	var rune_row := HBoxContainer.new()
+	rune_row.mouse_filter = Control.MOUSE_FILTER_PASS
+	rune_row.add_theme_constant_override("separation", 6)
+	texts.add_child(rune_row)
+
+	var rune_desc := UiKit.label("", 12, Color(0.76, 0.84, 0.92))
+	rune_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rune_desc.visible = false
+	texts.add_child(rune_desc)
+
 	var btn := UiKit.button("", Vector2(142.0, 54.0), 13)
 	btn.mouse_filter = Control.MOUSE_FILTER_PASS
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -473,7 +484,8 @@ func _add_skill_card(list: Control, action: Callable) -> Dictionary:
 	row.add_child(btn)
 	return {
 		"card": card, "stripe": stripe, "name": name_label, "badge": type_badge,
-		"detail": detail_label, "xp_bar": xp_bar, "button": btn,
+		"detail": detail_label, "xp_bar": xp_bar, "rune_row": rune_row,
+		"rune_desc": rune_desc, "button": btn,
 	}
 
 
@@ -497,6 +509,31 @@ func _on_skill_pressed(skill_id: String) -> void:
 	if GameState.equip_skill(_selected_slot, skill_id):
 		SaveManager.auto_save()
 		_set_hint("%s placed in Slot %d." % [_skill_name(skill_id), _selected_slot + 1], UiKit.GOLD)
+	_refresh()
+
+
+func _on_rune_pressed(skill_id: String, rune_id: String) -> void:
+	var cur := GameState.get_equipped_rune_id(skill_id)
+	var target := "" if cur == rune_id else rune_id
+	if GameState.equip_skill_rune(skill_id, target):
+		AudioManager.play_sfx("skill_cast_crystal", 0.06, -5.0)
+		SaveManager.auto_save()
+		if target.is_empty():
+			_set_hint("Removed Lithic Rune from %s." % _skill_name(skill_id), UiKit.DIM)
+		else:
+			var rdef := DataLoader.get_skill_rune_def(skill_id, target)
+			_set_hint(
+				"Carved %s into %s!" % [String(rdef.get("name", target)), _skill_name(skill_id)],
+				Color(String(rdef.get("color_hex", "#ffd870")))
+			)
+	else:
+		var rdef := DataLoader.get_skill_rune_def(skill_id, rune_id)
+		_set_hint(
+			"%s unlocks at %s Rank %d." % [
+				String(rdef.get("name", rune_id)), _skill_name(skill_id), int(rdef.get("unlock_rank", 2))
+			],
+			UiKit.BAD
+		)
 	_refresh()
 
 
@@ -593,8 +630,10 @@ func _refresh_loadout() -> void:
 	var p_id := GameState.primary_skill_id
 	var p_state := GameState.get_skill_state(p_id)
 	var p_type := DamageAffinities.get_skill_damage_type(p_id)
-	_primary_slot_lbl.text = "PRIMARY\n%s  R%d\n[%s] · %d dmg" % [
-		_skill_name(p_id), int(p_state["rank"]), DamageAffinities.get_type_label(p_type), roundi(GameState.get_skill_damage(p_id))
+	var p_rune := GameState.get_equipped_rune(p_id)
+	var p_rune_tag := "" if p_rune.is_empty() else " · %s" % String(p_rune.get("name", ""))
+	_primary_slot_lbl.text = "PRIMARY\n%s  R%d%s\n[%s] · %d dmg" % [
+		_skill_name(p_id), int(p_state["rank"]), p_rune_tag, DamageAffinities.get_type_label(p_type), roundi(GameState.get_skill_damage(p_id))
 	]
 
 	for i in range(_slot_cards.size()):
@@ -613,10 +652,11 @@ func _refresh_loadout() -> void:
 		else:
 			var sdef := DataLoader.get_skill_def(sid)
 			var st := GameState.get_skill_state(sid)
-			var col := Color(String(sdef.get("color_hex", "#ffffff")))
+			var col := GameState.get_skill_color(sid)
 			var dtype := DamageAffinities.get_skill_damage_type(sid)
+			var rdef := GameState.get_equipped_rune(sid)
 			stripe.color = col
-			nlbl.text = "%s  R%d" % [String(sdef.get("short_label", sid)), int(st["rank"])]
+			nlbl.text = "%s  R%d%s" % [String(sdef.get("short_label", sid)), int(st["rank"]), " ◆" if not rdef.is_empty() else ""]
 			nlbl.add_theme_color_override("font_color", col)
 			mlbl.text = "[%s] · %d EN · %.1fs" % [
 				DamageAffinities.get_type_label(dtype), roundi(GameState.get_skill_energy_cost(sid)), GameState.get_skill_cooldown(sid)
@@ -632,21 +672,23 @@ func _refresh_loadout() -> void:
 
 	for skill_id: String in _skill_cards:
 		var card: Dictionary = _skill_cards[skill_id]
-		var show := GameState.is_skill_unlocked(skill_id) and skill_id != GameState.primary_skill_id
+		var is_primary := skill_id == GameState.primary_skill_id
+		var show := GameState.is_skill_unlocked(skill_id)
 		card["card"].visible = show
 		if not show:
 			continue
 		var sdef := DataLoader.get_skill_def(skill_id)
 		var state := GameState.get_skill_state(skill_id)
+		var rank := int(state["rank"])
 		var bonus_ranks := GameState.get_bonus_skill_ranks(skill_id)
-		var col := Color(String(sdef.get("color_hex", "#ffffff")))
+		var col := GameState.get_skill_color(skill_id)
 		var dtype := DamageAffinities.get_skill_damage_type(skill_id)
 		card["stripe"].color = col
 		card["name"].text = "%s  ·  Rank %d%s" % [
-			_skill_name(skill_id), int(state["rank"]), " (+%d)" % bonus_ranks if bonus_ranks else ""
+			_skill_name(skill_id), rank, " (+%d)" % bonus_ranks if bonus_ranks else ""
 		]
 		card["name"].add_theme_color_override("font_color", col)
-		card["badge"].text = "[%s]" % DamageAffinities.get_type_label(dtype)
+		card["badge"].text = "[%s]%s" % [DamageAffinities.get_type_label(dtype), "  PRIMARY" if is_primary else ""]
 		card["badge"].add_theme_color_override("font_color", DamageAffinities.get_type_color(dtype))
 		card["detail"].text = "%s  (%d dmg · %d EN · %.1fs CD · %d/%d XP)\n%s  ·  %s" % [
 			String(sdef.get("description", "")),
@@ -661,16 +703,73 @@ func _refresh_loadout() -> void:
 		var xpb: ProgressBar = card["xp_bar"]
 		xpb.max_value = maxi(1, int(state["xp_needed"]))
 		xpb.value = int(state["xp"])
+
+		# Populate Lithic Rune selector pills for this skill
+		var rune_row: HBoxContainer = card["rune_row"]
+		for c in rune_row.get_children():
+			c.queue_free()
+			rune_row.remove_child(c)
+		var runes := DataLoader.get_skill_runes(skill_id)
+		var active_rid := GameState.get_equipped_rune_id(skill_id)
+		var active_rdef: Dictionary = {}
+		if not runes.is_empty():
+			var rlbl := UiKit.label("RUNES:", 11, UiKit.DIM)
+			rlbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			rune_row.add_child(rlbl)
+			for rdef: Dictionary in runes:
+				var rid := String(rdef["id"])
+				var req_r := int(rdef.get("unlock_rank", 2))
+				var unlocked := rank >= req_r
+				var equipped := active_rid == rid
+				if equipped:
+					active_rdef = rdef
+				var rcol := Color(String(rdef.get("color_hex", "#ffd870")))
+				var ptxt := ("◆ %s" % String(rdef["name"])) if equipped else (String(rdef["name"]) if unlocked else "R%d · %s" % [req_r, String(rdef["name"])])
+				var rbtn := UiKit.button(ptxt, Vector2(0.0, 32.0), 12)
+				rbtn.mouse_filter = Control.MOUSE_FILTER_PASS
+				rbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				if equipped:
+					var st := UiKit.box(Color(rcol.r * 0.24, rcol.g * 0.24, rcol.b * 0.24, 0.95), rcol, 2, 6)
+					st.set_content_margin_all(4.0)
+					rbtn.add_theme_stylebox_override("normal", st)
+					rbtn.add_theme_stylebox_override("hover", st)
+					rbtn.add_theme_stylebox_override("pressed", st)
+					rbtn.add_theme_color_override("font_color", rcol.lightened(0.25))
+				elif not unlocked:
+					rbtn.modulate = Color(1.0, 1.0, 1.0, 0.52)
+				rbtn.pressed.connect(_on_rune_pressed.bind(skill_id, rid))
+				rune_row.add_child(rbtn)
+		var rdesc: Label = card["rune_desc"]
+		if not active_rdef.is_empty():
+			rdesc.visible = true
+			rdesc.text = "◆ %s: %s" % [String(active_rdef["name"]), String(active_rdef.get("summary", ""))]
+			rdesc.add_theme_color_override("font_color", Color(String(active_rdef.get("color_hex", "#ffd870"))))
+		elif not runes.is_empty():
+			var next_r := int(runes[0].get("unlock_rank", 2))
+			rdesc.visible = true
+			rdesc.text = (
+				"Tap an unlocked Rune above to alter this skill's behavior."
+				if rank >= next_r
+				else "Use this skill in combat to reach Rank %d and unlock its first Lithic Rune." % next_r
+			)
+			rdesc.add_theme_color_override("font_color", UiKit.DIM)
+		else:
+			rdesc.visible = false
+
 		var missing := GameState.get_missing_requirements(skill_id)
 		var slot := GameState.active_skill_slots.find(skill_id)
 		var btn: Button = card["button"]
-		btn.disabled = not missing.is_empty() or slot == _selected_slot
-		if not missing.is_empty():
-			btn.text = "Needs\n%s" % missing.replace(", ", "\n")
-		elif slot >= 0:
-			btn.text = "IN SLOT %d" % (slot + 1)
+		if is_primary:
+			btn.disabled = true
+			btn.text = "PRIMARY\nATTACK"
 		else:
-			btn.text = "EQUIP -> S%d" % (_selected_slot + 1)
+			btn.disabled = not missing.is_empty() or slot == _selected_slot
+			if not missing.is_empty():
+				btn.text = "Needs\n%s" % missing.replace(", ", "\n")
+			elif slot >= 0:
+				btn.text = "IN SLOT %d" % (slot + 1)
+			else:
+				btn.text = "EQUIP -> S%d" % (_selected_slot + 1)
 
 
 func _skill_name(skill_id: String) -> String:

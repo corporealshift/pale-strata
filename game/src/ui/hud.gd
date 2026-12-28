@@ -875,7 +875,16 @@ func _on_skill_xp_gained(skill_id: String, rank: int, _xp: int, _needed: int, ra
 			btn.refresh_xp()
 	if ranked_up:
 		var sdef := DataLoader.get_skill_def(skill_id)
-		show_toast("SKILL RANK UP! %s -> Rank %d" % [String(sdef.get("name", skill_id)), rank], Color(1.0, 0.88, 0.45), ToastPriority.PICKUP)
+		var new_runes := GameState.get_newly_unlocked_runes(skill_id, rank)
+		if not new_runes.is_empty():
+			var rname := String(new_runes[0].get("name", "Rune"))
+			show_toast(
+				"SKILL RANK %d · %s unlocked Rune: %s! (Open SKILLS)" % [rank, String(sdef.get("name", skill_id)), rname],
+				Color(String(new_runes[0].get("color_hex", "#ffd870"))),
+				ToastPriority.LEVEL
+			)
+		else:
+			show_toast("SKILL RANK UP! %s -> Rank %d" % [String(sdef.get("name", skill_id)), rank], Color(1.0, 0.88, 0.45), ToastPriority.PICKUP)
 
 
 func show_toast(message: String, accent: Color, priority: int = ToastPriority.COMBAT) -> void:

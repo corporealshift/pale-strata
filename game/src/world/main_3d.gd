@@ -966,6 +966,10 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 			"name": "07_character_sheet.png", "floor": 0, "mode": "qa_sheet", "class_id": "surveyor", "feat": "ricochet",
 			"cam": CAM_BASE_OFFSET, "look": Vector3.ZERO,
 		},
+		{
+			"name": "09_skills_runes.png", "floor": 0, "mode": "qa_runes", "class_id": "delver",
+			"cam": CAM_BASE_OFFSET, "look": Vector3.ZERO,
+		},
 	]
 
 	for idx in range(shots.size()):
@@ -1052,6 +1056,20 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 					_player.place_at(Vector3(at[0], 0.08, at[1]), Vector3.BACK)
 					_camera_pivot.position = _player.position
 			(_floor.get_node("WildsGuide") as WildsGuide).check(_player.global_position)
+		elif mode == "qa_runes":
+			GameState.character_level = 6
+			GameState.stats["might"] = 15
+			GameState.stats["grit"] = 14
+			GameState.unlock_skill("battering_charge")
+			GameState.unlock_skill("shatterbrand")
+			GameState.skill_progress["rending_cleave"]["rank"] = 3
+			GameState.skill_progress["seismic_slam"]["rank"] = 5
+			GameState.skill_progress["iron_brace"]["rank"] = 2
+			GameState.skill_progress["battering_charge"]["rank"] = 2
+			GameState.equip_skill_rune("rending_cleave", "rc_serrated")
+			GameState.equip_skill_rune("seismic_slam", "ss_cracked_seam")
+			GameState.equip_skill_rune("iron_brace", "ib_thornwall")
+			_hud.open_modal(CharacterModal.Tab.LOADOUT)
 		elif mode == "qa_feats" or mode == "qa_sheet":
 			GameState.character_level = 9
 			GameState.unspent_perk_points = 12

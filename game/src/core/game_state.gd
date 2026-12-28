@@ -68,6 +68,8 @@ var unlocked_skills: Array[String] = []
 
 # skill_id -> { "rank": int, "xp": int, "xp_needed": int }
 var skill_progress: Dictionary = {}
+# skill_id -> equipped rune_id ("" or omitted = no rune active)
+var equipped_runes: Dictionary = {}
 
 var inventory: Inventory = Inventory.new()
 var delve: DelveTracker = DelveTracker.new()
@@ -137,6 +139,7 @@ func init_character(class_id: String) -> void:
 	unspent_perk_points = 0
 	perk_ranks.clear()
 	skill_progress.clear()
+	equipped_runes.clear()
 	unlocked_skills.clear()
 	inventory.clear()
 	delve.reset()
@@ -349,6 +352,22 @@ func _collect_feat_rules() -> void:
 			for rule: Dictionary in perk.get(kind, []):
 				var active := {"rank": get_perk_rank(perk_id), "key": "%s/%s/%d" % [perk_id, kind, _feat_rules[kind].size()]}
 				_feat_rules[kind].append(rule.merged(active))
+	for skill_id: String in equipped_runes:
+		if not is_skill_unlocked(skill_id):
+			continue
+		var rune := get_equipped_rune(skill_id)
+		if rune.is_empty():
+			continue
+		var rune_id := String(rune.get("id", ""))
+		for trigger: Dictionary in rune.get("triggers", []):
+			var active := {
+				"rank": 1,
+				"key": "rune/%s/%s/%d" % [skill_id, rune_id, _feat_rules["triggers"].size()],
+			}
+			var merged := trigger.merged(active)
+			if not merged.has("with"):
+				merged["with"] = skill_id
+			_feat_rules["triggers"].append(merged)
 
 
 func _on_equipment_changed() -> void:
@@ -367,6 +386,19 @@ func _recompute_derived(fill_growth: bool = true) -> void:
 	_collect_feat_rules()
 	for perk_id: String in perk_ranks:
 		_add_modifiers(DataLoader.get_perk_def(perk_id).get("modifiers", []), get_perk_rank(perk_id))
+	for skill_id: String in equipped_runes:
+		if not is_skill_unlocked(skill_id):
+			continue
+		var rune := get_equipped_rune(skill_id)
+		if rune.is_empty():
+			continue
+		var scoped: Array = []
+		for m: Dictionary in rune.get("modifiers", []):
+			if not m.has("skill") and not m.has("skill_tag"):
+				scoped.append(m.merged({"skill": skill_id}))
+			else:
+				scoped.append(m)
+		_add_modifiers(scoped, 1)
 	for slot: String in inventory.equipped:
 		_add_modifiers(inventory.equipped[slot]["modifiers"], 1)
 		_add_modifiers(ItemServices.get_temper_modifiers(inventory.equipped[slot]), 1)
@@ -637,6 +669,64 @@ func clear_skill_slot(slot: int) -> bool:
 	return true
 
 
+# --- Lithic Skill Runes --------------------------------------------------------
+
+func get_equipped_rune_id(skill_id: String) -> String:
+	return String(equipped_runes.get(skill_id, ""))
+
+
+func get_equipped_rune(skill_id: String) -> Dictionary:
+	var rid := get_equipped_rune_id(skill_id)
+	if rid.is_empty():
+		return {}
+	return DataLoader.get_skill_rune_def(skill_id, rid)
+
+
+func is_rune_unlocked(skill_id: String, rune_id: String) -> bool:
+	if not is_skill_unlocked(skill_id):
+		return false
+	var rdef := DataLoader.get_skill_rune_def(skill_id, rune_id)
+	if rdef.is_empty():
+		return false
+	var rank := int(get_skill_state(skill_id).get("rank", 1))
+	return rank >= int(rdef.get("unlock_rank", 2))
+
+
+func get_newly_unlocked_runes(skill_id: String, rank: int) -> Array[Dictionary]:
+	var unlocked_now: Array[Dictionary] = []
+	for rdef: Dictionary in DataLoader.get_skill_runes(skill_id):
+		if int(rdef.get("unlock_rank", 2)) == rank:
+			unlocked_now.append(rdef)
+	return unlocked_now
+
+
+func equip_skill_rune(skill_id: String, rune_id: String) -> bool:
+	if not is_skill_unlocked(skill_id):
+		return false
+	if rune_id.is_empty():
+		if not equipped_runes.has(skill_id):
+			return false
+		equipped_runes.erase(skill_id)
+	else:
+		if not is_rune_unlocked(skill_id, rune_id):
+			return false
+		if get_equipped_rune_id(skill_id) == rune_id:
+			return true
+		equipped_runes[skill_id] = rune_id
+	_recompute_derived(false)
+	stats_changed.emit()
+	loadout_changed.emit()
+	progression_changed.emit()
+	return true
+
+
+func get_skill_color(skill_id: String) -> Color:
+	var rune := get_equipped_rune(skill_id)
+	if not rune.is_empty() and rune.has("color_hex"):
+		return Color(String(rune["color_hex"]))
+	return Color(String(DataLoader.get_skill_def(skill_id).get("color_hex", "#f2a94b")))
+
+
 # --- Enchanting, Strata Tonics & Shrine Buffs ----------------------------------------
 
 func can_enchant_item(item: Dictionary, ench_id: String) -> String:
@@ -852,6 +942,7 @@ func to_save_dict() -> Dictionary:
 		"active_skill_slots": active_skill_slots.duplicate(),
 		"unlocked_skills": unlocked_skills.duplicate(),
 		"skill_progress": skill_progress.duplicate(true),
+		"equipped_runes": equipped_runes.duplicate(true),
 		"inventory": inventory.to_dict(),
 		"delve": delve.to_dict(),
 		"codex": codex.to_dict(),
@@ -929,6 +1020,14 @@ func load_save_dict(data: Dictionary) -> void:
 				}
 	for sid in unlocked_skills:
 		_ensure_skill_tracked(sid)
+
+	equipped_runes.clear()
+	var r_dict: Variant = data.get("equipped_runes", {})
+	if r_dict is Dictionary:
+		for sid: String in r_dict:
+			var rid := String(r_dict[sid])
+			if is_rune_unlocked(sid, rid):
+				equipped_runes[sid] = rid
 
 	var inv_dict: Variant = data.get("inventory", {})
 	if inv_dict is Dictionary:

@@ -108,6 +108,7 @@ func _run() -> void:
 		"landmarks": _test_landmarks,
 		"feat page": _test_feat_page,
 		"feat respec": _test_feat_respec,
+		"skill runes": _test_skill_runes,
 	}
 	_group = "scripts"
 	_check(_log.messages.is_empty(), "every script loads: %s" % "; ".join(_log.messages))
@@ -1459,4 +1460,73 @@ func _test_landmarks() -> void:
 	saved.erase("explored_zones")
 	state.load_save_dict(saved)
 	_equal(state.found_landmarks.size(), 0, "old saves load without them")
+	state.init_character("delver")
+
+
+# --- Skill Runes -------------------------------------------------------------------------------
+
+func _test_skill_runes() -> void:
+	state.init_character("delver")
+	# Every skill in skills.json has 3 unique Lithic Runes unlocking at Ranks 2, 3, and 5
+	for skill_id: String in data.skills_by_id:
+		var runes: Array = data.get_skill_runes(skill_id)
+		_equal(runes.size(), 3, "%s has 3 runes" % skill_id)
+		var ranks: Array = runes.map(func(r: Dictionary) -> int: return int(r.get("unlock_rank", 0)))
+		_equal(ranks, [2, 3, 5], "%s rune unlock ranks are [2, 3, 5]" % skill_id)
+
+	# Rank 1 skill cannot equip its Rank 2 rune yet
+	_check(not state.is_rune_unlocked("seismic_slam", "ss_undertow"), "Rank 2 rune locked at Rank 1")
+	_check(not state.equip_skill_rune("seismic_slam", "ss_undertow"), "cannot equip locked rune")
+
+	# Raise Seismic Slam to Rank 3 -> Rank 2 & Rank 3 runes unlock, Rank 5 stays locked
+	state.skill_progress["seismic_slam"]["rank"] = 3
+	_check(state.is_rune_unlocked("seismic_slam", "ss_undertow"), "Undertow unlocked at Rank 3")
+	_check(state.is_rune_unlocked("seismic_slam", "ss_cracked_seam"), "Cracked Seam unlocked at Rank 3")
+	_check(not state.is_rune_unlocked("seismic_slam", "ss_fault_pillar"), "Bedrock Eruption still locked at Rank 3")
+
+	var base_dmg: float = state.get_skill_damage("seismic_slam")
+	var base_echo: float = state.get_skill_modifier("seismic_slam", "echo")
+	var base_sunder: float = state.get_skill_modifier("seismic_slam", "sunder_on_hit")
+
+	# Equip Undertow: adds pull trigger + slow + -10% damage only on seismic_slam
+	_check(state.equip_skill_rune("seismic_slam", "ss_undertow"), "equip Undertow rune")
+	_equal(state.get_equipped_rune_id("seismic_slam"), "ss_undertow", "Undertow recorded")
+	_check(state.get_skill_damage("seismic_slam") < base_dmg, "Undertow applies -10% damage trade-off")
+	_check(state.get_skill_modifier("seismic_slam", "slow_on_hit") >= 0.34, "Undertow applies slow_on_hit")
+	_equal(state.get_skill_modifier("rending_cleave", "slow_on_hit"), 0.0, "rune modifier stays scoped to its skill")
+	var has_pull_trig := false
+	for rule: Dictionary in state.get_feat_rules("triggers"):
+		if String(rule.get("key", "")).begins_with("rune/seismic_slam/ss_undertow"):
+			has_pull_trig = true
+	_check(has_pull_trig, "Undertow registers its cast pull trigger in SkillEffects rules")
+
+	# Swap to Cracked Seam: adds sunder + echo, restores base damage
+	_check(state.equip_skill_rune("seismic_slam", "ss_cracked_seam"), "swap to Cracked Seam")
+	_check(absf(state.get_skill_damage("seismic_slam") - base_dmg) < 0.01, "damage restored on swap")
+	_check(state.get_skill_modifier("seismic_slam", "echo") > base_echo + 0.35, "Cracked Seam adds echo")
+	_check(state.get_skill_modifier("seismic_slam", "sunder_on_hit") > base_sunder + 0.20, "Cracked Seam adds sunder")
+
+	# Primary skill rune also works & changes skill color
+	state.skill_progress["rending_cleave"]["rank"] = 2
+	var default_col: Color = state.get_skill_color("rending_cleave")
+	_check(state.equip_skill_rune("rending_cleave", "rc_serrated"), "equip primary skill rune")
+	_check(state.get_skill_color("rending_cleave") != default_col, "equipped rune tints skill color")
+
+	# Save / Load round-trip + backward compatibility
+	var saved: Dictionary = _through_json(state.to_save_dict())
+	state.init_character("delver")
+	_equal(state.get_equipped_rune_id("seismic_slam"), "", "new character clears equipped runes")
+	state.load_save_dict(saved)
+	_equal(state.get_equipped_rune_id("seismic_slam"), "ss_cracked_seam", "equipped rune restored from save")
+	_equal(state.get_equipped_rune_id("rending_cleave"), "rc_serrated", "primary rune restored from save")
+
+	# Unequip restores baseline cleanly
+	_check(state.equip_skill_rune("seismic_slam", ""), "unequip rune")
+	_equal(state.get_equipped_rune_id("seismic_slam"), "", "rune cleared")
+	_equal(state.get_skill_modifier("seismic_slam", "echo"), base_echo, "echo restored to baseline")
+
+	# Legacy save without equipped_runes loads cleanly
+	saved.erase("equipped_runes")
+	state.load_save_dict(saved)
+	_equal(state.get_equipped_rune_id("seismic_slam"), "", "old saves load cleanly without equipped_runes")
 	state.init_character("delver")

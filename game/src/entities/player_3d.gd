@@ -363,7 +363,12 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 	if not dash.is_empty():
 		dash_along(dir, float(dash.get("distance", 3.0)), float(dash.get("seconds", 0.18)))
 
-	var col := Color(String(wprof.get("color_hex", sdef.get("color_hex", "#f2a94b")))) if is_primary else Color(String(sdef.get("color_hex", "#f2a94b")))
+	var active_rune := GameState.get_equipped_rune(skill_id)
+	var col := (
+		Color(String(active_rune["color_hex"]))
+		if (not active_rune.is_empty() and active_rune.has("color_hex"))
+		else (Color(String(wprof.get("color_hex", sdef.get("color_hex", "#f2a94b")))) if is_primary else GameState.get_skill_color(skill_id))
+	)
 	var aim_mode := String(sdef.get("aim_mode", "cone"))
 	if (is_primary and w_mode == "harpoon_bolt") or skill_id == "barbed_bolt":
 		aim_mode = "harpoon_bolt"

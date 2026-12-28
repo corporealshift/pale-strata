@@ -3,6 +3,9 @@ extends Node
 
 var classes_by_id: Dictionary = {}
 var skills_by_id: Dictionary = {}
+## skill_id -> Array[Dictionary] of mutually exclusive Lithic Runes
+var skill_runes_by_skill: Dictionary = {}
+var skill_runes_by_id: Dictionary = {}
 var regions_by_id: Dictionary = {}
 var perks_by_id: Dictionary = {}
 ## The outer Pale Shelf: zones, passes and landmarks
@@ -66,6 +69,7 @@ func reload_all() -> void:
 		skills_by_id[String(entry["id"])] = entry
 	_validate_classes()
 	_validate_skills()
+	_load_skill_runes()
 
 	var strata_doc := _load_json("res://data/strata.json")
 	for entry in strata_doc.get("regions", []):
@@ -110,6 +114,17 @@ func get_class_def(class_id: String) -> Dictionary:
 
 func get_skill_def(skill_id: String) -> Dictionary:
 	return skills_by_id.get(skill_id, {})
+
+
+func get_skill_runes(skill_id: String) -> Array:
+	return skill_runes_by_skill.get(skill_id, [])
+
+
+func get_skill_rune_def(skill_id: String, rune_id: String) -> Dictionary:
+	for rune: Dictionary in get_skill_runes(skill_id):
+		if String(rune.get("id", "")) == rune_id:
+			return rune
+	return {}
 
 
 func get_region_def(region_id: String) -> Dictionary:
@@ -207,6 +222,40 @@ func get_landmark_def(landmark_id: String) -> Dictionary:
 		if landmark["id"] == landmark_id:
 			return landmark
 	return {}
+
+
+func _load_skill_runes() -> void:
+	skill_runes_by_skill.clear()
+	skill_runes_by_id.clear()
+	var doc := _load_json("res://data/skill_runes.json")
+	var by_skill: Variant = doc.get("skills", {})
+	if not (by_skill is Dictionary):
+		return
+	for skill_id: String in by_skill:
+		if not skills_by_id.has(skill_id):
+			push_error("DataLoader: skill_runes references unknown skill '%s'" % skill_id)
+			continue
+		var runes: Array = []
+		for entry: Dictionary in by_skill[skill_id]:
+			var rune_id := String(entry.get("id", ""))
+			if rune_id.is_empty():
+				push_error("DataLoader: skill '%s' has a rune without id" % skill_id)
+				continue
+			if skill_runes_by_id.has(rune_id):
+				push_error("DataLoader: duplicate skill rune id '%s'" % rune_id)
+				continue
+			_validate_modifiers(rune_id, entry.get("modifiers", []))
+			for trigger: Dictionary in entry.get("triggers", []):
+				if not SkillEffects.TRIGGER_EVENTS.has(trigger.get("on", "")):
+					push_error("DataLoader: rune '%s' has unknown trigger '%s'" % [rune_id, trigger.get("on", "")])
+				if trigger.has("with"):
+					_validate_skill_or_tag(rune_id, trigger["with"])
+				_validate_effects(rune_id, trigger.get("effects", []))
+			var copy := entry.duplicate(true)
+			copy["skill_id"] = skill_id
+			runes.append(copy)
+			skill_runes_by_id[rune_id] = copy
+		skill_runes_by_skill[skill_id] = runes
 
 
 func _validate_skills() -> void:
