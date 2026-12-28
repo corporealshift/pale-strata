@@ -72,6 +72,8 @@ func setup(p_player: Node) -> void:
 	_sync_progression()
 	GameState.progression_changed.connect(_sync_progression)
 	GameState.leveled_up.connect(_on_leveled_up)
+	# Deferred: the skill that caused it only starts its own cooldown after this returns.
+	GameState.cooldowns_cut.connect(_on_cooldowns_cut, CONNECT_DEFERRED)
 	GameState.skill_unlocked.connect(_on_skill_unlocked)
 	GameState.loadout_changed.connect(_sync_loadout)
 	GameState.inventory_changed.connect(_sync_inventory)
@@ -474,6 +476,28 @@ func open_story_dialogue(
 	)
 
 
+## Orin asks before taking the gold.
+func open_respec() -> void:
+	var cost := GameState.get_respec_cost()
+	var points := GameState.get_spent_feat_points()
+	var line := "I can take you back to the first page. All %d feat points returned, for %dg. You would keep your skills, and everything they cost you." % [points, cost]
+	var label := "FORGET FEATS · %dg" % cost
+	if points == 0:
+		line = "There is nothing to unlearn yet. Come back when you have made a mistake worth paying for."
+		label = ""
+	elif GameState.gold < cost:
+		line = "The ink alone is %dg, and you have %dg. The rest of it I do for the company." % [cost, GameState.gold]
+		label = ""
+	open_story_dialogue("Archivist Orin", "Relearn Feats", Color(0.95, 0.86, 0.60), [line], {}, label, _respec)
+
+
+func _respec() -> void:
+	if GameState.respec_feats():
+		SaveManager.auto_save()
+		AudioManager.play_sfx("crucible_transmute", 0.03, -3.0)
+		open_modal(CharacterModal.Tab.FEATS)
+
+
 ## Call right after open_story_dialogue() for someone who also gives town quests.
 func show_town_quests(npc_id: String) -> void:
 	if _dialogue_modal != null and _dialogue_modal.visible:
@@ -821,6 +845,12 @@ func _sync_loadout() -> void:
 
 func _on_leveled_up(level: int) -> void:
 	show_toast("LEVEL %d  ·  Spend your points" % level, Color(1.0, 0.84, 0.40), ToastPriority.LEVEL)
+
+
+func _on_cooldowns_cut(skills: Array, seconds: float) -> void:
+	for btn: SkillButton in _skill_buttons + [_primary_btn]:
+		if skills.is_empty() or skills.has(btn.skill_id):
+			btn.cut_cooldown(seconds)
 
 
 func _on_skill_unlocked(skill_id: String, equipped_slot: int) -> void:

@@ -120,6 +120,194 @@ func _duel(kind: String, distance: float = 2.0) -> Node3D:
 	return enemy
 
 
+## A loose group of sturdy enemies that stand still, ahead of the player.
+func _dummies(offsets: Array) -> Array[Node3D]:
+	for enemy: Node3D in main._floor.enemies:
+		enemy.queue_free()
+	main._floor.enemies.clear()
+	var result: Array[Node3D] = []
+	for offset: Vector3 in offsets:
+		var enemy: Node3D = load("res://src/world/floor_population.gd").spawn_kind(main._floor, "husk", player.global_position + offset)
+		enemy._max_hp = 1e6
+		enemy._hp = 1e6
+		enemy.damage_mult = 0.0
+		enemy.killed.connect(main._on_enemy_killed)
+		result.append(enemy)
+	await _seconds(0.05)
+	return result
+
+
+func _cast(skill_id: String, wait: float = 0.6) -> void:
+	state.energy = state.max_energy
+	await _seconds(0.05)
+	_check(player.cast_skill(skill_id, Vector2.ZERO, false), "%s is cast" % skill_id)
+	await _seconds(wait)
+
+
+func _fight_new_skills() -> void:
+	const AHEAD := [Vector3(0.0, 0.0, 2.6), Vector3(0.8, 0.0, 3.6), Vector3(-1.0, 0.0, 3.4), Vector3(0.2, 0.0, 4.4)]
+	for spec: Array in [
+		# class, skill, seconds until everything landed, how many of the four are hit
+		["delver", "battering_charge", 0.7, 2], ["delver", "shatterbrand", 0.6, 1], ["delver", "aftershock_totem", 5.0, 3],
+		["resonant", "chain_resonance", 0.4, 4], ["resonant", "void_cadence", 1.1, 4], ["resonant", "monolith_beacon", 6.6, 1],
+		["surveyor", "shale_mine", 1.0, 3], ["surveyor", "grapple_vault", 0.6, 1], ["surveyor", "piercing_barrage", 1.2, 3],
+	]:
+		if state.active_class_id != spec[0] or main._floor.floor_number != 1:
+			await _enter(1, spec[0])
+		main._load_floor(1, false)
+		await _seconds(0.1)
+		var skill: String = spec[1]
+		var group := await _dummies(AHEAD)
+		var xp: int = state.get_skill_state(skill)["xp"]
+		var from: Vector3 = player.global_position
+		await _cast(skill, spec[2])
+		var hurt := group.filter(func(enemy: Node3D) -> bool: return enemy._hp < enemy._max_hp)
+		_check(hurt.size() >= spec[3], "%s hits %d of 4" % [skill, hurt.size()])
+		_equal(int(state.get_skill_state(skill)["xp"]) - xp, int(data.get_skill_def(skill)["xp_per_use"]), "%s teaches once" % skill)
+		match skill:
+			"battering_charge":
+				_check(player.global_position.z - from.z > 4.0, "the charge carries the player forward")
+			"shatterbrand":
+				_check(hurt[0].status.get_sunder() > 0.19, "armor is sundered")
+				var plain: Dictionary = player.effects.strike(group[3], _plain_cast(skill))
+				group[3]._hp = group[3]._max_hp * 0.4
+				var low := 0.0
+				for i in range(30):
+					low += float(player.effects.strike(group[3], _plain_cast(skill))["amount"]) / 30.0
+				_check(low > state.get_skill_damage(skill) * 1.3 and plain["amount"] > 0.0, "it finishes the wounded")
+			"void_cadence":
+				_check(group[3].global_position.distance_to(group[1].global_position) < 2.2, "they are dragged together")
+				_check(group.any(func(enemy: Node3D) -> bool: return enemy.status.is_slowed()), "and slowed")
+			"grapple_vault":
+				_check(player.global_position.z != from.z and hurt[0].status.is_slowed(), "vaults, and slows")
+			"piercing_barrage":
+				_check(hurt[0].status.is_bleeding(), "leaves a bleeding wound")
+	main._load_floor(1, false)
+	_check(get_nodes_in_group("skill_zones").is_empty(), "nothing follows to the next floor")
+
+
+## Where the player stands for each feat
+var stage: Vector3
+
+
+## Gives the player a feat and nothing else, whatever it normally needs.
+func _only_feat(perk_id: String) -> void:
+	state.perk_ranks = {perk_id: 1}
+	state.active_buffs.clear()
+	state._recompute_derived()
+	player.effects.reset()
+	player.effects._ready_at.clear()
+	player.effects._cast_count = 0
+
+
+## Every feat with a trigger or fusion is played out for real.
+func _fight_feats_delver() -> void:
+	await _play_feats("delver")
+
+
+func _fight_feats_resonant() -> void:
+	await _play_feats("resonant")
+
+
+func _fight_feats_surveyor() -> void:
+	await _play_feats("surveyor")
+
+
+func _play_feats(class_id: String) -> void:
+	await _enter(1, class_id)
+	stage = player.global_position
+	var played := 0
+	for perk_id: String in data.perks_by_id:
+		var perk: Dictionary = data.perks_by_id[perk_id]
+		if perk["owner_class"] != class_id:
+			continue
+		for fusion: Dictionary in perk.get("fusions", []):
+			var group := await _stage(perk_id)
+			var first := _skill_for(fusion["first"], class_id, "")
+			var then := _skill_for(fusion["then"], class_id, first)
+			var said: Array = []
+			var listener := func(text: String, _color: Color) -> void: said.append(text)
+			player.skill_cast_feedback.connect(listener)
+			await _cast(first, 0.45)
+			await _cast(then, 0.7)
+			player.skill_cast_feedback.disconnect(listener)
+			_check(said.has("%s!" % fusion["name"]), "%s: %s then %s fuse" % [perk_id, first, then])
+			_check(group.any(func(enemy: Node3D) -> bool: return is_instance_valid(enemy) and enemy._hp < enemy._max_hp), "%s hurts" % perk_id)
+			played += 1
+		for trigger: Dictionary in perk.get("triggers", []):
+			await _play_trigger(perk_id, trigger, class_id)
+			played += 1
+	_check(played >= 12, "%d feats played for %s" % [played, class_id])
+
+
+func _stage(perk_id: String) -> Array[Node3D]:
+	_only_feat(perk_id)
+	player.place_at(stage, Vector3.BACK)
+	state.health = state.max_health
+	return await _dummies([Vector3(0.0, 0.0, 1.9), Vector3(0.9, 0.0, 2.4), Vector3(-0.9, 0.0, 2.4)])
+
+
+## `what` itself when it is a skill, or the class's first skill with that tag.
+func _skill_for(what: String, class_id: String, except: String) -> String:
+	if data.skills_by_id.has(what):
+		return what
+	for skill_id: String in data.skills_by_id:
+		var sdef: Dictionary = data.skills_by_id[skill_id]
+		if sdef["owner_class"] == class_id and skill_id != except and sdef["tags"].has(what):
+			return skill_id
+	return ""
+
+
+func _play_trigger(perk_id: String, trigger: Dictionary, class_id: String) -> void:
+	var group := await _stage(perk_id)
+	var effects: Node = player.effects
+	var key: String = state.get_feat_rules("triggers")[data.perks_by_id[perk_id]["triggers"].find(trigger)]["key"]
+	var skill := _skill_for(trigger.get("with", ""), class_id, "")
+	if skill.is_empty():
+		skill = state.primary_skill_id
+	# A chance of one in five would make this a coin toss.
+	for rule: Dictionary in state.get_feat_rules("triggers"):
+		rule["chance"] = 1.0
+	match String(trigger["on"]):
+		"kill":
+			group[0].status.apply_bleed(1.0, 3.0)
+			group[0]._hp = 1.0
+		"crit":
+			effects._next_crit = true
+		"ward_break":
+			effects.ward_hits = 1
+		"dash":
+			skill = _skill_with("dash", class_id)
+		"guard", "guarded_hit":
+			skill = _skill_with("guard", class_id)
+		"stagger":
+			skill = "seismic_slam"
+	for i in range(int(trigger.get("every_nth", 1))):
+		await _cast(skill, 0.55)
+	if trigger["on"] in ["guarded_hit", "hurt", "ward_break"]:
+		player._invuln_timer = 0.0
+		player.take_damage(5.0)
+	await _seconds(0.3)
+	_check(effects._ready_at.has(key), "%s goes off on %s (%s)" % [perk_id, trigger["on"], skill])
+
+
+func _skill_with(field: String, class_id: String) -> String:
+	for skill_id: String in data.skills_by_id:
+		if data.skills_by_id[skill_id]["owner_class"] == class_id and (
+			data.skills_by_id[skill_id].has(field) or (field == "dash" and skill_id in ["battering_charge", "grapple_vault"])
+		):
+			return skill_id
+	return ""
+
+
+func _plain_cast(skill_id: String) -> RefCounted:
+	return player.effects.begin_cast(skill_id, Vector3.BACK, Color.WHITE, 0.5, 0.0)
+
+
+func _equal(actual: Variant, expected: Variant, what: String) -> void:
+	_check(actual == expected, "%s: expected %s, got %s" % [what, expected, actual])
+
+
 func _fight_every_enemy() -> void:
 	await _enter(2)
 	for kind: String in ["husk", "stalker", "spitter", "dredger", "acolyte", "colossus", "arbalest"]:

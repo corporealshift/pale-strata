@@ -102,6 +102,10 @@ func _run() -> void:
 		"bosses": _test_bosses,
 		"anomalies": _test_anomalies,
 		"cursed chests": _test_cursed_chests,
+		"new skills": _test_new_skills,
+		"feat trees": _test_feat_trees,
+		"feat page": _test_feat_page,
+		"feat respec": _test_feat_respec,
 	}
 	_group = "scripts"
 	_check(_log.messages.is_empty(), "every script loads: %s" % "; ".join(_log.messages))
@@ -1228,3 +1232,166 @@ func _test_cursed_chests() -> void:
 	for floor_number in range(2, 9):
 		var guards: Array = Population.pick_guards(floor_number, 4, _rng(floor_number))
 		_check(guards.size() == 4 and guards.all(func(k: String) -> bool: return Delve.ENEMY_KINDS.has(k)), "guards for Floor %d" % floor_number)
+
+
+# --- Skills with effects -----------------------------------------------------------------------
+
+func _test_new_skills() -> void:
+	var roster := {
+		"delver": ["battering_charge", "shatterbrand", "aftershock_totem"],
+		"resonant": ["chain_resonance", "void_cadence", "monolith_beacon"],
+		"surveyor": ["shale_mine", "grapple_vault", "piercing_barrage"],
+	}
+	for class_id: String in roster:
+		state.init_character(class_id)
+		for skill_id: String in roster[class_id]:
+			_equal(data.get_skill_def(skill_id).get("owner_class"), class_id, "%s belongs to %s" % [skill_id, class_id])
+			_check(state.get_skill_energy_cost(skill_id) < float(data.get_skill_def(skill_id)["energy_cost"]), "%s is cheaper for its class" % skill_id)
+			_check(not state.is_skill_unlocked(skill_id), "%s has to be learned" % skill_id)
+		var learned: Array = []
+		var listener := func(skill_id: String, _slot: int) -> void: learned.append(skill_id)
+		state.skill_unlocked.connect(listener)
+		state.grant_character_xp(100000)
+		state.skill_unlocked.disconnect(listener)
+		_equal(learned, roster[class_id], "%s learns them by levelling" % class_id)
+		var old: Dictionary = _through_json(state.to_save_dict())
+		old["unlocked_skills"] = [state.primary_skill_id]
+		state.load_save_dict(old)
+		_check(roster[class_id].all(state.is_skill_unlocked), "an old %s save catches up" % class_id)
+	_expect_errors("a bad skill effect", func() -> void:
+		data.skills_by_id["seismic_slam"]["effect"] = {"type": "sing"}
+		data._validate_skills()
+	)
+	data.skills_by_id["seismic_slam"].erase("effect")
+	_expect_errors("a modifier for a skill that is not there", func() -> void:
+		data._validate_modifiers("test", [{"key": "damage_pct", "skill": "yodel", "value": 1}])
+	)
+	state.init_character("delver")
+	state.apply_stacking_buff("t", "Test", 5.0, [{"key": "damage_pct", "value": 0.1}], 3, 1)
+	for i in range(5):
+		state.apply_stacking_buff("t", "Test", 5.0, [{"key": "damage_pct", "value": 0.1}], 3, 1)
+	_check(is_equal_approx(state.get_modifier("damage_pct"), 0.3), "buffs stack up to their limit")
+	_equal(state.active_buffs.size(), 1, "as one buff")
+	state.init_character("delver")
+
+
+# --- Feat trees --------------------------------------------------------------------------------
+
+func _test_feat_trees() -> void:
+	var canvas: GDScript = load("res://src/ui/feat_tree_canvas.gd")
+	for class_id: String in ["delver", "resonant", "surveyor"]:
+		_equal(data.get_branches(class_id).size(), 5, "%s has five branches" % class_id)
+		var feats: Array = data.perks_by_id.values().filter(func(perk: Dictionary) -> bool: return perk["owner_class"] == class_id)
+		_check(feats.size() >= 40, "%s has %d feats" % [class_id, feats.size()])
+		for branch: Dictionary in data.get_branches(class_id):
+			var mine: Array = feats.filter(func(perk: Dictionary) -> bool: return perk["branch"] == branch["id"])
+			_check(mine.any(func(perk: Dictionary) -> bool: return perk["tier"] == 1), "%s has a way in" % branch["id"])
+			_equal(mine.filter(func(perk: Dictionary) -> bool: return perk.get("keystone", false)).size(), 1, "%s ends in one keystone" % branch["id"])
+		for perk: Dictionary in feats:
+			var is_deep := int(perk["tier"]) >= 5
+			_check(not is_deep or perk.get("requires_any", []).size() >= 1 or perk["requires_perks"].any(func(id: String) -> bool:
+				return data.perks_by_id[id]["branch"] == "confluence"), "%s is behind a confluence" % perk["id"])
+			_check(not (perk["modifiers"] as Array).is_empty() or perk.has("triggers") or perk.has("fusions"), "%s does something" % perk["id"])
+			if perk["branch"] == "confluence":
+				var joined: Dictionary = {}
+				for parent: String in perk["requires_perks"]:
+					joined[data.perks_by_id[parent]["branch"]] = true
+				_check(joined.size() >= 2, "%s joins two branches" % perk["id"])
+		var spots: Dictionary = canvas.layout(class_id)
+		_equal(spots.size(), feats.size(), "every %s feat has a place" % class_id)
+		var closest := INF
+		for a: String in spots:
+			for b: String in spots:
+				if a < b:
+					closest = minf(closest, spots[a].distance_to(spots[b]))
+		_check(closest >= 76.0, "%s feats are a finger apart (%.0f)" % [class_id, closest])
+		_check(spots.values().all(func(at: Vector2) -> bool: return at.x >= 38.0 and at.x <= canvas.COLUMN * 5 - 38.0), "none hangs over the edge")
+
+	for bad: Array in [
+		["unknown trigger", {"triggers": [{"on": "sneeze", "effects": [{"type": "nova"}]}]}],
+		["unknown effect", {"triggers": [{"on": "hit", "effects": [{"type": "confetti"}]}]}],
+		["unknown fusion skill", {"fusions": [{"first": "yodel", "then": "quake", "effects": [{"type": "nova"}]}]}],
+		["parent below", {"requires_perks": ["living_bastion"]}],
+	]:
+		var original: Dictionary = data.perks_by_id["long_fault"]
+		data.perks_by_id["long_fault"] = original.merged(bad[1], true)
+		_expect_errors("a feat with an %s" % bad[0], data._validate_perks)
+		data.perks_by_id["long_fault"] = original
+
+	# Skill feats touch their own skill and no other.
+	state.init_character("surveyor")
+	state.character_level = 10
+	state.unspent_perk_points = 20
+	for perk_id: String in ["packed_charge", "double_fuse"]:
+		_check(state.take_perk(perk_id), "take %s" % perk_id)
+	var effects: GDScript = load("res://src/combat/skill_effects.gd")
+	_equal(effects.get_count("shale_mine"), 2, "Double Fuse tosses two charges")
+	_equal(effects.get_count("piercing_barrage"), 5, "and leaves the fan alone")
+	_equal(state.get_perk_lock_reason("sap_master"), "Needs Sapper's Line", "a keystone names what is missing")
+	state.take_perk("sappers_line")
+	_equal(state.get_perk_lock_reason("sap_master"), "Needs a confluence", "then asks for a confluence")
+	for perk_id: String in ["light_pack", "rope_work", "trip_line", "sap_master"]:
+		_check(state.take_perk(perk_id), "take %s" % perk_id)
+	_equal(effects.get_count("shale_mine"), 3, "Sap-Master adds a third")
+	_equal(state.get_feat_rules("fusions").size(), 1, "Trip Line is ready to fuse")
+	_check(is_equal_approx(state.get_skill_modifier("shale_mine", "sunder_on_hit"), 0.2), "traps shred armor")
+	_check(is_zero_approx(state.get_skill_modifier("barbed_bolt", "sunder_on_hit")), "bolts do not")
+	state.init_character("delver")
+	_equal(state.get_feat_rules("fusions").size(), 0, "a new character starts without rules")
+
+
+func _test_feat_page() -> void:
+	state.init_character("delver")
+	state.character_level = 3
+	state.unspent_perk_points = 2
+	var page: Control = load("res://src/ui/feat_tree_page.gd").new()
+	root.add_child(page)
+	page.refresh()
+	var canvas: Control = page._tree
+	for perk_id: String in canvas.positions:
+		_equal(canvas.get_feat_at(canvas.positions[perk_id]), perk_id, "tapping %s finds it" % perk_id)
+		page.select(perk_id)
+		_check(not page._text.text.is_empty() and not page._button.text.is_empty(), "%s can be read" % perk_id)
+	page.select("tectonic_juggernaut")
+	_check(page._button.disabled and page._text.text.contains("One of: The Last Shift, Avalanche"), "the keystone lists what it needs")
+	page.select("breach_breaker")
+	_equal(page._button.text, "UNLOCK", "an open feat can be unlocked")
+	page._button.pressed.emit()
+	_equal(state.get_perk_rank("breach_breaker"), 1, "and the button does it")
+	_equal(page._button.text, "RANK UP", "then ranks up")
+	_check(page._text.text.contains("Now: ") and page._text.text.contains("Rank 2: "), "showing now and next")
+	page._button.pressed.emit()
+	_equal(page._button.text, "No feat points", "until points run out")
+	state.init_character("resonant")
+	page.refresh()
+	_equal(data.get_perk_def(page.get_selected())["owner_class"], "resonant", "another class gets its own tree")
+	page.free()
+
+
+func _test_feat_respec() -> void:
+	state.init_character("delver")
+	state.character_level = 4
+	state.unspent_perk_points = 4
+	for perk_id: String in ["breach_breaker", "breach_breaker", "long_fault"]:
+		_check(state.take_perk(perk_id), "take %s" % perk_id)
+	var bonus: float = state.get_skill_modifier("seismic_slam", "range_pct")
+	_check(bonus > 0.0, "the feat works")
+	_equal(state.get_respec_cost(), 150, "50 gold and 25 a level")
+	state.gold = 149
+	_check(not state.respec_feats(), "not without the gold")
+	_equal(state.get_perk_rank("long_fault"), 1, "and nothing is lost")
+	state.gold = 200
+	_check(state.respec_feats(), "with the gold")
+	_equal([state.gold, state.unspent_perk_points, state.perk_ranks.size()], [50, 4, 0], "every point comes back")
+	_check(is_zero_approx(state.get_skill_modifier("seismic_slam", "range_pct")), "and the feat stops working")
+	state.gold = 1000
+	_check(not state.respec_feats(), "nothing to pay for twice")
+	# Guardians teach something the first time.
+	state.init_character("delver")
+	state.delve.discover_ruin("chalk_foundations")
+	var before: int = state.unspent_perk_points
+	state.delve.record_guardian_killed(2)
+	_equal(state.unspent_perk_points, before + 2, "the first kill pays two feat points")
+	state.delve.record_guardian_killed(2)
+	_equal(state.unspent_perk_points, before + 2, "the second does not")
+	state.init_character("delver")

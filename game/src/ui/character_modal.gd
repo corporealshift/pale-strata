@@ -11,7 +11,7 @@ class_name CharacterModal
 
 signal title_menu_requested
 
-enum Tab { CHARACTER, LOADOUT, GEAR, ENCHANT, CRUCIBLE, STASH, CODEX }
+enum Tab { CHARACTER, FEATS, LOADOUT, GEAR, ENCHANT, CRUCIBLE, STASH, CODEX }
 
 const STAT_META: Dictionary = {
 	"might": {"blurb": "Physical & Quake power", "color": Color(0.95, 0.56, 0.30)},
@@ -22,11 +22,11 @@ const STAT_META: Dictionary = {
 
 var _tab: Tab = Tab.CHARACTER
 var _selected_slot: int = 0
-var _pending_perk_id: String = ""
 
 var _title: Label
 var _tab_buttons: Dictionary = {}
 var _character_page: Control
+var _feat_page: FeatTreePage
 var _loadout_page: Control
 var _gear_page: GearPage
 var _enchant_page: EnchantPage
@@ -42,8 +42,8 @@ var _stat_buttons: Dictionary = {}
 var _ledger_vitals: Label
 var _ledger_affinities: Label
 var _ledger_buffs: Label
-var _perk_header: Label
-var _perk_cards: Dictionary = {}
+var _feat_button: Button
+var _feat_list: Label
 
 var _primary_slot_card: PanelContainer
 var _primary_slot_lbl: Label
@@ -62,7 +62,6 @@ func _ready() -> void:
 
 
 func open(tab: Tab) -> void:
-	_pending_perk_id = ""
 	_selected_slot = maxi(0, GameState.active_skill_slots.find(""))
 	_set_hint("Tap a slot above, then tap a skill below to equip or swap.", UiKit.DIM)
 	visible = true
@@ -118,6 +117,7 @@ func _build() -> void:
 	header.add_theme_constant_override("separation", 8)
 	column.add_child(header)
 	_add_tab_button(header, Tab.CHARACTER, "CHARACTER")
+	_add_tab_button(header, Tab.FEATS, "FEATS")
 	_add_tab_button(header, Tab.LOADOUT, "SKILLS")
 	_add_tab_button(header, Tab.GEAR, "GEAR")
 	_add_tab_button(header, Tab.ENCHANT, "ENCHANT")
@@ -144,6 +144,9 @@ func _build() -> void:
 
 	_character_page = _build_character_page()
 	column.add_child(_character_page)
+	_feat_page = FeatTreePage.new()
+	_feat_page.feat_taken.connect(func(_perk_id: String) -> void: SaveManager.auto_save())
+	column.add_child(_feat_page)
 	_loadout_page = _build_loadout_page()
 	column.add_child(_loadout_page)
 	_gear_page = GearPage.new()
@@ -160,7 +163,7 @@ func _build() -> void:
 
 
 func _add_tab_button(parent: Control, tab: Tab, text: String) -> void:
-	var btn := UiKit.button(text, Vector2(94.0, 50.0), 13)
+	var btn := UiKit.button(text, Vector2(80.0, 50.0), 12)
 	btn.pressed.connect(_show_tab.bind(tab))
 	parent.add_child(btn)
 	_tab_buttons[tab] = btn
@@ -266,17 +269,19 @@ func _build_character_page() -> Control:
 	b_box.add_child(_ledger_buffs)
 	col2.add_child(b_panel)
 
-	# Column 3: Perks with visual rank pips
+	# Column 3: Feats taken so far, and the way to the tree
 	var col3 := VBoxContainer.new()
 	col3.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col3.add_theme_constant_override("separation", 8)
 	page.add_child(col3)
-	_perk_header = UiKit.label("", 16, UiKit.GOLD)
-	col3.add_child(_perk_header)
-
-	var list := _scroll_list(col3)
-	for perk_id: String in DataLoader.perks_by_id:
-		_perk_cards[perk_id] = _add_card(list, _on_perk_pressed.bind(perk_id))
+	_feat_button = UiKit.button("", Vector2(0.0, 58.0), 16)
+	_feat_button.pressed.connect(_show_tab.bind(Tab.FEATS))
+	col3.add_child(_feat_button)
+	_feat_list = UiKit.label("", 14, UiKit.TEXT)
+	_feat_list.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_feat_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_feat_list.add_theme_constant_override("line_spacing", 5)
+	_scroll_list(col3).add_child(_feat_list)
 	return page
 
 
@@ -479,18 +484,7 @@ func _show_tab(tab: Tab) -> void:
 	if not in_hub and (tab == Tab.ENCHANT or tab == Tab.CRUCIBLE or tab == Tab.STASH):
 		tab = Tab.GEAR
 	_tab = tab
-	_pending_perk_id = ""
 	_gear_page.reset_selection()
-	_refresh()
-
-
-func _on_perk_pressed(perk_id: String) -> void:
-	if _pending_perk_id == perk_id:
-		_pending_perk_id = ""
-		if GameState.take_perk(perk_id):
-			SaveManager.auto_save()
-	else:
-		_pending_perk_id = perk_id
 	_refresh()
 
 
@@ -516,6 +510,7 @@ func _refresh() -> void:
 	_tab_buttons[Tab.CRUCIBLE].visible = in_hub
 	_tab_buttons[Tab.STASH].visible = in_hub
 	_character_page.visible = _tab == Tab.CHARACTER
+	_feat_page.visible = _tab == Tab.FEATS
 	_loadout_page.visible = _tab == Tab.LOADOUT
 	_gear_page.visible = _tab == Tab.GEAR
 	_enchant_page.visible = in_hub and _tab == Tab.ENCHANT
@@ -532,6 +527,8 @@ func _refresh() -> void:
 	match _tab:
 		Tab.CHARACTER:
 			_refresh_character()
+		Tab.FEATS:
+			_feat_page.refresh()
 		Tab.LOADOUT:
 			_refresh_loadout()
 		Tab.GEAR:
@@ -581,32 +578,15 @@ func _refresh_character() -> void:
 	var buff_txt := "\n".join(buff_lines) if not buff_lines.is_empty() else "No active tonic or shrine buffs."
 	_ledger_buffs.text = "Gold: %dg   ·   Strata Shards: %d\n%s" % [GameState.gold, GameState.inventory.shards, buff_txt]
 
-	var perk_points := GameState.unspent_perk_points
-	_perk_header.text = "Perks   (Picks available: %d)" % perk_points
-	_perk_header.modulate = Color.WHITE if perk_points > 0 else Color(1.0, 1.0, 1.0, 0.55)
-	for perk_id: String in _perk_cards:
+	var feat_points := GameState.unspent_perk_points
+	_feat_button.text = "OPEN FEAT TREE" if feat_points <= 0 else "OPEN FEAT TREE  ·  %d TO SPEND" % feat_points
+	UiKit.set_highlight(_feat_button, feat_points > 0)
+	var feats: PackedStringArray = []
+	for perk_id: String in GameState.perk_ranks:
 		var perk := DataLoader.get_perk_def(perk_id)
-		var card: Dictionary = _perk_cards[perk_id]
-		var in_pool := GameState.is_perk_in_pool(perk_id)
-		card["card"].visible = in_pool
-		if not in_pool:
-			continue
-		var lock_reason := GameState.get_perk_lock_reason(perk_id)
-		var rank := GameState.get_perk_rank(perk_id)
-		var max_r := int(perk.get("max_rank", 1))
-		var pips := ""
-		for p in range(max_r):
-			pips += "● " if p < rank else "○ "
-		card["name"].text = "%s   %s" % [String(perk["name"]), pips.strip_edges()]
-		card["name"].add_theme_color_override("font_color", UiKit.GOLD if rank > 0 else UiKit.TEXT)
-		card["detail"].text = String(perk.get("description", ""))
-		var btn: Button = card["button"]
-		btn.disabled = perk_points <= 0 or not lock_reason.is_empty()
-		if not lock_reason.is_empty():
-			btn.text = lock_reason
-		else:
-			btn.text = "CONFIRM" if _pending_perk_id == perk_id else "TAKE"
-		UiKit.set_highlight(btn, _pending_perk_id == perk_id)
+		if not perk.is_empty():
+			feats.append("%s  %d/%d" % [perk["name"], GameState.get_perk_rank(perk_id), int(perk["max_rank"])])
+	_feat_list.text = "\n".join(feats) if not feats.is_empty() else "No feats yet. Every level brings a point, and so does every Guardian you bring down for the first time."
 
 
 func _refresh_loadout() -> void:

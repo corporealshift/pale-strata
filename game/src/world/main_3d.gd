@@ -292,6 +292,7 @@ func _load_floor(floor_number: int, at_anchor: bool) -> void:
 			_floor.reveal_all_rooms()
 			_arrival_notes.append("Vesper's chart shows every room")
 
+	_player.floor_map = _floor
 	_camera_pivot.position = _player.position
 	GameState.enter_floor(floor_number)
 	_hud.set_floor_map(_floor)
@@ -575,7 +576,9 @@ func _use_camp_station(station: CampStation3D) -> void:
 				[quote, follow_up],
 				lead_card,
 				"OPEN SURVEY BOARD",
-				_hud.open_survey_board
+				_hud.open_survey_board,
+				"RELEARN FEATS",
+				_hud.open_respec
 			)
 			if zone == "town":
 				_hud.show_town_quests("orin")
@@ -911,6 +914,18 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 			"name": "04_floor1_hidden_secret_crates.png", "floor": 1, "mode": "qa_hidden_secret",
 			"cam": CAM_BASE_OFFSET * 0.72, "look": Vector3(0.0, 0.9, 0.0),
 		},
+		{
+			"name": "05_feats_delver.png", "floor": 0, "mode": "qa_feats", "class_id": "delver", "feat": "avalanche",
+			"cam": CAM_BASE_OFFSET, "look": Vector3.ZERO,
+		},
+		{
+			"name": "06_feats_resonant.png", "floor": 0, "mode": "qa_feats", "class_id": "resonant", "feat": "harmonic_singularity",
+			"cam": CAM_BASE_OFFSET, "look": Vector3.ZERO, "scroll": Vector2i(400, 200),
+		},
+		{
+			"name": "07_character_sheet.png", "floor": 0, "mode": "qa_sheet", "class_id": "surveyor", "feat": "ricochet",
+			"cam": CAM_BASE_OFFSET, "look": Vector3.ZERO,
+		},
 	]
 
 	for idx in range(shots.size()):
@@ -989,6 +1004,21 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 			_camera_pivot.position = Vector3(-1.5, 0.0, 1.5)
 			var maren := DelveTracker.get_crew_def("expedition_lead")
 			_hud.open_crew_dialogue(maren, "You find it, we haul it. That's the arrangement.", "FULL SURVEY BOARD", _hud.open_guild_crew)
+		elif mode == "qa_feats" or mode == "qa_sheet":
+			GameState.character_level = 9
+			GameState.unspent_perk_points = 12
+			for i in range(4):
+				for perk_id: String in DataLoader.perks_by_id:
+					if GameState.unspent_perk_points > 3 and (i > 0 or DataLoader.perks_by_id[perk_id]["tier"] < 3):
+						GameState.take_perk(perk_id)
+			_hud.open_modal(CharacterModal.Tab.FEATS if mode == "qa_feats" else CharacterModal.Tab.CHARACTER)
+			var feat_page := _hud._modal._feat_page
+			if mode == "qa_feats":
+				feat_page.select(String(s["feat"]))
+				await get_tree().process_frame
+				var scroll: Vector2i = s.get("scroll", Vector2i.ZERO)
+				feat_page._scroll.scroll_horizontal = scroll.x
+				feat_page._scroll.scroll_vertical = scroll.y
 		elif mode == "qa_hidden_secret":
 			var found_rs: RuinSecret3D = null
 			for ex in _floor.extra_interactables:
