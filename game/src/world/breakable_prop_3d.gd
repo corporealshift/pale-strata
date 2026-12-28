@@ -73,7 +73,7 @@ func shatter(world_parent: Node, push_dir: Vector3, heavy: bool) -> void:
 
 	# Spawn tumbling flying timber splinters & dust puff
 	var fx := _SplinterBurst.new()
-	fx.global_position = global_position + Vector3(0.0, 0.45, 0.0)
+	fx.position = global_position + Vector3(0.0, 0.45, 0.0)
 	fx.push_dir = push_dir
 	fx.heavy = heavy
 	world_parent.add_child(fx)

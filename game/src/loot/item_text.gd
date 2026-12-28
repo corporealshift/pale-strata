@@ -18,6 +18,9 @@ const FLAT_LABELS: Dictionary = {
 	"health_on_kill": "health per kill",
 	"energy_on_kill": "energy per kill",
 	"energy_on_hit": "energy per hit",
+	"effect_count": "extra bolts, jumps, waves or charges",
+	"effect_seconds": "seconds longer",
+	"instant_arm": "charges arm at once",
 }
 const PERCENT_LABELS: Dictionary = {
 	"crit_chance": "critical chance",
@@ -37,19 +40,31 @@ const PERCENT_LABELS: Dictionary = {
 	"xp_pct": "experience",
 	"gold_find_pct": "gold found",
 	"shard_find_pct": "shards found",
+	"range_pct": "reach",
+	"execute_pct": "damage to staggered or half-dead foes",
+	"slow_on_hit": "slow on hit",
+	"sunder_on_hit": "armor sundered on hit",
+	"bleed_on_hit": "of the hit again as bleeding",
+	"echo": "of the hit repeated a moment later",
 }
 const LOWER_IS_BETTER: Array[String] = ["cooldown_pct", "damage_taken_pct", "energy_cost_pct"]
 
 
-## "key" or "key:skill_tag"
+## "key", "key:skill_tag" or "key@skill_id"
 static func modifier_id(modifier: Dictionary) -> String:
 	var key := String(modifier.get("key", ""))
 	if modifier.has("skill_tag"):
 		key += ":" + String(modifier["skill_tag"])
+	elif modifier.has("skill"):
+		key += "@" + String(modifier["skill"])
 	return key
 
 
 static func describe(id: String, value: float) -> String:
+	if id.contains("@"):
+		var skill_name := String(DataLoader.get_skill_def(id.get_slice("@", 1)).get("name", "?"))
+		var plain := id.get_slice("@", 0)
+		return "%s: %s" % [skill_name, "%+d%% damage" % roundi(value * 100.0) if plain == "damage_pct" else describe(plain, value)]
 	var key := id.get_slice(":", 0)
 	var tag := id.get_slice(":", 1).capitalize() if id.contains(":") else ""
 	match key:
@@ -60,12 +75,12 @@ static func describe(id: String, value: float) -> String:
 		"guard_seconds":
 			return "%+.1fs guard duration" % value
 	if PERCENT_LABELS.has(key):
-		return "%+d%% %s" % [roundi(value * 100.0), PERCENT_LABELS[key]]
-	return "%+d %s" % [roundi(value), FLAT_LABELS.get(key, key)]
+		return "%+d%% %s%s" % [roundi(value * 100.0), PERCENT_LABELS[key], " (%s)" % tag if tag else ""]
+	return "%+d %s%s" % [roundi(value), FLAT_LABELS.get(key, key), " (%s)" % tag if tag else ""]
 
 
 static func is_improvement(id: String, delta: float) -> bool:
-	return (delta < 0.0) == LOWER_IS_BETTER.has(id.get_slice(":", 0))
+	return (delta < 0.0) == LOWER_IS_BETTER.has(id.get_slice("@", 0).get_slice(":", 0))
 
 
 ## Summed modifiers of one item: modifier id -> value. An empty item gives an empty result.

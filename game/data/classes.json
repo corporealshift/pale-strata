@@ -34,7 +34,12 @@
         "Quake",
         "Melee",
         "Guard"
-      ]
+      ],
+      "milestones": {
+        "3": "battering_charge",
+        "5": "shatterbrand",
+        "8": "aftershock_totem"
+      }
     },
     {
       "id": "resonant",
@@ -69,7 +74,12 @@
         "Harmonic",
         "Energy",
         "Ward"
-      ]
+      ],
+      "milestones": {
+        "3": "chain_resonance",
+        "5": "void_cadence",
+        "8": "monolith_beacon"
+      }
     },
     {
       "id": "surveyor",
@@ -104,7 +114,12 @@
         "Precision",
         "Critical",
         "Mobility"
-      ]
+      ],
+      "milestones": {
+        "3": "shale_mine",
+        "5": "grapple_vault",
+        "8": "piercing_barrage"
+      }
     }
   ]
 }

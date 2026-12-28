@@ -547,6 +547,326 @@
         "dexterity": 12
       },
       "tablet_weight": 2
+    },
+    {
+      "id": "battering_charge",
+      "name": "Breach Charge",
+      "short_label": "CHARGE",
+      "owner_class": "delver",
+      "aim_mode": "line",
+      "cooldown": 5.0,
+      "energy_cost": 28,
+      "range": 170.0,
+      "color_hex": "#f28b3c",
+      "description": "Lower a shoulder and go through. Throws aside and staggers everything on the way, crates and cracked walls included.",
+      "base_damage": 36,
+      "scaling": {
+        "might": 0.7,
+        "grit": 0.3
+      },
+      "knockback": 6.0,
+      "anim": "AttackCleave",
+      "sfx": "skill_dash",
+      "effect": {
+        "type": "charge",
+        "reach": 6.4
+      },
+      "tags": [
+        "physical",
+        "quake",
+        "melee"
+      ],
+      "requirements": {
+        "might": 12
+      },
+      "xp_per_use": 28,
+      "base_xp_to_rank": 100,
+      "tablet_weight": 3
+    },
+    {
+      "id": "shatterbrand",
+      "name": "Shatterbrand",
+      "short_label": "BRAND",
+      "owner_class": "delver",
+      "aim_mode": "cone",
+      "cooldown": 4.2,
+      "energy_cost": 30,
+      "range": 92.0,
+      "color_hex": "#ff7050",
+      "description": "One overhead blow for something already breaking: +45% against staggered or half-dead foes. Sunders armor, so they take 20% more damage for 5 seconds.",
+      "base_damage": 58,
+      "scaling": {
+        "might": 1.0
+      },
+      "knockback": 3.0,
+      "heavy": true,
+      "execute": 0.45,
+      "on_hit": {
+        "sunder": 0.2
+      },
+      "tags": [
+        "physical",
+        "melee",
+        "quake"
+      ],
+      "requirements": {
+        "might": 13
+      },
+      "xp_per_use": 30,
+      "base_xp_to_rank": 100,
+      "tablet_weight": 3
+    },
+    {
+      "id": "aftershock_totem",
+      "name": "Seismic Pillar",
+      "short_label": "PILLAR",
+      "owner_class": "delver",
+      "aim_mode": "ground_point",
+      "cooldown": 8.0,
+      "energy_cost": 34,
+      "range": 150.0,
+      "color_hex": "#e0a860",
+      "description": "Drive a spike of bedrock into the floor. It sends out three staggering shockwaves over 4.5 seconds while you get on with other things.",
+      "base_damage": 30,
+      "scaling": {
+        "might": 0.6,
+        "grit": 0.4
+      },
+      "knockback": 2.0,
+      "anim": "CastSlam",
+      "sfx": "swing_heavy",
+      "effect": {
+        "type": "pillar",
+        "reach": 5.5,
+        "radius": 3.8,
+        "seconds": 4.5,
+        "count": 3
+      },
+      "tags": [
+        "physical",
+        "quake"
+      ],
+      "requirements": {
+        "might": 12,
+        "grit": 12
+      },
+      "xp_per_use": 32,
+      "base_xp_to_rank": 100,
+      "tablet_weight": 3
+    },
+    {
+      "id": "chain_resonance",
+      "name": "Chain Resonance",
+      "short_label": "CHAIN",
+      "owner_class": "resonant",
+      "aim_mode": "line",
+      "cooldown": 2.6,
+      "energy_cost": 26,
+      "range": 180.0,
+      "color_hex": "#8ff0ff",
+      "description": "A singing arc that jumps to three more enemies, 15% weaker each time. Every one it touches gives back 4 energy.",
+      "base_damage": 36,
+      "scaling": {
+        "resonance": 1.0
+      },
+      "knockback": 1.5,
+      "anim": "CastStaff",
+      "effect": {
+        "type": "chain",
+        "reach": 8.0,
+        "radius": 6.0,
+        "count": 3,
+        "energy_per_target": 4
+      },
+      "tags": [
+        "harmonic"
+      ],
+      "requirements": {
+        "resonance": 13
+      },
+      "xp_per_use": 26,
+      "base_xp_to_rank": 100,
+      "tablet_weight": 3
+    },
+    {
+      "id": "void_cadence",
+      "name": "Lithic Pull",
+      "short_label": "PULL",
+      "owner_class": "resonant",
+      "aim_mode": "ground_point",
+      "cooldown": 6.0,
+      "energy_cost": 32,
+      "range": 165.0,
+      "color_hex": "#b79bff",
+      "description": "Play the silence between two notes. Drags everything near it inward, slows it, and bursts after 0.6 seconds.",
+      "base_damage": 48,
+      "scaling": {
+        "resonance": 1.0
+      },
+      "knockback": 3.0,
+      "anim": "CastStaff",
+      "effect": {
+        "type": "implosion",
+        "reach": 7.0,
+        "radius": 4.8,
+        "seconds": 0.6
+      },
+      "tags": [
+        "harmonic",
+        "quake"
+      ],
+      "requirements": {
+        "resonance": 14
+      },
+      "xp_per_use": 30,
+      "base_xp_to_rank": 100,
+      "tablet_weight": 3
+    },
+    {
+      "id": "monolith_beacon",
+      "name": "Tuning Spire",
+      "short_label": "BEACON",
+      "owner_class": "resonant",
+      "aim_mode": "self",
+      "cooldown": 12.0,
+      "energy_cost": 36,
+      "range": 110.0,
+      "color_hex": "#ffd08a",
+      "description": "Raise an obelisk that strikes the nearest enemy for 6 seconds. Stand near it for +20% energy regeneration.",
+      "base_damage": 20,
+      "scaling": {
+        "resonance": 1.0
+      },
+      "knockback": 0.5,
+      "anim": "CastStaff",
+      "effect": {
+        "type": "beacon",
+        "reach": 2.0,
+        "radius": 8.5,
+        "seconds": 6.0,
+        "count": 1
+      },
+      "tags": [
+        "harmonic"
+      ],
+      "requirements": {
+        "resonance": 14,
+        "grit": 8
+      },
+      "xp_per_use": 34,
+      "base_xp_to_rank": 100,
+      "tablet_weight": 3
+    },
+    {
+      "id": "shale_mine",
+      "name": "Shale Charge",
+      "short_label": "SHALE",
+      "owner_class": "surveyor",
+      "aim_mode": "ground_point",
+      "cooldown": 4.0,
+      "energy_cost": 24,
+      "range": 150.0,
+      "color_hex": "#f0a24a",
+      "description": "Toss a blasting charge. It arms in 0.4 seconds and goes off when something steps close, or after 3 seconds. The shrapnel is very likely to be a critical hit.",
+      "base_damage": 46,
+      "scaling": {
+        "dexterity": 0.8,
+        "resonance": 0.2
+      },
+      "knockback": 5.0,
+      "anim": "AttackCleave",
+      "sfx": "swing_heavy",
+      "effect": {
+        "type": "mine",
+        "reach": 6.5,
+        "radius": 3.3,
+        "seconds": 3.0,
+        "count": 1
+      },
+      "tags": [
+        "precision",
+        "trap"
+      ],
+      "requirements": {
+        "dexterity": 13
+      },
+      "xp_per_use": 28,
+      "base_xp_to_rank": 100,
+      "tablet_weight": 3
+    },
+    {
+      "id": "grapple_vault",
+      "name": "Hook Vault",
+      "short_label": "HOOK",
+      "owner_class": "surveyor",
+      "aim_mode": "line",
+      "cooldown": 4.5,
+      "energy_cost": 22,
+      "range": 180.0,
+      "color_hex": "#a8e0b0",
+      "description": "Fire a barbed line and kick off it. You vault back from a distant enemy, or swing past a close one. Slows what it catches.",
+      "base_damage": 34,
+      "scaling": {
+        "dexterity": 1.0
+      },
+      "knockback": 1.2,
+      "anim": "ShootCrossbow",
+      "sfx": "arbalest_snap",
+      "effect": {
+        "type": "vault",
+        "reach": 8.5
+      },
+      "on_hit": {
+        "slow": 0.4
+      },
+      "tags": [
+        "precision",
+        "physical"
+      ],
+      "requirements": {
+        "dexterity": 14
+      },
+      "xp_per_use": 26,
+      "base_xp_to_rank": 100,
+      "tablet_weight": 3
+    },
+    {
+      "id": "piercing_barrage",
+      "name": "Serrated Fan",
+      "short_label": "FAN",
+      "owner_class": "surveyor",
+      "aim_mode": "harpoon_bolt",
+      "cooldown": 5.5,
+      "energy_cost": 34,
+      "range": 180.0,
+      "color_hex": "#e07a6a",
+      "description": "Five serrated bolts in a breath. Each pierces the whole line, crits more often, and leaves a wound that bleeds for 3 seconds.",
+      "base_damage": 15,
+      "scaling": {
+        "dexterity": 1.0
+      },
+      "knockback": 0.8,
+      "anim": "ShootCrossbow",
+      "sfx": "arbalest_snap",
+      "crit_bonus": 0.15,
+      "effect": {
+        "type": "barrage",
+        "reach": 8.0,
+        "count": 5
+      },
+      "on_hit": {
+        "bleed": 0.5
+      },
+      "tags": [
+        "precision",
+        "physical"
+      ],
+      "requirements": {
+        "dexterity": 14
+      },
+      "xp_per_use": 30,
+      "base_xp_to_rank": 100,
+      "tablet_weight": 3
     }
   ]
 }

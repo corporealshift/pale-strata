@@ -70,6 +70,11 @@ func trigger_cooldown() -> void:
 	queue_redraw()
 
 
+func cut_cooldown(seconds: float) -> void:
+	_cooldown_left = maxf(0.0, _cooldown_left - seconds)
+	queue_redraw()
+
+
 func get_cooldown_left() -> float:
 	return _cooldown_left
 

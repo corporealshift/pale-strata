@@ -51,6 +51,9 @@ var _aim_strength: float = 0.0
 
 var _active_vfx: Array[Dictionary] = []
 var _enemies: Array[Node3D] = []
+## The floor being played, so thrown skills land on it
+var floor_map: StratumFloor
+var effects := SkillEffects.new()
 var _equip_kit: Node3D
 var _parts_kit: Node3D
 var _hero_inst: Node3D
@@ -65,6 +68,9 @@ var _iso_forward: Vector3 = Vector3(-0.7071, 0.0, 0.7071)
 
 
 func _ready() -> void:
+	effects.name = "SkillEffects"
+	effects.player = self
+	add_child(effects)
 	collision_layer = 2
 	collision_mask = StratumFloor.CHARACTER_MASK
 
@@ -152,6 +158,7 @@ func place_at(pos: Vector3, facing: Vector3) -> void:
 	global_position = pos
 	velocity = Vector3.ZERO
 	_dash_timer = 0.0
+	effects.reset()
 	facing_dir = facing
 	_model_root.rotation.y = atan2(facing.x, facing.z)
 
@@ -162,6 +169,25 @@ func is_alive() -> bool:
 
 func set_enemies(list: Array[Node3D]) -> void:
 	_enemies = list
+
+
+func get_enemies() -> Array[Node3D]:
+	return _enemies
+
+
+func is_dashing() -> bool:
+	return _dash_timer > 0.0
+
+
+## Moves fast in a straight line, untouchable on the way.
+func dash_along(dir: Vector3, distance: float, seconds: float) -> void:
+	_dash_timer = maxf(0.05, seconds)
+	_dash_velocity = dir * (distance / _dash_timer)
+	make_untouchable(_dash_timer + 0.12)
+
+
+func make_untouchable(seconds: float) -> void:
+	_invuln_timer = maxf(_invuln_timer, seconds)
 
 
 func _physics_process(delta: float) -> void:
@@ -275,6 +301,7 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 		return false
 
 	var energy_cost: float = GameState.get_skill_energy_cost(skill_id)
+	var energy_ratio := GameState.energy / maxf(1.0, GameState.max_energy)
 	if not GameState.spend_energy(energy_cost):
 		skill_cast_feedback.emit("Need %d Energy for %s" % [roundi(energy_cost), String(sdef.get("name", skill_id))], Color(0.95, 0.45, 0.42))
 		return false
@@ -282,6 +309,8 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 	var is_primary := skill_id == GameState.primary_skill_id
 	var wprof: Dictionary = WeaponProfiles.get_active_profile() if is_primary else {}
 	var range_m := _skill_range_m(sdef)
+	if sdef.has("effect"):
+		range_m = float(sdef["effect"].get("reach", range_m)) * SkillEffects.get_reach_mult(skill_id)
 	if is_primary:
 		range_m *= float(wprof.get("range_mult", 1.0))
 	var dir := facing_dir
@@ -311,6 +340,10 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 		_play_anim("CastStaff" if is_blink else "AttackCleave", true)
 		_action_lock_timer = 0.34
 		AudioManager.play_sfx("skill_cast_crystal" if is_blink else "skill_dash", 0.07, -3.0)
+	elif sdef.has("anim"):
+		_play_anim(String(sdef["anim"]), true)
+		_action_lock_timer = 0.36
+		AudioManager.play_sfx(String(sdef.get("sfx", "skill_cast_crystal")), 0.08, -3.0)
 	elif w_mode == "harpoon_bolt" or skill_id == "barbed_bolt" or String(sdef.get("aim_mode", "")) == "harpoon_bolt":
 		_play_anim("ShootCrossbow", true)
 		_action_lock_timer = 0.40
@@ -328,9 +361,7 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 		_guard_damage_mult = float(guard.get("damage_taken_mult", 0.5))
 		_brace_shield.visible = true
 	if not dash.is_empty():
-		_dash_timer = maxf(0.05, float(dash.get("seconds", 0.18)))
-		_dash_velocity = dir * (float(dash.get("distance", 3.0)) / _dash_timer)
-		_invuln_timer = maxf(_invuln_timer, _dash_timer + 0.12)
+		dash_along(dir, float(dash.get("distance", 3.0)), float(dash.get("seconds", 0.18)))
 
 	var col := Color(String(wprof.get("color_hex", sdef.get("color_hex", "#f2a94b")))) if is_primary else Color(String(sdef.get("color_hex", "#f2a94b")))
 	var aim_mode := String(sdef.get("aim_mode", "cone"))
@@ -342,28 +373,33 @@ func cast_skill(skill_id: String, aim_dir_2d: Vector2, was_dragged: bool) -> boo
 	if is_primary:
 		knock_force *= float(wprof.get("knockback_mult", 1.0))
 
-	if heavy:
+	var cast := effects.begin_cast(skill_id, dir, col, energy_ratio, energy_cost)
+	if sdef.has("effect"):
+		effects.perform(cast, was_dragged)
+		effects.finish_cast(cast)
+	elif heavy:
 		# Sync shockwave VFX, damage, hitstop, and screen shake to exact overhead hammer impact (0.24s)
 		get_tree().create_timer(0.24, false).timeout.connect(func() -> void:
 			if not is_instance_valid(self) or _is_dead or locked:
 				return
-			_execute_skill_impact(skill_id, sdef, aim_mode, dir, range_m, col, knock_force, true)
+			_execute_skill_impact(cast, sdef, aim_mode, range_m, knock_force, true)
 		)
 	else:
-		_execute_skill_impact(skill_id, sdef, aim_mode, dir, range_m, col, knock_force, false)
+		_execute_skill_impact(cast, sdef, aim_mode, range_m, knock_force, false)
 	return true
 
 
 func _execute_skill_impact(
-	skill_id: String,
+	cast: SkillEffects.Cast,
 	sdef: Dictionary,
 	aim_mode: String,
-	dir: Vector3,
 	range_m: float,
-	col: Color,
 	knock_force: float,
 	heavy: bool,
 ) -> void:
+	var skill_id := cast.skill_id
+	var dir := cast.dir
+	var col := cast.color
 	if skill_id == "volley_shot":
 		# Surveyor Volley Shot: 3-bolt fanned emerald harpoon spread!
 		for deg in [-14.0, 0.0, 14.0]:
@@ -388,13 +424,11 @@ func _execute_skill_impact(
 	var arc_min := float(wprof.get("arc_dot", 0.42)) if is_primary else 0.42
 	var w_en_gain := float(wprof.get("energy_on_hit", 0.0)) if is_primary else 0.0
 
-	var hits := 0
-	var total_dmg := 0.0
-	var any_crit := false
-	for enemy in _enemies:
+	# A copy: a boss may call reinforcements while it is being hit.
+	for enemy in _enemies.duplicate():
 		if not is_instance_valid(enemy) or not enemy.has_method("is_alive") or not enemy.call("is_alive"):
 			continue
-		var delta_vec := enemy.global_position - global_position
+		var delta_vec: Vector3 = enemy.global_position - global_position
 		delta_vec.y = 0.0
 		var dist := delta_vec.length()
 		var hit := false
@@ -404,36 +438,23 @@ func _execute_skill_impact(
 			var align := delta_vec.normalized().dot(dir) if dist > 0.05 else 1.0
 			hit = align >= arc_min or dist < 1.5
 		if hit:
-			hits += 1
 			var knock := delta_vec.normalized() if dist > 0.05 else dir
-			var roll := GameState.roll_skill_hit(skill_id)
-			var aff := DamageAffinities.evaluate(skill_id, enemy)
-			var amount: float = float(roll["amount"]) * float(aff["mult"])
-			var crit: bool = roll["crit"]
-			var aff_tag: String = String(aff["tag"])
-			total_dmg += amount
-			any_crit = any_crit or crit
-			hit_landed.emit(enemy.global_position + Vector3(0.0, 2.1, 0.0), amount, crit, heavy, aff_tag)
-			CombatVFX3D.spawn_hit_burst(get_parent(), enemy.global_position + Vector3(0.0, 1.3, 0.0), col, heavy or crit or aff_tag == "WEAK")
-			enemy.status.chip_ward(aff["type"])
-			enemy.call("take_damage", amount, knock * knock_force, col, heavy)
-			GameState.register_hit()
+			effects.strike(enemy, cast, {"heavy": heavy, "knock": knock * knock_force})
 			if w_en_gain > 0.0:
-				GameState.energy = minf(GameState.max_energy, GameState.energy + w_en_gain)
-				GameState.stats_changed.emit()
+				GameState.restore_energy(w_en_gain)
 
+	var hits := cast.hits
 	if hits > 0 or heavy:
 		if hits > 0:
-			AudioManager.play_sfx("hit_crit" if any_crit else "hit_stone", 0.09, -1.5 if any_crit else -2.5, 65)
-		screen_shake_requested.emit(0.32 if heavy else (0.20 if any_crit else 0.14))
+			AudioManager.play_sfx("hit_crit" if cast.crits > 0 else "hit_stone", 0.09, -1.5 if cast.crits > 0 else -2.5, 65)
+		screen_shake_requested.emit(0.32 if heavy else (0.20 if cast.crits > 0 else 0.14))
 		if heavy and hits > 0:
 			hitstop_requested.emit(HITSTOP_HEAVY)
-		elif any_crit:
+		elif cast.crits > 0:
 			hitstop_requested.emit(HITSTOP_CRIT)
+	var total_dmg := cast.damage
+	effects.finish_cast(cast)
 
-	# Swinging at nothing teaches nothing
-	if hits > 0:
-		GameState.record_skill_use(skill_id)
 	var updated := GameState.get_skill_state(skill_id)
 	var label := String(sdef.get("name", skill_id))
 	var hit_txt := " · %d HIT (%.0f dmg)" % [hits, total_dmg] if hits > 0 else ""
@@ -445,6 +466,13 @@ func _execute_skill_impact(
 
 func take_damage(amount: float) -> void:
 	if _is_dead or locked or _invuln_timer > 0.0:
+		return
+	if effects.ward_hits > 0:
+		effects.ward_hits -= 1
+		_invuln_timer = HURT_GRACE
+		AudioManager.play_sfx("hit_crit", 0.08, -4.0, 100)
+		if effects.ward_hits == 0:
+			effects.fire_reaction("ward_break")
 		return
 	var mult := _guard_damage_mult if _brace_timer > 0.0 else 1.0
 	mult *= maxf(0.2, 1.0 + GameState.get_modifier("damage_taken_pct"))
@@ -469,6 +497,7 @@ func take_damage(amount: float) -> void:
 			_play_anim("Hit", true)
 			_action_lock_timer = 0.22
 		skill_cast_feedback.emit("Struck for %.0f" % dmg, Color(0.96, 0.46, 0.40))
+		effects.fire_reaction("guarded_hit" if _brace_timer > 0.0 else "hurt")
 
 
 func revive_at(pos: Vector3, facing: Vector3) -> void:
@@ -483,7 +512,7 @@ func revive_at(pos: Vector3, facing: Vector3) -> void:
 
 func _skill_range_m(sdef: Dictionary) -> float:
 	# Convert JSON design range (~70..190) into clean 3D meters (2.6m..5.6m)
-	return clampf(float(sdef.get("range", 96.0)) * 0.032, 2.5, 5.8)
+	return clampf(float(sdef.get("range", 96.0)) * 0.032, 2.5, 5.8) * SkillEffects.get_reach_mult(String(sdef.get("id", "")))
 
 
 func _resolve_smart_direction(max_range: float) -> Vector3:
@@ -576,6 +605,8 @@ func _rebuild_aim_mesh() -> void:
 	var fill := Color(col.r, col.g, col.b, 0.34)
 	var rng := _skill_range_m(_aim_skill_def)
 	var mode := String(_aim_skill_def.get("aim_mode", "cone"))
+	if _aim_skill_def.has("effect"):
+		rng = float(_aim_skill_def["effect"].get("reach", rng)) * SkillEffects.get_reach_mult(_aim_skill_def["id"])
 	var dir := _aim_dir_3d.normalized()
 
 	_aim_imm.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -589,6 +620,15 @@ func _rebuild_aim_mesh() -> void:
 			_aim_imm.surface_add_vertex(Vector3.ZERO)
 			_aim_imm.surface_add_vertex(Vector3(cos(a0) * rng, 0.0, sin(a0) * rng))
 			_aim_imm.surface_add_vertex(Vector3(cos(a1) * rng, 0.0, sin(a1) * rng))
+	elif mode == "ground_point" and _aim_skill_def.has("effect"):
+		var center := dir * rng * 0.8
+		var radius := float(_aim_skill_def["effect"].get("radius", 2.0))
+		for i in range(20):
+			var a0 := TAU * float(i) / 20.0
+			var a1 := TAU * float(i + 1) / 20.0
+			_aim_imm.surface_add_vertex(center)
+			_aim_imm.surface_add_vertex(center + Vector3(cos(a0), 0.0, sin(a0)) * radius)
+			_aim_imm.surface_add_vertex(center + Vector3(cos(a1), 0.0, sin(a1)) * radius)
 	elif mode == "line" or mode == "harpoon_bolt":
 		var perp := Vector3(-dir.z, 0.0, dir.x) * 0.45
 		var end_pt := dir * rng

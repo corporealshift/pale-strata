@@ -139,6 +139,61 @@ static func spawn_self_pulse(parent: Node, origin: Vector3, range_m: float, col:
 	parent.add_child(fx)
 
 
+## A jagged crackle between two points, for chains and beacons.
+static func spawn_arc(parent: Node, from: Vector3, to: Vector3, col: Color) -> void:
+	var fx := _ArcFX.new()
+	fx.from = from
+	fx.to = to
+	fx.accent = col
+	parent.add_child(fx)
+
+
+class _ArcFX extends MeshInstance3D:
+	const DURATION: float = 0.26
+	const STEPS: int = 9
+	var from: Vector3
+	var to: Vector3
+	var accent: Color
+	var _age: float = 0.0
+	var _points: PackedVector3Array = []
+	var _material: StandardMaterial3D
+
+	func _ready() -> void:
+		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i in range(STEPS + 1):
+			var jitter := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.24
+			_points.append(from.lerp(to, float(i) / STEPS) + (jitter if i > 0 and i < STEPS else Vector3.ZERO))
+		_material = StandardMaterial3D.new()
+		_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_material.albedo_color = accent.lightened(0.45)
+		mesh = _make_ribbon(0.10)
+		material_override = _material
+
+	## Two crossed ribbons, so it never disappears when seen edge on.
+	func _make_ribbon(width: float) -> ArrayMesh:
+		var vertices: PackedVector3Array = []
+		for side: Vector3 in [Vector3.UP, Vector3(0.7, 0.0, 0.7)]:
+			for i in range(STEPS):
+				var a := side * width * (1.0 - absf(i * 2.0 / STEPS - 1.0) * 0.6)
+				var p := _points[i]
+				var q := _points[i + 1]
+				vertices.append_array([p - a, p + a, q + a, p - a, q + a, q - a])
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		var ribbon := ArrayMesh.new()
+		ribbon.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		return ribbon
+
+	func _process(delta: float) -> void:
+		_age += delta
+		_material.albedo_color.a = 1.0 - _age / DURATION
+		if _age >= DURATION:
+			queue_free()
+
+
 static func spawn_hit_burst(parent: Node, world_pos: Vector3, col: Color, heavy: bool = false) -> void:
 	if parent == null:
 		return

@@ -11,6 +11,8 @@ signal leveled_up(level: int)
 signal skill_unlocked(skill_id: String, equipped_slot: int)
 signal loadout_changed
 signal inventory_changed
+## A feat shortens running cooldowns; an empty list means every skill.
+signal cooldowns_cut(skills: Array, seconds: float)
 signal gold_changed
 signal buffs_changed
 
@@ -18,6 +20,8 @@ const STAT_IDS: Array[String] = ["might", "dexterity", "resonance", "grit"]
 const ACTIVE_SLOT_COUNT: int = 4
 const STAT_POINTS_PER_LEVEL: int = 3
 const PERK_POINTS_PER_LEVEL: int = 1
+## For bringing down each Guardian the first time
+const GUARDIAN_FEAT_POINTS: int = 2
 const KILLS_PER_FLASK: int = 8
 const BASE_HEALTH_FLASKS: int = 3
 
@@ -79,6 +83,7 @@ var tonics: Dictionary = {}
 var active_buffs: Array[Dictionary] = []
 ## Strata anomaly of the floor being played, or "". Follows from the run's seed, so not saved.
 var floor_anomaly: String = ""
+var _feat_rules: Dictionary = {}
 var _buff_tick_accum: float = 0.0
 ## Bought from Vesper; the next charted floor spends it.
 var pending_survey_chart: bool = false
@@ -94,6 +99,7 @@ func _ready() -> void:
 	codex.bind(delve)
 	town_quests.bind(delve, inventory)
 	delve.changed.connect(_refresh_flask_max)
+	delve.guardian_first_defeated.connect(func() -> void: grant_feat_points(GUARDIAN_FEAT_POINTS))
 	init_character("delver")
 
 
@@ -228,7 +234,36 @@ func get_perk_lock_reason(perk_id: String) -> String:
 	for required: String in perk.get("requires_perks", []):
 		if get_perk_rank(required) <= 0:
 			return "Needs %s" % String(DataLoader.get_perk_def(required).get("name", required))
+	var options: Array = perk.get("requires_any", [])
+	if not options.is_empty() and not options.any(func(id: String) -> bool: return get_perk_rank(id) > 0):
+		return "Needs a confluence"
 	return ""
+
+
+func get_respec_cost() -> int:
+	return 50 + 25 * character_level
+
+
+func get_spent_feat_points() -> int:
+	var total := 0
+	for perk_id: String in perk_ranks:
+		total += get_perk_rank(perk_id)
+	return total
+
+
+## Forgets every feat and hands all their points back.
+func respec_feats() -> bool:
+	var refund := get_spent_feat_points()
+	if refund == 0 or gold < get_respec_cost():
+		return false
+	gold -= get_respec_cost()
+	perk_ranks.clear()
+	unspent_perk_points += refund
+	_recompute_derived()
+	gold_changed.emit()
+	stats_changed.emit()
+	progression_changed.emit()
+	return true
 
 
 func take_perk(perk_id: String) -> bool:
@@ -275,6 +310,21 @@ func _add_modifiers(modifiers: Array, times: int) -> void:
 		_modifiers[key] = get_modifier(key) + float(modifier.get("value", 0.0)) * times
 
 
+## "triggers" or "fusions" of every feat taken, each with its `rank` and a `key` of its own.
+func get_feat_rules(kind: String) -> Array:
+	return _feat_rules.get(kind, [])
+
+
+func _collect_feat_rules() -> void:
+	_feat_rules = {"triggers": [], "fusions": []}
+	for perk_id: String in perk_ranks:
+		var perk := DataLoader.get_perk_def(perk_id)
+		for kind: String in _feat_rules:
+			for rule: Dictionary in perk.get(kind, []):
+				var active := {"rank": get_perk_rank(perk_id), "key": "%s/%s/%d" % [perk_id, kind, _feat_rules[kind].size()]}
+				_feat_rules[kind].append(rule.merged(active))
+
+
 func _on_equipment_changed() -> void:
 	# No refill here, or swapping a health item on and off would heal for free.
 	_recompute_derived(false)
@@ -288,6 +338,7 @@ func refresh_gear_stats() -> void:
 
 func _recompute_derived(fill_growth: bool = true) -> void:
 	_modifiers.clear()
+	_collect_feat_rules()
 	for perk_id: String in perk_ranks:
 		_add_modifiers(DataLoader.get_perk_def(perk_id).get("modifiers", []), get_perk_rank(perk_id))
 	for slot: String in inventory.equipped:
@@ -332,12 +383,12 @@ func equip_item(uid: int) -> bool:
 
 
 ## Heals from life-on-hit gear. Called once per enemy struck.
-func register_hit() -> void:
-	var heal := get_modifier("health_on_hit")
+func register_hit(skill_id: String = "") -> void:
+	var heal := get_skill_modifier(skill_id, "health_on_hit")
 	if heal > 0.0 and health > 0.0:
 		health = minf(max_health, health + heal)
 		stats_changed.emit()
-	var charge := get_modifier("energy_on_hit")
+	var charge := get_skill_modifier(skill_id, "energy_on_hit")
 	if charge > 0.0:
 		energy = minf(max_energy, energy + charge)
 		stats_changed.emit()
@@ -374,6 +425,18 @@ func scale_found_shards(amount: int) -> int:
 	return roundi(amount * (1.0 + get_modifier("shard_find_pct")))
 
 
+func restore_energy(amount: float) -> void:
+	if amount > 0.0:
+		energy = minf(max_energy, energy + amount)
+		stats_changed.emit()
+
+
+func restore_health(amount: float) -> void:
+	if amount > 0.0 and health > 0.0:
+		health = minf(max_health, health + amount)
+		stats_changed.emit()
+
+
 func add_gold(amount: int) -> void:
 	if amount <= 0:
 		return
@@ -384,12 +447,14 @@ func add_gold(amount: int) -> void:
 func grant_character_xp(amount: int) -> void:
 	character_xp += amount
 	var gained_level := false
+	var learned: Array[String] = []
 	while character_xp >= character_xp_needed:
 		character_xp -= character_xp_needed
 		character_level += 1
 		character_xp_needed = CombatMath.character_xp_needed(character_level)
 		unspent_stat_points += STAT_POINTS_PER_LEVEL
 		unspent_perk_points += PERK_POINTS_PER_LEVEL
+		learned.append(_get_milestone_skill(character_level))
 		gained_level = true
 	if gained_level:
 		if health > 0.0:
@@ -397,17 +462,24 @@ func grant_character_xp(amount: int) -> void:
 		energy = max_energy
 		stats_changed.emit()
 		leveled_up.emit(character_level)
+		for skill_id in learned:
+			unlock_skill(skill_id)
 	progression_changed.emit()
+
+
+## Skill a class learns on reaching a level, or "". From "milestones" in classes.json.
+func _get_milestone_skill(level: int) -> String:
+	return String(DataLoader.get_class_def(active_class_id).get("milestones", {}).get(str(level), ""))
 
 
 # --- Skill damage and cooldowns -------------------------------------------------
 
-## A modifier's untagged value plus every value tagged for this skill.
+## A modifier's untagged value plus every value for this skill or one of its tags.
 func get_skill_modifier(skill_id: String, key: String) -> float:
 	var total := get_modifier(key)
 	for tag: String in DataLoader.get_skill_def(skill_id).get("tags", []):
 		total += get_modifier(key + ":" + tag)
-	return total
+	return total + get_modifier(key + "@" + skill_id)
 
 
 func get_bonus_skill_ranks(skill_id: String) -> int:
@@ -461,11 +533,13 @@ func get_skill_damage(skill_id: String) -> float:
 
 
 ## Rolls one hit: { "amount": float, "crit": bool }
-func roll_skill_hit(skill_id: String) -> Dictionary:
+func roll_skill_hit(skill_id: String, crit_bonus: float = 0.0, sure_crit: bool = false) -> Dictionary:
 	var amount := get_skill_damage(skill_id)
 	amount *= randf_range(1.0 - CombatMath.DAMAGE_VARIANCE, 1.0 + CombatMath.DAMAGE_VARIANCE)
 	var extra_crit := float(WeaponProfiles.get_active_profile().get("crit_bonus", 0.0)) if skill_id == primary_skill_id else 0.0
-	var crit := randf() < minf(CombatMath.MAX_CRIT_CHANCE, crit_chance + extra_crit)
+	# crit_chance already holds the untagged part of the modifier.
+	extra_crit += crit_bonus + get_skill_modifier(skill_id, "crit_chance") - get_modifier("crit_chance")
+	var crit := sure_crit or randf() < minf(CombatMath.MAX_CRIT_CHANCE, crit_chance + extra_crit)
 	if crit:
 		amount *= crit_multiplier
 	return {"amount": amount, "crit": crit}
@@ -475,7 +549,7 @@ func get_skill_cooldown(skill_id: String) -> float:
 	var base := float(DataLoader.get_skill_def(skill_id).get("cooldown", 0.5))
 	if skill_id == primary_skill_id:
 		base *= float(WeaponProfiles.get_active_profile().get("cooldown_mult", 1.0))
-	return maxf(0.15, base * maxf(CombatMath.MIN_COOLDOWN_MULTIPLIER, 1.0 + get_modifier("cooldown_pct")))
+	return maxf(0.15, base * maxf(CombatMath.MIN_COOLDOWN_MULTIPLIER, 1.0 + get_skill_modifier(skill_id, "cooldown_pct")))
 
 
 # --- Skill unlocks and loadout --------------------------------------------------
@@ -640,6 +714,23 @@ func apply_timed_buff(buff_id: String, label: String, color_hex: String, duratio
 	buffs_changed.emit()
 
 
+## A short buff from a feat or skill. Getting it again adds a stack, up to the limit, and
+## starts its time over.
+func apply_stacking_buff(buff_id: String, label: String, seconds: float, modifiers: Array, max_stacks: int, rank: int) -> void:
+	var stacks := 1
+	for buff in active_buffs:
+		if buff["id"] == buff_id:
+			stacks = mini(max_stacks, int(buff.get("stacks", 1)) + 1)
+			if stacks == int(buff.get("stacks", 1)):
+				buff["remaining"] = seconds
+				return
+	var scaled := modifiers.map(func(modifier: Dictionary) -> Dictionary:
+		return modifier.merged({"value": float(modifier["value"]) * stacks * rank}, true)
+	)
+	apply_timed_buff(buff_id, label if stacks < 2 else "%s x%d" % [label, stacks], "#ffd98a", seconds, scaled)
+	active_buffs.back()["stacks"] = stacks
+
+
 # --- Camp services: survey charts, blessings and the field still ----------------------
 
 ## "" when the chart can be bought, otherwise a short reason for the UI.
@@ -785,6 +876,12 @@ func load_save_dict(data: Dictionary) -> void:
 		unlocked_skills.append(String(sid))
 	if not unlocked_skills.has(primary_skill_id):
 		unlocked_skills.append(primary_skill_id)
+
+	# Characters from before a milestone existed still learn its skill.
+	for level in range(2, character_level + 1):
+		var milestone := _get_milestone_skill(level)
+		if not milestone.is_empty() and not unlocked_skills.has(milestone):
+			unlocked_skills.append(milestone)
 
 	var saved_slots: Array = data.get("active_skill_slots", [])
 	active_skill_slots.fill("")

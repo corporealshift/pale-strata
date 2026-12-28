@@ -1,667 +1,443 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
+  "rho_hook_note": "Feat trees. A feat sits in a branch and a tier (1 at the top); 'confluence' feats join two branches and open the deeper tiers. It needs every feat in 'requires_perks' and one from 'requires_any'. 'modifiers' always apply, for one tag with 'skill_tag' or one skill with 'skill'. 'triggers' run effects when something happens; 'fusions' run them when 'then' is used within 3 seconds of 'first' (each a skill id or a tag). DataLoader checks all of it at load; events and effects are listed in skill_effects.gd.",
+  "branches": {
+    "delver": [
+      {"id": "breaker", "name": "Breaker", "color_hex": "#f27a45", "motto": "Quake: longer, wider, twice"},
+      {"id": "ironhand", "name": "Ironhand", "color_hex": "#e8c07a", "motto": "Melee: cut, sunder, finish"},
+      {"id": "bulwark", "name": "Bulwark", "color_hex": "#8fb3d9", "motto": "Guard: stand there and mean it"},
+      {"id": "excavator", "name": "Excavator", "color_hex": "#b8d06a", "motto": "Charge, stagger, keep moving"},
+      {"id": "foreman", "name": "Foreman", "color_hex": "#c79be8", "motto": "Pillars that work while you do"}
+    ],
+    "resonant": [
+      {"id": "cascade", "name": "Cascade", "color_hex": "#6fe6f2", "motto": "Harmonics that jump and split"},
+      {"id": "metronome", "name": "Metronome", "color_hex": "#b7a5ff", "motto": "Tempo, echoes, every fourth beat"},
+      {"id": "conduit", "name": "Conduit", "color_hex": "#5fa8ff", "motto": "Energy, and what a full measure does"},
+      {"id": "aegis", "name": "Aegis", "color_hex": "#9fe8c0", "motto": "Wards that answer back"},
+      {"id": "monolith", "name": "Monolith", "color_hex": "#ffb86b", "motto": "Spires and the pull of stone"}
+    ],
+    "surveyor": [
+      {"id": "marksman", "name": "Marksman", "color_hex": "#9fe06a", "motto": "Precision, crits, ricochets"},
+      {"id": "barbs", "name": "Barbs", "color_hex": "#e8706a", "motto": "Bleeding, and the long walk home"},
+      {"id": "trapper", "name": "Trapper", "color_hex": "#e0a850", "motto": "Charges, snares, patience"},
+      {"id": "strider", "name": "Strider", "color_hex": "#7fd6c8", "motto": "Be elsewhere, then be here"},
+      {"id": "prospector", "name": "Prospector", "color_hex": "#ffd76a", "motto": "Gold, tonics and luck"}
+    ]
+  },
   "perks": [
-    {
-      "id": "load_bearing",
-      "name": "Load-Bearing",
-      "owner_class": "delver",
-      "min_level": 2,
-      "max_rank": 3,
-      "requires_perks": [],
-      "description": "+8% maximum health per rank.",
-      "modifiers": [
-        {
-          "key": "max_health_pct",
-          "value": 0.08
-        }
-      ]
-    },
-    {
-      "id": "deep_reservoir",
-      "name": "Deep Reservoir",
-      "owner_class": "resonant",
-      "min_level": 2,
-      "max_rank": 3,
-      "requires_perks": [],
-      "description": "+10% maximum energy and +8% energy regeneration per rank.",
-      "modifiers": [
-        {
-          "key": "max_energy_pct",
-          "value": 0.1
-        },
-        {
-          "key": "energy_regen_pct",
-          "value": 0.08
-        }
-      ]
-    },
-    {
-      "id": "fault_finder",
-      "name": "Fault Finder",
-      "owner_class": "surveyor",
-      "min_level": 2,
-      "max_rank": 3,
-      "requires_perks": [],
-      "description": "+3% critical chance per rank.",
-      "modifiers": [
-        {
-          "key": "crit_chance",
-          "value": 0.03
-        }
-      ]
-    },
-    {
-      "id": "practiced_hand",
-      "name": "Practiced Hand",
-      "owner_class": "resonant",
-      "min_level": 2,
-      "max_rank": 2,
-      "requires_perks": [],
-      "description": "Skills earn 15% more XP from use per rank.",
-      "modifiers": [
-        {
-          "key": "skill_xp_pct",
-          "value": 0.15
-        }
-      ]
-    },
-    {
-      "id": "sure_footing",
-      "name": "Sure Footing",
-      "owner_class": "surveyor",
-      "min_level": 3,
-      "max_rank": 2,
-      "requires_perks": [],
-      "description": "+5% movement speed per rank.",
-      "modifiers": [
-        {
-          "key": "move_speed_pct",
-          "value": 0.05
-        }
-      ]
-    },
-    {
-      "id": "cleavage_plane",
-      "name": "Cleavage Plane",
-      "owner_class": "surveyor",
-      "min_level": 4,
-      "max_rank": 2,
-      "requires_perks": [
-        "fault_finder"
-      ],
-      "description": "Critical hits deal +20% damage per rank.",
-      "modifiers": [
-        {
-          "key": "crit_damage",
-          "value": 0.2
-        }
-      ]
-    },
-    {
-      "id": "breach_breaker",
-      "name": "Breach-Breaker",
-      "owner_class": "delver",
-      "min_level": 2,
-      "max_rank": 3,
-      "requires_perks": [],
+    { "id": "breach_breaker", "name": "Breach-Breaker", "owner_class": "delver", "branch": "breaker", "tier": 1, "min_level": 2, "max_rank": 3, "requires_perks": [],
       "description": "Quake skills deal 12% more damage per rank.",
-      "modifiers": [
-        {
-          "key": "damage_pct",
-          "value": 0.12,
-          "skill_tag": "quake"
-        }
-      ]
-    },
-    {
-      "id": "weight_of_iron",
-      "name": "Weight of Iron",
-      "owner_class": "delver",
-      "min_level": 2,
-      "max_rank": 3,
-      "requires_perks": [],
-      "description": "Melee skills deal 10% more damage per rank.",
-      "modifiers": [
-        {
-          "key": "damage_pct",
-          "value": 0.1,
-          "skill_tag": "melee"
-        }
-      ]
-    },
-    {
-      "id": "buttressed",
-      "name": "Buttressed",
-      "owner_class": "delver",
-      "min_level": 3,
-      "max_rank": 2,
-      "requires_perks": [],
-      "description": "Take 6% less damage per rank. Guards last 0.5s longer per rank.",
-      "modifiers": [
-        {
-          "key": "damage_taken_pct",
-          "value": -0.06
-        },
-        {
-          "key": "guard_seconds",
-          "value": 0.5
-        }
-      ]
-    },
-    {
-      "id": "grave_wages",
-      "name": "Grave Wages",
-      "owner_class": "delver",
-      "min_level": 4,
-      "max_rank": 2,
-      "requires_perks": [],
-      "description": "Recover 6 health on each kill per rank.",
-      "modifiers": [
-        {
-          "key": "health_on_kill",
-          "value": 6
-        }
-      ]
-    },
-    {
-      "id": "sympathetic_tone",
-      "name": "Sympathetic Tone",
-      "owner_class": "resonant",
-      "min_level": 2,
-      "max_rank": 3,
-      "requires_perks": [],
-      "description": "Harmonic skills deal 12% more damage per rank.",
-      "modifiers": [
-        {
-          "key": "damage_pct",
-          "value": 0.12,
-          "skill_tag": "harmonic"
-        }
-      ]
-    },
-    {
-      "id": "standing_wave",
-      "name": "Standing Wave",
-      "owner_class": "resonant",
-      "min_level": 3,
-      "max_rank": 2,
-      "requires_perks": [],
-      "description": "Skill cooldowns are 5% shorter per rank.",
-      "modifiers": [
-        {
-          "key": "cooldown_pct",
-          "value": -0.05
-        }
-      ]
-    },
-    {
-      "id": "borrowed_breath",
-      "name": "Borrowed Breath",
-      "owner_class": "resonant",
-      "min_level": 4,
-      "max_rank": 2,
-      "requires_perks": [],
-      "description": "Recover 5 energy on each kill per rank.",
-      "modifiers": [
-        {
-          "key": "energy_on_kill",
-          "value": 5
-        }
-      ]
-    },
-    {
-      "id": "true_bearing",
-      "name": "True Bearing",
-      "owner_class": "surveyor",
-      "min_level": 2,
-      "max_rank": 3,
-      "requires_perks": [],
-      "description": "Precision skills deal 12% more damage per rank.",
-      "modifiers": [
-        {
-          "key": "damage_pct",
-          "value": 0.12,
-          "skill_tag": "precision"
-        }
-      ]
-    },
-    {
-      "id": "light_pack",
-      "name": "Light Pack",
-      "owner_class": "surveyor",
-      "min_level": 3,
-      "max_rank": 2,
-      "requires_perks": [],
-      "description": "+4% movement speed and 4% shorter cooldowns per rank.",
-      "modifiers": [
-        {
-          "key": "move_speed_pct",
-          "value": 0.04
-        },
-        {
-          "key": "cooldown_pct",
-          "value": -0.04
-        }
-      ]
-    },
-    {
-      "id": "weak_seams",
-      "name": "Weak Seams",
-      "owner_class": "surveyor",
-      "min_level": 4,
-      "max_rank": 2,
-      "requires_perks": [],
-      "description": "+2% critical chance and +15% critical damage per rank.",
-      "modifiers": [
-        {
-          "key": "crit_chance",
-          "value": 0.02
-        },
-        {
-          "key": "crit_damage",
-          "value": 0.15
-        }
-      ]
-    },
-    {
-      "id": "relic_seeker",
-      "name": "Relic Seeker",
-      "owner_class": "surveyor",
-      "min_level": 3,
-      "max_rank": 3,
-      "requires_perks": [],
-      "description": "Relics turn up 20% more often in ordinary drops per rank.",
-      "modifiers": [
-        {
-          "key": "relic_find_pct",
-          "value": 0.2
-        }
-      ]
-    },
-    {
-      "id": "crucible_savant",
-      "name": "Crucible Savant",
-      "owner_class": "surveyor",
-      "min_level": 3,
-      "max_rank": 2,
-      "requires_perks": [],
-      "description": "Salvaged gear yields 25% more shards per rank.",
-      "modifiers": [
-        {
-          "key": "salvage_pct",
-          "value": 0.25
-        }
-      ]
-    },
-    {
-      "id": "slow_sip",
-      "name": "Slow Sip",
-      "owner_class": "surveyor",
-      "min_level": 3,
-      "max_rank": 2,
-      "requires_perks": [],
-      "description": "Tonics last 20% longer per rank.",
-      "modifiers": [
-        {
-          "key": "tonic_duration_pct",
-          "value": 0.2
-        }
-      ]
-    },
-    {
-      "id": "bedrock_vow",
-      "name": "Bedrock Vow",
-      "owner_class": "delver",
-      "min_level": 7,
-      "max_rank": 1,
-      "requires_perks": [
-        "load_bearing",
-        "buttressed"
-      ],
-      "description": "Capstone. +15% maximum health, +15% maximum energy and 5% less damage taken.",
-      "modifiers": [
-        {
-          "key": "max_health_pct",
-          "value": 0.15
-        },
-        {
-          "key": "max_energy_pct",
-          "value": 0.15
-        },
-        {
-          "key": "damage_taken_pct",
-          "value": -0.05
-        }
-      ]
-    },
-    {
-      "id": "quake_mastery",
-      "name": "Quake Mastery",
-      "owner_class": "delver",
-      "min_level": 5,
-      "max_rank": 2,
-      "requires_perks": [
-        "breach_breaker"
-      ],
+      "modifiers": [{"key": "damage_pct", "value": 0.12, "skill_tag": "quake"}] },
+    { "id": "quake_mastery", "name": "Quake Mastery", "owner_class": "delver", "branch": "breaker", "tier": 2, "min_level": 5, "max_rank": 2, "requires_perks": ["breach_breaker"],
       "description": "+1 to Quake skill ranks per rank.",
-      "modifiers": [
-        {
-          "key": "skill_rank",
-          "value": 1,
-          "skill_tag": "quake"
-        }
-      ]
-    },
-    {
-      "id": "retaliation",
-      "name": "Retaliation",
-      "owner_class": "delver",
-      "min_level": 5,
-      "max_rank": 2,
-      "requires_perks": [
-        "buttressed"
-      ],
-      "description": "Guard skills strike back 40% harder per rank.",
-      "modifiers": [
-        {
-          "key": "damage_pct",
-          "value": 0.4,
-          "skill_tag": "guard"
-        }
-      ]
-    },
-    {
-      "id": "the_last_shift",
-      "name": "The Last Shift",
-      "owner_class": "delver",
-      "min_level": 8,
-      "max_rank": 1,
-      "requires_perks": [
-        "quake_mastery",
-        "weight_of_iron"
-      ],
-      "description": "Capstone. +25% Quake and Melee damage, and 10 health on each kill.",
-      "modifiers": [
-        {
-          "key": "damage_pct",
-          "value": 0.25,
-          "skill_tag": "quake"
-        },
-        {
-          "key": "damage_pct",
-          "value": 0.25,
-          "skill_tag": "melee"
-        },
-        {
-          "key": "health_on_kill",
-          "value": 10
-        }
-      ]
-    },
-    {
-      "id": "harmonic_overcharge",
-      "name": "Harmonic Overcharge",
-      "owner_class": "resonant",
-      "min_level": 5,
-      "max_rank": 2,
-      "requires_perks": [
-        "sympathetic_tone"
-      ],
-      "description": "+1 to Harmonic skill ranks per rank.",
-      "modifiers": [
-        {
-          "key": "skill_rank",
-          "value": 1,
-          "skill_tag": "harmonic"
-        }
-      ]
-    },
-    {
-      "id": "held_note",
-      "name": "Held Note",
-      "owner_class": "resonant",
-      "min_level": 5,
-      "max_rank": 2,
-      "requires_perks": [
-        "standing_wave"
-      ],
-      "description": "Guards last 1s longer and strike 25% harder per rank.",
-      "modifiers": [
-        {
-          "key": "guard_seconds",
-          "value": 1.0
-        },
-        {
-          "key": "damage_pct",
-          "value": 0.25,
-          "skill_tag": "guard"
-        }
-      ]
-    },
-    {
-      "id": "glass_choir",
-      "name": "Glass Choir",
-      "owner_class": "resonant",
-      "min_level": 8,
-      "max_rank": 1,
-      "requires_perks": [
-        "harmonic_overcharge",
-        "borrowed_breath"
-      ],
-      "description": "Capstone. +40% Harmonic damage and +20% critical damage, but 12% less maximum health.",
-      "modifiers": [
-        {
-          "key": "damage_pct",
-          "value": 0.4,
-          "skill_tag": "harmonic"
-        },
-        {
-          "key": "crit_damage",
-          "value": 0.2
-        },
-        {
-          "key": "max_health_pct",
-          "value": -0.12
-        }
-      ]
-    },
-    {
-      "id": "barbed_harvest",
-      "name": "Barbed Harvest",
-      "owner_class": "surveyor",
-      "min_level": 5,
-      "max_rank": 2,
-      "requires_perks": [
-        "true_bearing"
-      ],
-      "description": "Recover 2 health for every enemy hit per rank.",
-      "modifiers": [
-        {
-          "key": "health_on_hit",
-          "value": 2
-        }
-      ]
-    },
-    {
-      "id": "snare_craft",
-      "name": "Snare Craft",
-      "owner_class": "surveyor",
-      "min_level": 4,
-      "max_rank": 2,
-      "requires_perks": [
-        "light_pack"
-      ],
-      "description": "Trap skills deal 30% more damage per rank.",
-      "modifiers": [
-        {
-          "key": "damage_pct",
-          "value": 0.3,
-          "skill_tag": "trap"
-        }
-      ]
-    },
-    {
-      "id": "dead_reckoning",
-      "name": "Dead Reckoning",
-      "owner_class": "surveyor",
-      "min_level": 8,
-      "max_rank": 1,
-      "requires_perks": [
-        "barbed_harvest",
-        "weak_seams"
-      ],
-      "description": "Capstone. +2 to Precision skill ranks and +35% critical damage.",
-      "modifiers": [
-        {
-          "key": "skill_rank",
-          "value": 2,
-          "skill_tag": "precision"
-        },
-        {
-          "key": "crit_damage",
-          "value": 0.35
-        }
-      ]
-    },
-    {
-      "id": "iron_lungs",
-      "name": "Iron Lungs",
-      "owner_class": "delver",
-      "min_level": 2,
-      "max_rank": 3,
-      "requires_perks": [],
-      "description": "+8% maximum energy and +10% energy regeneration per rank.",
-      "modifiers": [
-        {
-          "key": "max_energy_pct",
-          "value": 0.08
-        },
-        {
-          "key": "energy_regen_pct",
-          "value": 0.1
-        }
-      ]
-    },
-    {
-      "id": "shoring_stride",
-      "name": "Shoring Stride",
-      "owner_class": "delver",
-      "min_level": 3,
-      "max_rank": 2,
-      "requires_perks": [
-        "load_bearing"
-      ],
-      "description": "+4% movement speed and +12 maximum health per rank.",
-      "modifiers": [
-        {
-          "key": "move_speed_pct",
-          "value": 0.04
-        },
-        {
-          "key": "max_health",
-          "value": 12
-        }
-      ]
-    },
-    {
-      "id": "heavy_impact",
-      "name": "Heavy Impact",
-      "owner_class": "delver",
-      "min_level": 4,
-      "max_rank": 2,
-      "requires_perks": [
-        "weight_of_iron"
-      ],
+      "modifiers": [{"key": "skill_rank", "value": 1, "skill_tag": "quake"}] },
+    { "id": "long_fault", "name": "Long Fault", "owner_class": "delver", "branch": "breaker", "tier": 2, "min_level": 3, "max_rank": 2, "requires_perks": ["breach_breaker"],
+      "description": "Quake skills reach 10% farther per rank.",
+      "modifiers": [{"key": "range_pct", "value": 0.1, "skill_tag": "quake"}] },
+    { "id": "cracked_plate", "name": "Cracked Plate", "owner_class": "delver", "branch": "breaker", "tier": 3, "min_level": 5, "max_rank": 2, "requires_perks": ["quake_mastery"],
+      "description": "Quake hits sunder armor: the target takes 8% more damage per rank for 5 seconds.",
+      "modifiers": [{"key": "sunder_on_hit", "value": 0.08, "skill_tag": "quake"}] },
+    { "id": "aftershocks", "name": "Aftershocks", "owner_class": "delver", "branch": "breaker", "tier": 3, "min_level": 5, "max_rank": 1, "requires_perks": ["long_fault"],
+      "description": "Seismic Slam and Tectonic Spire strike again a moment later for 40% of their damage.",
+      "modifiers": [{"key": "echo", "value": 0.4, "skill": "seismic_slam"}, {"key": "echo", "value": 0.4, "skill": "tectonic_spire"}] },
+    { "id": "landslide", "name": "Landslide", "owner_class": "delver", "branch": "breaker", "tier": 5, "min_level": 8, "max_rank": 1, "requires_perks": ["avalanche", "aftershocks"],
+      "description": "All Quake skills strike again for 20% of their damage. It adds to Aftershocks.",
+      "modifiers": [{"key": "echo", "value": 0.2, "skill_tag": "quake"}] },
+    { "id": "tectonic_juggernaut", "name": "Tectonic Juggernaut", "owner_class": "delver", "branch": "breaker", "tier": 6, "keystone": true, "min_level": 10, "max_rank": 1, "requires_perks": ["aftershocks"], "requires_any": ["the_last_shift", "avalanche"],
+      "description": "Seismic Slam reaches 45% farther. Every Quake skill that hits fortifies you: 5% less damage taken for 6 seconds, up to five times.",
+      "modifiers": [{"key": "range_pct", "value": 0.45, "skill": "seismic_slam"}],
+      "triggers": [{"on": "hit", "with": "quake", "effects": [{"type": "buff", "id": "fortify", "label": "Fortify", "seconds": 6.0, "modifiers": [{"key": "damage_taken_pct", "value": -0.05}], "stacks": 5}]}] },
+    { "id": "weight_of_iron", "name": "Weight of Iron", "owner_class": "delver", "branch": "ironhand", "tier": 1, "min_level": 2, "max_rank": 3, "requires_perks": [],
+      "description": "Melee skills deal 10% more damage per rank.",
+      "modifiers": [{"key": "damage_pct", "value": 0.1, "skill_tag": "melee"}] },
+    { "id": "heavy_impact", "name": "Heavy Impact", "owner_class": "delver", "branch": "ironhand", "tier": 2, "min_level": 4, "max_rank": 2, "requires_perks": ["weight_of_iron"],
       "description": "+4 flat weapon damage and +2% critical chance per rank.",
-      "modifiers": [
-        {
-          "key": "damage_flat",
-          "value": 4
-        },
-        {
-          "key": "crit_chance",
-          "value": 0.02
-        }
-      ]
-    },
-    {
-      "id": "crystal_conduit",
-      "name": "Crystal Conduit",
-      "owner_class": "resonant",
-      "min_level": 2,
-      "max_rank": 3,
-      "requires_perks": [],
-      "description": "Recover 1.5 energy on every enemy hit per rank.",
-      "modifiers": [
-        {
-          "key": "energy_on_hit",
-          "value": 1.5
-        }
-      ]
-    },
-    {
-      "id": "quartz_attunement",
-      "name": "Quartz Attunement",
-      "owner_class": "resonant",
-      "min_level": 3,
-      "max_rank": 2,
-      "requires_perks": [
-        "deep_reservoir"
-      ],
-      "description": "+12% energy regeneration and +3% critical chance per rank.",
-      "modifiers": [
-        {
-          "key": "energy_regen_pct",
-          "value": 0.12
-        },
-        {
-          "key": "crit_chance",
-          "value": 0.03
-        }
-      ]
-    },
-    {
-      "id": "reverb_ward",
-      "name": "Reverb Ward",
-      "owner_class": "resonant",
-      "min_level": 4,
-      "max_rank": 2,
-      "requires_perks": [
-        "practiced_hand"
-      ],
-      "description": "+6% maximum health and 5% less damage taken per rank.",
-      "modifiers": [
-        {
-          "key": "max_health_pct",
-          "value": 0.06
-        },
-        {
-          "key": "damage_taken_pct",
-          "value": -0.05
-        }
-      ]
-    },
-    {
-      "id": "lithic_echo",
-      "name": "Lithic Echo",
-      "owner_class": "resonant",
-      "min_level": 6,
-      "max_rank": 2,
-      "requires_perks": [
-        "sympathetic_tone"
-      ],
+      "modifiers": [{"key": "damage_flat", "value": 4}, {"key": "crit_chance", "value": 0.02}] },
+    { "id": "wide_arc", "name": "Wide Arc", "owner_class": "delver", "branch": "ironhand", "tier": 2, "min_level": 3, "max_rank": 2, "requires_perks": ["weight_of_iron"],
+      "description": "Melee skills reach 8% farther per rank.",
+      "modifiers": [{"key": "range_pct", "value": 0.08, "skill_tag": "melee"}] },
+    { "id": "rust_in_the_wound", "name": "Rust in the Wound", "owner_class": "delver", "branch": "ironhand", "tier": 3, "min_level": 5, "max_rank": 2, "requires_perks": ["heavy_impact"],
+      "description": "Melee hits bleed for another 20% of their damage per rank, over 3 seconds.",
+      "modifiers": [{"key": "bleed_on_hit", "value": 0.2, "skill_tag": "melee"}] },
+    { "id": "headsmans_measure", "name": "Headsman's Measure", "owner_class": "delver", "branch": "ironhand", "tier": 3, "min_level": 5, "max_rank": 1, "requires_perks": ["wide_arc"],
+      "description": "Melee skills deal 20% more to staggered or half-dead foes.",
+      "modifiers": [{"key": "execute_pct", "value": 0.2, "skill_tag": "melee"}] },
+    { "id": "grindstone", "name": "Grindstone", "owner_class": "delver", "branch": "ironhand", "tier": 5, "min_level": 8, "max_rank": 1, "requires_perks": ["headsmans_measure"], "requires_any": ["the_last_shift", "millstone", "cut_and_shore"],
+      "description": "Melee kills sharpen you: +8% damage for 6 seconds, up to five times.",
+      "modifiers": [],
+      "triggers": [{"on": "kill", "with": "melee", "effects": [{"type": "buff", "id": "grindstone", "label": "Grindstone", "seconds": 6.0, "modifiers": [{"key": "damage_pct", "value": 0.08}], "stacks": 5}]}] },
+    { "id": "unbroken_swing", "name": "Unbroken Swing", "owner_class": "delver", "branch": "ironhand", "tier": 6, "keystone": true, "min_level": 10, "max_rank": 1, "requires_perks": ["rust_in_the_wound"], "requires_any": ["the_last_shift", "millstone", "cut_and_shore"],
+      "description": "Each melee skill that hits quickens the next: +5% damage and 4% shorter cooldowns for 3 seconds, up to eight times. Stop swinging and it is gone.",
+      "modifiers": [],
+      "triggers": [{"on": "hit", "with": "melee", "effects": [{"type": "buff", "id": "unbroken_swing", "label": "Unbroken Swing", "seconds": 3.0, "modifiers": [{"key": "damage_pct", "value": 0.05}, {"key": "cooldown_pct", "value": -0.04}], "stacks": 8}]}] },
+    { "id": "load_bearing", "name": "Load-Bearing", "owner_class": "delver", "branch": "bulwark", "tier": 1, "min_level": 2, "max_rank": 3, "requires_perks": [],
+      "description": "+8% maximum health per rank.",
+      "modifiers": [{"key": "max_health_pct", "value": 0.08}] },
+    { "id": "buttressed", "name": "Buttressed", "owner_class": "delver", "branch": "bulwark", "tier": 1, "min_level": 3, "max_rank": 2, "requires_perks": [],
+      "description": "Take 6% less damage per rank. Guards last 0.5s longer per rank.",
+      "modifiers": [{"key": "damage_taken_pct", "value": -0.06}, {"key": "guard_seconds", "value": 0.5}] },
+    { "id": "retaliation", "name": "Retaliation", "owner_class": "delver", "branch": "bulwark", "tier": 2, "min_level": 5, "max_rank": 2, "requires_perks": ["buttressed"],
+      "description": "Guard skills strike back 40% harder per rank.",
+      "modifiers": [{"key": "damage_pct", "value": 0.4, "skill_tag": "guard"}] },
+    { "id": "shoring_stride", "name": "Shoring Stride", "owner_class": "delver", "branch": "bulwark", "tier": 2, "min_level": 3, "max_rank": 2, "requires_perks": ["load_bearing"],
+      "description": "+4% movement speed and +12 maximum health per rank.",
+      "modifiers": [{"key": "move_speed_pct", "value": 0.04}, {"key": "max_health", "value": 12}] },
+    { "id": "bedrock_vow", "name": "Bedrock Vow", "owner_class": "delver", "branch": "bulwark", "tier": 3, "min_level": 7, "max_rank": 1, "requires_perks": ["load_bearing", "buttressed"],
+      "description": "+15% maximum health, +15% maximum energy and 5% less damage taken.",
+      "modifiers": [{"key": "max_health_pct", "value": 0.15}, {"key": "max_energy_pct", "value": 0.15}, {"key": "damage_taken_pct", "value": -0.05}] },
+    { "id": "stone_answers", "name": "Stone Answers", "owner_class": "delver", "branch": "bulwark", "tier": 3, "min_level": 5, "max_rank": 1, "requires_perks": ["retaliation"],
+      "description": "A blow you take while guarding is answered with a shockwave. Once a second at most.",
+      "modifiers": [],
+      "triggers": [{"on": "guarded_hit", "cooldown": 1.0, "effects": [{"type": "nova", "damage": 0.8, "radius": 3.6, "heavy": true}]}] },
+    { "id": "load_sharing", "name": "Load Sharing", "owner_class": "delver", "branch": "bulwark", "tier": 5, "min_level": 8, "max_rank": 1, "requires_perks": ["bedrock_vow"], "requires_any": ["millstone", "ringing_anvil"],
+      "description": "Take 8% less damage and recover 2 health for every enemy you hit.",
+      "modifiers": [{"key": "damage_taken_pct", "value": -0.08}, {"key": "health_on_hit", "value": 2}] },
+    { "id": "living_bastion", "name": "Living Bastion", "owner_class": "delver", "branch": "bulwark", "tier": 6, "keystone": true, "min_level": 10, "max_rank": 1, "requires_perks": ["stone_answers"], "requires_any": ["millstone", "ringing_anvil"],
+      "description": "Guards last 1.5 seconds longer, and every blow you take while guarding bursts back as a huge staggering shockwave. Once a second at most.",
+      "modifiers": [{"key": "guard_seconds", "value": 1.5}],
+      "triggers": [{"on": "guarded_hit", "cooldown": 1.0, "effects": [{"type": "nova", "damage": 2.2, "radius": 5.5, "heavy": true}]}] },
+    { "id": "grave_wages", "name": "Grave Wages", "owner_class": "delver", "branch": "excavator", "tier": 1, "min_level": 4, "max_rank": 2, "requires_perks": [],
+      "description": "Recover 6 health on each kill per rank.",
+      "modifiers": [{"key": "health_on_kill", "value": 6}] },
+    { "id": "iron_lungs", "name": "Iron Lungs", "owner_class": "delver", "branch": "excavator", "tier": 1, "min_level": 2, "max_rank": 3, "requires_perks": [],
+      "description": "+8% maximum energy and +10% energy regeneration per rank.",
+      "modifiers": [{"key": "max_energy_pct", "value": 0.08}, {"key": "energy_regen_pct", "value": 0.1}] },
+    { "id": "loose_footing", "name": "Loose Footing", "owner_class": "delver", "branch": "excavator", "tier": 2, "min_level": 3, "max_rank": 2, "requires_perks": ["grave_wages"],
+      "description": "Breach Charge is ready 15% sooner per rank and hits 10% harder.",
+      "modifiers": [{"key": "cooldown_pct", "value": -0.15, "skill": "battering_charge"}, {"key": "damage_pct", "value": 0.1, "skill": "battering_charge"}] },
+    { "id": "second_wind", "name": "Second Wind", "owner_class": "delver", "branch": "excavator", "tier": 2, "min_level": 3, "max_rank": 2, "requires_perks": ["iron_lungs"],
+      "description": "Staggering an enemy restores 5 energy per rank. Twice a second at most.",
+      "modifiers": [],
+      "triggers": [{"on": "stagger", "cooldown": 0.5, "effects": [{"type": "refund", "energy": 5}]}] },
+    { "id": "runaway_cart", "name": "Runaway Cart", "owner_class": "delver", "branch": "excavator", "tier": 3, "min_level": 5, "max_rank": 1, "requires_perks": ["loose_footing"],
+      "description": "Breach Charge goes 35% farther, and what it hits takes 15% more damage for 5 seconds.",
+      "modifiers": [{"key": "range_pct", "value": 0.35, "skill": "battering_charge"}, {"key": "sunder_on_hit", "value": 0.15, "skill": "battering_charge"}] },
+    { "id": "breakers_momentum", "name": "Breaker's Momentum", "owner_class": "delver", "branch": "excavator", "tier": 6, "keystone": true, "min_level": 10, "max_rank": 1, "requires_perks": ["runaway_cart"], "requires_any": ["avalanche", "demolition"],
+      "description": "Kills reset Breach Charge and Seismic Slam and restore 5% health and 8 energy. Once a second at most.",
+      "modifiers": [],
+      "triggers": [{"on": "kill", "cooldown": 1.0, "effects": [{"type": "cooldowns", "seconds": 60.0, "skills": ["battering_charge", "seismic_slam"]}, {"type": "refund", "energy": 8, "health_part": 0.05}]}] },
+    { "id": "site_foreman", "name": "Site Foreman", "owner_class": "delver", "branch": "foreman", "tier": 1, "min_level": 1, "max_rank": 2, "requires_perks": [],
+      "description": "Seismic Pillar is ready 12% sooner and hits 10% harder per rank. Max energy +4%.",
+      "modifiers": [{"key": "cooldown_pct", "value": -0.12, "skill": "aftershock_totem"}, {"key": "damage_pct", "value": 0.1, "skill": "aftershock_totem"}, {"key": "max_energy_pct", "value": 0.04}] },
+    { "id": "extra_shift", "name": "Extra Shift", "owner_class": "delver", "branch": "foreman", "tier": 2, "min_level": 3, "max_rank": 2, "requires_perks": ["site_foreman"],
+      "description": "Seismic Pillar sends out one more shockwave per rank.",
+      "modifiers": [{"key": "effect_count", "value": 1, "skill": "aftershock_totem"}] },
+    { "id": "props_and_beams", "name": "Props and Beams", "owner_class": "delver", "branch": "foreman", "tier": 2, "min_level": 3, "max_rank": 1, "requires_perks": ["site_foreman"],
+      "description": "Seismic Pillar's shockwaves slow by 30%.",
+      "modifiers": [{"key": "slow_on_hit", "value": 0.3, "skill": "aftershock_totem"}] },
+    { "id": "night_crew", "name": "Night Crew", "owner_class": "delver", "branch": "foreman", "tier": 3, "min_level": 5, "max_rank": 1, "requires_perks": ["extra_shift"],
+      "description": "Every fourth skill you use raises a small pillar where it landed. It pulses twice.",
+      "modifiers": [],
+      "triggers": [{"on": "cast", "every_nth": 4, "effects": [{"type": "pillar", "damage": 0.45, "count": 2}]}] },
+    { "id": "overtime", "name": "Overtime", "owner_class": "delver", "branch": "foreman", "tier": 5, "min_level": 8, "max_rank": 1, "requires_perks": ["night_crew"], "requires_any": ["ringing_anvil", "cut_and_shore", "demolition"],
+      "description": "All skills are ready 8% sooner, and Seismic Pillar hits 25% harder.",
+      "modifiers": [{"key": "cooldown_pct", "value": -0.08}, {"key": "damage_pct", "value": 0.25, "skill": "aftershock_totem"}] },
+    { "id": "whole_crew", "name": "The Whole Crew", "owner_class": "delver", "branch": "foreman", "tier": 6, "keystone": true, "min_level": 10, "max_rank": 1, "requires_perks": ["night_crew"], "requires_any": ["ringing_anvil", "cut_and_shore", "demolition"],
+      "description": "Every kill raises a pillar where the enemy fell. It pulses three times. Every 2 seconds at most.",
+      "modifiers": [],
+      "triggers": [{"on": "kill", "cooldown": 2.0, "effects": [{"type": "pillar", "damage": 0.8, "count": 3}]}] },
+    { "id": "the_last_shift", "name": "The Last Shift", "owner_class": "delver", "branch": "confluence", "tier": 4, "min_level": 8, "max_rank": 1, "requires_perks": ["quake_mastery", "weight_of_iron"],
+      "description": "+25% Quake and Melee damage, and 10 health on each kill.",
+      "modifiers": [{"key": "damage_pct", "value": 0.25, "skill_tag": "quake"}, {"key": "damage_pct", "value": 0.25, "skill_tag": "melee"}, {"key": "health_on_kill", "value": 10}] },
+    { "id": "avalanche", "name": "Avalanche", "owner_class": "delver", "branch": "confluence", "tier": 4, "min_level": 6, "max_rank": 1, "requires_perks": ["long_fault", "loose_footing"],
+      "description": "Breach Charge, then Seismic Slam: the slam breaks out in every direction and staggers all it reaches.",
+      "modifiers": [],
+      "fusions": [{"name": "Avalanche", "first": "battering_charge", "then": "seismic_slam", "effects": [{"type": "nova", "damage": 1.0, "radius": 6.0, "heavy": true}]}] },
+    { "id": "millstone", "name": "Millstone", "owner_class": "delver", "branch": "confluence", "tier": 4, "min_level": 6, "max_rank": 1, "requires_perks": ["wide_arc", "retaliation"],
+      "description": "Any guard, then Whirlwind: drags everyone in and grinds them twice more.",
+      "modifiers": [],
+      "fusions": [{"name": "Millstone", "first": "guard", "then": "whirlwind_cleave", "effects": [{"type": "pull", "radius": 6.0}, {"type": "nova", "damage": 0.6, "radius": 4.0, "pulses": 2, "delay": 0.25}]}] },
+    { "id": "ringing_anvil", "name": "Ringing Anvil", "owner_class": "delver", "branch": "confluence", "tier": 4, "min_level": 6, "max_rank": 1, "requires_perks": ["shoring_stride", "props_and_beams"],
+      "description": "A blow you take while guarding drives a pillar up beside you. Every 5 seconds at most.",
+      "modifiers": [],
+      "triggers": [{"on": "guarded_hit", "cooldown": 5.0, "effects": [{"type": "pillar", "damage": 0.9, "count": 3}]}] },
+    { "id": "cut_and_shore", "name": "Cut and Shore", "owner_class": "delver", "branch": "confluence", "tier": 4, "min_level": 6, "max_rank": 1, "requires_perks": ["heavy_impact", "extra_shift"],
+      "description": "Seismic Pillar, then Shatterbrand: the blow sunders everyone nearby and bleeds them.",
+      "modifiers": [],
+      "fusions": [{"name": "Cut and Shore", "first": "aftershock_totem", "then": "shatterbrand", "effects": [{"type": "nova", "damage": 0.7, "radius": 4.6, "at": "target", "sunder": 0.25, "bleed": 0.5}]}] },
+    { "id": "demolition", "name": "Demolition", "owner_class": "delver", "branch": "confluence", "tier": 4, "min_level": 6, "max_rank": 1, "requires_perks": ["second_wind", "extra_shift"],
+      "description": "Seismic Pillar, then Breach Charge: the charge sets off a blast, and comes back 2 seconds sooner.",
+      "modifiers": [],
+      "fusions": [{"name": "Demolition", "first": "aftershock_totem", "then": "battering_charge", "effects": [{"type": "nova", "damage": 1.2, "radius": 4.4, "at": "target", "delay": 0.25, "heavy": true}, {"type": "cooldowns", "seconds": 2.0, "skills": ["battering_charge"]}]}] },
+    { "id": "sympathetic_tone", "name": "Sympathetic Tone", "owner_class": "resonant", "branch": "cascade", "tier": 1, "min_level": 2, "max_rank": 3, "requires_perks": [],
+      "description": "Harmonic skills deal 12% more damage per rank.",
+      "modifiers": [{"key": "damage_pct", "value": 0.12, "skill_tag": "harmonic"}] },
+    { "id": "harmonic_overcharge", "name": "Harmonic Overcharge", "owner_class": "resonant", "branch": "cascade", "tier": 2, "min_level": 5, "max_rank": 2, "requires_perks": ["sympathetic_tone"],
+      "description": "+1 to Harmonic skill ranks per rank.",
+      "modifiers": [{"key": "skill_rank", "value": 1, "skill_tag": "harmonic"}] },
+    { "id": "lithic_echo", "name": "Lithic Echo", "owner_class": "resonant", "branch": "cascade", "tier": 2, "min_level": 6, "max_rank": 2, "requires_perks": ["sympathetic_tone"],
       "description": "+15% Quake damage and +8% maximum energy per rank.",
-      "modifiers": [
-        {
-          "key": "damage_pct",
-          "value": 0.15,
-          "skill_tag": "quake"
-        },
-        {
-          "key": "max_energy_pct",
-          "value": 0.08
-        }
-      ]
-    }
+      "modifiers": [{"key": "damage_pct", "value": 0.15, "skill_tag": "quake"}, {"key": "max_energy_pct", "value": 0.08}] },
+    { "id": "long_carry", "name": "Long Carry", "owner_class": "resonant", "branch": "cascade", "tier": 2, "min_level": 3, "max_rank": 2, "requires_perks": ["sympathetic_tone"],
+      "description": "Chain Resonance jumps to one more enemy per rank.",
+      "modifiers": [{"key": "effect_count", "value": 1, "skill": "chain_resonance"}] },
+    { "id": "splintering_note", "name": "Splintering Note", "owner_class": "resonant", "branch": "cascade", "tier": 3, "min_level": 5, "max_rank": 1, "requires_perks": ["harmonic_overcharge"],
+      "description": "Quartz Lance splinters on what it hits, arcing on to two more enemies for 45% damage. Once every 0.8 seconds.",
+      "modifiers": [],
+      "triggers": [{"on": "hit", "with": "quartz_lance", "cooldown": 0.8, "effects": [{"type": "chain", "damage": 0.45, "jumps": 2}]}] },
+    { "id": "cracked_bell", "name": "Cracked Bell", "owner_class": "resonant", "branch": "cascade", "tier": 3, "min_level": 5, "max_rank": 2, "requires_perks": ["lithic_echo"],
+      "description": "Harmonic hits sunder: the target takes 6% more damage per rank for 5 seconds.",
+      "modifiers": [{"key": "sunder_on_hit", "value": 0.06, "skill_tag": "harmonic"}] },
+    { "id": "sympathetic_collapse", "name": "Sympathetic Collapse", "owner_class": "resonant", "branch": "cascade", "tier": 5, "min_level": 8, "max_rank": 1, "requires_perks": ["splintering_note"], "requires_any": ["shepherd_tone", "refraction", "glass_choir"],
+      "description": "Harmonic skills repeat for another 15% and deal 10% more damage.",
+      "modifiers": [{"key": "echo", "value": 0.15, "skill_tag": "harmonic"}, {"key": "damage_pct", "value": 0.1, "skill_tag": "harmonic"}] },
+    { "id": "harmonic_singularity", "name": "Harmonic Singularity", "owner_class": "resonant", "branch": "cascade", "tier": 6, "keystone": true, "min_level": 10, "max_rank": 1, "requires_perks": ["splintering_note"], "requires_any": ["glass_choir", "shepherd_tone", "refraction"],
+      "description": "Using a skill above 75% energy also releases a double-pulse nova, free. Every 2 seconds at most.",
+      "modifiers": [],
+      "triggers": [{"on": "cast", "min_energy": 0.75, "cooldown": 2.0, "effects": [{"type": "nova", "damage": 0.75, "radius": 5.2, "pulses": 2}]}] },
+    { "id": "standing_wave", "name": "Standing Wave", "owner_class": "resonant", "branch": "metronome", "tier": 1, "min_level": 3, "max_rank": 2, "requires_perks": [],
+      "description": "Skill cooldowns are 5% shorter per rank.",
+      "modifiers": [{"key": "cooldown_pct", "value": -0.05}] },
+    { "id": "half_beat", "name": "Half Beat", "owner_class": "resonant", "branch": "metronome", "tier": 2, "min_level": 3, "max_rank": 2, "requires_perks": ["standing_wave"],
+      "description": "Harmonic skills repeat where they hit for 10% of their damage per rank.",
+      "modifiers": [{"key": "echo", "value": 0.1, "skill_tag": "harmonic"}] },
+    { "id": "rubato", "name": "Rubato", "owner_class": "resonant", "branch": "metronome", "tier": 2, "min_level": 3, "max_rank": 2, "requires_perks": ["standing_wave"],
+      "description": "Skills cost 6% less energy per rank.",
+      "modifiers": [{"key": "energy_cost_pct", "value": -0.06}] },
+    { "id": "downbeat", "name": "Downbeat", "owner_class": "resonant", "branch": "metronome", "tier": 3, "min_level": 5, "max_rank": 1, "requires_perks": ["half_beat"],
+      "description": "Every fourth skill you use lands on the downbeat and releases a staggering nova.",
+      "modifiers": [],
+      "triggers": [{"on": "cast", "every_nth": 4, "effects": [{"type": "nova", "damage": 0.8, "radius": 4.6, "heavy": true}]}] },
+    { "id": "rest_note", "name": "The Rest", "owner_class": "resonant", "branch": "metronome", "tier": 5, "min_level": 8, "max_rank": 1, "requires_perks": ["downbeat"], "requires_any": ["collapsing_chord", "between_notes"],
+      "description": "All skills are ready 8% sooner. Kills shave another 0.3 seconds off all of them.",
+      "modifiers": [{"key": "cooldown_pct", "value": -0.08}],
+      "triggers": [{"on": "kill", "cooldown": 0.2, "effects": [{"type": "cooldowns", "seconds": 0.3, "skills": []}]}] },
+    { "id": "perpetual_measure", "name": "Perpetual Measure", "owner_class": "resonant", "branch": "metronome", "tier": 6, "keystone": true, "min_level": 10, "max_rank": 1, "requires_perks": ["downbeat"], "requires_any": ["collapsing_chord", "between_notes"],
+      "description": "Every skill you use makes the next come 5% sooner for 4 seconds, up to six times.",
+      "modifiers": [],
+      "triggers": [{"on": "cast", "effects": [{"type": "buff", "id": "perpetual_measure", "label": "Perpetual Measure", "seconds": 4.0, "modifiers": [{"key": "cooldown_pct", "value": -0.05}], "stacks": 6}]}] },
+    { "id": "deep_reservoir", "name": "Deep Reservoir", "owner_class": "resonant", "branch": "conduit", "tier": 1, "min_level": 2, "max_rank": 3, "requires_perks": [],
+      "description": "+10% maximum energy and +8% energy regeneration per rank.",
+      "modifiers": [{"key": "max_energy_pct", "value": 0.1}, {"key": "energy_regen_pct", "value": 0.08}] },
+    { "id": "borrowed_breath", "name": "Borrowed Breath", "owner_class": "resonant", "branch": "conduit", "tier": 1, "min_level": 4, "max_rank": 2, "requires_perks": [],
+      "description": "Recover 5 energy on each kill per rank.",
+      "modifiers": [{"key": "energy_on_kill", "value": 5}] },
+    { "id": "crystal_conduit", "name": "Crystal Conduit", "owner_class": "resonant", "branch": "conduit", "tier": 1, "min_level": 2, "max_rank": 3, "requires_perks": [],
+      "description": "Recover 1.5 energy on every enemy hit per rank.",
+      "modifiers": [{"key": "energy_on_hit", "value": 1.5}] },
+    { "id": "quartz_attunement", "name": "Quartz Attunement", "owner_class": "resonant", "branch": "conduit", "tier": 2, "min_level": 3, "max_rank": 2, "requires_perks": ["deep_reservoir"],
+      "description": "+12% energy regeneration and +3% critical chance per rank.",
+      "modifiers": [{"key": "energy_regen_pct", "value": 0.12}, {"key": "crit_chance", "value": 0.03}] },
+    { "id": "overflow", "name": "Overflow", "owner_class": "resonant", "branch": "conduit", "tier": 3, "min_level": 5, "max_rank": 1, "requires_perks": ["crystal_conduit"],
+      "description": "Using a skill above 90% energy fills you to the brim: +18% damage for 4 seconds.",
+      "modifiers": [],
+      "triggers": [{"on": "cast", "min_energy": 0.9, "effects": [{"type": "buff", "id": "overflow", "label": "Overflow", "seconds": 4.0, "modifiers": [{"key": "damage_pct", "value": 0.18}], "stacks": 1}]}] },
+    { "id": "grounding_wire", "name": "Grounding Wire", "owner_class": "resonant", "branch": "conduit", "tier": 3, "min_level": 5, "max_rank": 2, "requires_perks": ["quartz_attunement"],
+      "description": "Being struck restores 12 energy per rank. Every 4 seconds at most.",
+      "modifiers": [],
+      "triggers": [{"on": "hurt", "cooldown": 4.0, "effects": [{"type": "refund", "energy": 12}]}, {"on": "guarded_hit", "cooldown": 4.0, "effects": [{"type": "refund", "energy": 12}]}] },
+    { "id": "endless_choir", "name": "Endless Choir", "owner_class": "resonant", "branch": "conduit", "tier": 6, "keystone": true, "min_level": 10, "max_rank": 1, "requires_perks": ["overflow"], "requires_any": ["glass_choir", "relay"],
+      "description": "Harmonic critical hits chain to three more enemies and refund 35% of the skill's energy. Twice a second at most.",
+      "modifiers": [],
+      "triggers": [{"on": "crit", "with": "harmonic", "cooldown": 0.5, "effects": [{"type": "chain", "damage": 0.55, "jumps": 2}, {"type": "refund", "cost_part": 0.35}]}] },
+    { "id": "practiced_hand", "name": "Practiced Hand", "owner_class": "resonant", "branch": "aegis", "tier": 1, "min_level": 2, "max_rank": 2, "requires_perks": [],
+      "description": "Skills earn 15% more XP from use per rank.",
+      "modifiers": [{"key": "skill_xp_pct", "value": 0.15}] },
+    { "id": "held_note", "name": "Held Note", "owner_class": "resonant", "branch": "aegis", "tier": 2, "min_level": 5, "max_rank": 2, "requires_perks": ["standing_wave"],
+      "description": "Guards last 1s longer and strike 25% harder per rank.",
+      "modifiers": [{"key": "guard_seconds", "value": 1.0}, {"key": "damage_pct", "value": 0.25, "skill_tag": "guard"}] },
+    { "id": "reverb_ward", "name": "Reverb Ward", "owner_class": "resonant", "branch": "aegis", "tier": 2, "min_level": 4, "max_rank": 2, "requires_perks": ["practiced_hand"],
+      "description": "+6% maximum health and 5% less damage taken per rank.",
+      "modifiers": [{"key": "max_health_pct", "value": 0.06}, {"key": "damage_taken_pct", "value": -0.05}] },
+    { "id": "prismatic_shell", "name": "Prismatic Shell", "owner_class": "resonant", "branch": "aegis", "tier": 3, "min_level": 5, "max_rank": 1, "requires_perks": ["held_note"],
+      "description": "Raising a guard throws off a burst that slows everything close by half.",
+      "modifiers": [],
+      "triggers": [{"on": "guard", "effects": [{"type": "nova", "damage": 0.6, "radius": 4.2, "slow": 0.5}]}] },
+    { "id": "cold_quartz", "name": "Cold Quartz", "owner_class": "resonant", "branch": "aegis", "tier": 3, "min_level": 5, "max_rank": 1, "requires_perks": ["reverb_ward"],
+      "description": "Take 6% less damage. What your guards strike is slowed by 35%.",
+      "modifiers": [{"key": "damage_taken_pct", "value": -0.06}, {"key": "slow_on_hit", "value": 0.35, "skill_tag": "guard"}] },
+    { "id": "second_skin", "name": "Second Skin", "owner_class": "resonant", "branch": "aegis", "tier": 5, "min_level": 8, "max_rank": 1, "requires_perks": ["prismatic_shell"], "requires_any": ["refraction", "between_notes"],
+      "description": "Guards last 1 second longer and you have 10% more health.",
+      "modifiers": [{"key": "guard_seconds", "value": 1.0}, {"key": "max_health_pct", "value": 0.1}] },
+    { "id": "crystalline_sanctuary", "name": "Crystalline Sanctuary", "owner_class": "resonant", "branch": "aegis", "tier": 6, "keystone": true, "min_level": 10, "max_rank": 1, "requires_perks": ["prismatic_shell"], "requires_any": ["refraction", "between_notes"],
+      "description": "Guards also swallow the next two blows whole. When the last is spent, the ward bursts into quartz that cuts and slows.",
+      "modifiers": [],
+      "triggers": [{"on": "guard", "effects": [{"type": "ward", "hits": 2}]}, {"on": "ward_break", "effects": [{"type": "nova", "damage": 1.8, "radius": 5.4, "slow": 0.5, "bleed": 0.5}]}] },
+    { "id": "tuned_stone", "name": "Tuned Stone", "owner_class": "resonant", "branch": "monolith", "tier": 1, "min_level": 1, "max_rank": 3, "requires_perks": [],
+      "description": "Tuning Spire and Lithic Pull deal 12% more damage per rank.",
+      "modifiers": [{"key": "damage_pct", "value": 0.12, "skill": "monolith_beacon"}, {"key": "damage_pct", "value": 0.12, "skill": "void_cadence"}] },
+    { "id": "twin_spires", "name": "Twin Spires", "owner_class": "resonant", "branch": "monolith", "tier": 2, "min_level": 3, "max_rank": 1, "requires_perks": ["tuned_stone"],
+      "description": "Tuning Spire raises a second spire beside the first.",
+      "modifiers": [{"key": "effect_count", "value": 1, "skill": "monolith_beacon"}] },
+    { "id": "heavy_air", "name": "Heavy Air", "owner_class": "resonant", "branch": "monolith", "tier": 2, "min_level": 3, "max_rank": 2, "requires_perks": ["tuned_stone"],
+      "description": "Lithic Pull reaches 12% farther and is ready 8% sooner per rank.",
+      "modifiers": [{"key": "range_pct", "value": 0.12, "skill": "void_cadence"}, {"key": "cooldown_pct", "value": -0.08, "skill": "void_cadence"}] },
+    { "id": "undertow", "name": "Undertow", "owner_class": "resonant", "branch": "monolith", "tier": 3, "min_level": 5, "max_rank": 1, "requires_perks": ["heavy_air"],
+      "description": "What Lithic Pull drags in takes 18% more damage for 5 seconds.",
+      "modifiers": [{"key": "sunder_on_hit", "value": 0.18, "skill": "void_cadence"}] },
+    { "id": "signal_tower", "name": "Signal Tower", "owner_class": "resonant", "branch": "monolith", "tier": 3, "min_level": 5, "max_rank": 1, "requires_perks": ["twin_spires"],
+      "description": "Tuning Spires stand 3 seconds longer, and what they strike is slowed by 25%.",
+      "modifiers": [{"key": "effect_seconds", "value": 3, "skill": "monolith_beacon"}, {"key": "slow_on_hit", "value": 0.25, "skill": "monolith_beacon"}] },
+    { "id": "choir_of_stones", "name": "Choir of Stones", "owner_class": "resonant", "branch": "monolith", "tier": 5, "min_level": 8, "max_rank": 1, "requires_perks": ["signal_tower"], "requires_any": ["relay", "shepherd_tone"],
+      "description": "A third Tuning Spire. Your energy regenerates 15% faster.",
+      "modifiers": [{"key": "effect_count", "value": 1, "skill": "monolith_beacon"}, {"key": "energy_regen_pct", "value": 0.15}] },
+    { "id": "standing_stones", "name": "The Standing Stones", "owner_class": "resonant", "branch": "monolith", "tier": 6, "keystone": true, "min_level": 10, "max_rank": 1, "requires_perks": ["undertow"], "requires_any": ["relay", "shepherd_tone", "collapsing_chord"],
+      "description": "Harmonic skills raise a free Tuning Spire for 4 seconds. Every 5 seconds at most.",
+      "modifiers": [],
+      "triggers": [{"on": "cast", "with": "harmonic", "cooldown": 5.0, "effects": [{"type": "beacon", "damage": 0.8, "seconds": 4.0}]}] },
+    { "id": "glass_choir", "name": "Glass Choir", "owner_class": "resonant", "branch": "confluence", "tier": 4, "min_level": 8, "max_rank": 1, "requires_perks": ["harmonic_overcharge", "borrowed_breath"],
+      "description": "+40% Harmonic damage and +20% critical damage, but 12% less maximum health.",
+      "modifiers": [{"key": "damage_pct", "value": 0.4, "skill_tag": "harmonic"}, {"key": "crit_damage", "value": 0.2}, {"key": "max_health_pct", "value": -0.12}] },
+    { "id": "shepherd_tone", "name": "Shepherd Tone", "owner_class": "resonant", "branch": "confluence", "tier": 4, "min_level": 6, "max_rank": 1, "requires_perks": ["heavy_air", "long_carry"],
+      "description": "Lithic Pull, then Chain Resonance: with everyone gathered, a second chain runs through up to five of them.",
+      "modifiers": [],
+      "fusions": [{"name": "Shepherd Tone", "first": "void_cadence", "then": "chain_resonance", "effects": [{"type": "chain", "damage": 0.8, "jumps": 4}]}] },
+    { "id": "collapsing_chord", "name": "Collapsing Chord", "owner_class": "resonant", "branch": "confluence", "tier": 4, "min_level": 6, "max_rank": 1, "requires_perks": ["heavy_air", "half_beat"],
+      "description": "Lithic Pull, then Resonance Nova: the nova rings twice more.",
+      "modifiers": [],
+      "fusions": [{"name": "Collapsing Chord", "first": "void_cadence", "then": "resonance_nova", "effects": [{"type": "nova", "damage": 0.6, "radius": 5.0, "pulses": 2, "delay": 0.28}]}] },
+    { "id": "refraction", "name": "Refraction", "owner_class": "resonant", "branch": "confluence", "tier": 4, "min_level": 6, "max_rank": 1, "requires_perks": ["held_note", "harmonic_overcharge"],
+      "description": "Any guard, then Quartz Lance: the lance splits through the ward into four bolts that find their own way.",
+      "modifiers": [],
+      "fusions": [{"name": "Refraction", "first": "guard", "then": "quartz_lance", "effects": [{"type": "bolts", "damage": 0.8, "count": 4}]}] },
+    { "id": "relay", "name": "Relay", "owner_class": "resonant", "branch": "confluence", "tier": 4, "min_level": 6, "max_rank": 1, "requires_perks": ["twin_spires", "quartz_attunement"],
+      "description": "Tuning Spire, then any other Harmonic skill: the spire passes it on to three enemies, and you get 10 energy back.",
+      "modifiers": [],
+      "fusions": [{"name": "Relay", "first": "monolith_beacon", "then": "harmonic", "effects": [{"type": "chain", "damage": 0.5, "jumps": 2}, {"type": "refund", "energy": 10}]}] },
+    { "id": "between_notes", "name": "Between Notes", "owner_class": "resonant", "branch": "confluence", "tier": 4, "min_level": 6, "max_rank": 1, "requires_perks": ["rubato", "reverb_ward"],
+      "description": "Phase Blink, then any other Harmonic skill: your next skill is certain to crit and Phase Blink returns 1.5 seconds sooner.",
+      "modifiers": [],
+      "fusions": [{"name": "Between Notes", "first": "phase_blink", "then": "harmonic", "effects": [{"type": "next_crit"}, {"type": "cooldowns", "seconds": 1.5, "skills": ["phase_blink"]}]}] },
+    { "id": "fault_finder", "name": "Fault Finder", "owner_class": "surveyor", "branch": "marksman", "tier": 1, "min_level": 2, "max_rank": 3, "requires_perks": [],
+      "description": "+3% critical chance per rank.",
+      "modifiers": [{"key": "crit_chance", "value": 0.03}] },
+    { "id": "true_bearing", "name": "True Bearing", "owner_class": "surveyor", "branch": "marksman", "tier": 1, "min_level": 2, "max_rank": 3, "requires_perks": [],
+      "description": "Precision skills deal 12% more damage per rank.",
+      "modifiers": [{"key": "damage_pct", "value": 0.12, "skill_tag": "precision"}] },
+    { "id": "weak_seams", "name": "Weak Seams", "owner_class": "surveyor", "branch": "marksman", "tier": 1, "min_level": 4, "max_rank": 2, "requires_perks": [],
+      "description": "+2% critical chance and +15% critical damage per rank.",
+      "modifiers": [{"key": "crit_chance", "value": 0.02}, {"key": "crit_damage", "value": 0.15}] },
+    { "id": "cleavage_plane", "name": "Cleavage Plane", "owner_class": "surveyor", "branch": "marksman", "tier": 2, "min_level": 4, "max_rank": 2, "requires_perks": ["fault_finder"],
+      "description": "Critical hits deal +20% damage per rank.",
+      "modifiers": [{"key": "crit_damage", "value": 0.2}] },
+    { "id": "steady_breath", "name": "Steady Breath", "owner_class": "surveyor", "branch": "marksman", "tier": 2, "min_level": 3, "max_rank": 2, "requires_perks": ["true_bearing"],
+      "description": "Precision skills reach 6% farther per rank. Shatter Lance is ready 12% sooner per rank.",
+      "modifiers": [{"key": "range_pct", "value": 0.06, "skill_tag": "precision"}, {"key": "cooldown_pct", "value": -0.12, "skill": "shatter_lance"}] },
+    { "id": "ricochet", "name": "Ricochet", "owner_class": "surveyor", "branch": "marksman", "tier": 3, "min_level": 5, "max_rank": 1, "requires_perks": ["steady_breath"],
+      "description": "Barbed Bolt glances on to a second enemy for 60% damage. Once every 0.7 seconds.",
+      "modifiers": [],
+      "triggers": [{"on": "hit", "with": "barbed_bolt", "cooldown": 0.7, "effects": [{"type": "chain", "damage": 0.6, "jumps": 1}]}] },
+    { "id": "full_quiver", "name": "Full Quiver", "owner_class": "surveyor", "branch": "marksman", "tier": 3, "min_level": 5, "max_rank": 2, "requires_perks": ["cleavage_plane"],
+      "description": "Serrated Fan looses one more bolt per rank, and Volley Shot hits 12% harder.",
+      "modifiers": [{"key": "effect_count", "value": 1, "skill": "piercing_barrage"}, {"key": "damage_pct", "value": 0.12, "skill": "volley_shot"}] },
+    { "id": "called_shot", "name": "Called Shot", "owner_class": "surveyor", "branch": "marksman", "tier": 5, "min_level": 8, "max_rank": 1, "requires_perks": ["ricochet"], "requires_any": ["dead_reckoning", "daisy_chain"],
+      "description": "+1 to Precision skill ranks and +20% critical damage.",
+      "modifiers": [{"key": "skill_rank", "value": 1, "skill_tag": "precision"}, {"key": "crit_damage", "value": 0.2}] },
+    { "id": "deadeye_cascade", "name": "Deadeye Cascade", "owner_class": "surveyor", "branch": "marksman", "tier": 6, "keystone": true, "min_level": 10, "max_rank": 1, "requires_perks": ["ricochet"], "requires_any": ["dead_reckoning", "daisy_chain"],
+      "description": "Critical hits loose a free bolt at another enemy and take 0.4 seconds off all skills. Three times a second at most.",
+      "modifiers": [],
+      "triggers": [{"on": "crit", "cooldown": 0.33, "effects": [{"type": "bolts", "damage": 0.8, "count": 1}, {"type": "cooldowns", "seconds": 0.4, "skills": []}]}] },
+    { "id": "rusted_points", "name": "Rusted Points", "owner_class": "surveyor", "branch": "barbs", "tier": 1, "min_level": 1, "max_rank": 3, "requires_perks": [],
+      "description": "Precision hits bleed for another 10% of their damage per rank, over 3 seconds.",
+      "modifiers": [{"key": "bleed_on_hit", "value": 0.1, "skill_tag": "precision"}] },
+    { "id": "barbed_harvest", "name": "Barbed Harvest", "owner_class": "surveyor", "branch": "barbs", "tier": 2, "min_level": 5, "max_rank": 2, "requires_perks": ["true_bearing"],
+      "description": "Recover 2 health for every enemy hit per rank.",
+      "modifiers": [{"key": "health_on_hit", "value": 2}] },
+    { "id": "hobble", "name": "Hobble", "owner_class": "surveyor", "branch": "barbs", "tier": 2, "min_level": 3, "max_rank": 2, "requires_perks": ["rusted_points"],
+      "description": "Precision hits slow by 10% per rank.",
+      "modifiers": [{"key": "slow_on_hit", "value": 0.1, "skill_tag": "precision"}] },
+    { "id": "red_trail", "name": "Red Trail", "owner_class": "surveyor", "branch": "barbs", "tier": 3, "min_level": 5, "max_rank": 1, "requires_perks": ["hobble"],
+      "description": "Precision skills deal 22% more to staggered or half-dead foes.",
+      "modifiers": [{"key": "execute_pct", "value": 0.22, "skill_tag": "precision"}] },
+    { "id": "slow_death", "name": "Slow Death", "owner_class": "surveyor", "branch": "barbs", "tier": 5, "min_level": 8, "max_rank": 1, "requires_perks": ["red_trail"], "requires_any": ["dead_reckoning", "hamstring", "payday"],
+      "description": "Precision hits bleed for another 25%.",
+      "modifiers": [{"key": "bleed_on_hit", "value": 0.25, "skill_tag": "precision"}] },
+    { "id": "long_walk_home", "name": "The Long Walk Home", "owner_class": "surveyor", "branch": "barbs", "tier": 6, "keystone": true, "min_level": 10, "max_rank": 1, "requires_perks": ["red_trail"], "requires_any": ["dead_reckoning", "hamstring", "payday"],
+      "description": "When a bleeding enemy dies, its wounds open on everything near it. Twice a second at most.",
+      "modifiers": [],
+      "triggers": [{"on": "kill", "bleeding": true, "cooldown": 0.5, "effects": [{"type": "nova", "damage": 0.6, "radius": 4.6, "at": "target", "bleed": 2.0}]}] },
+    { "id": "packed_charge", "name": "Packed Charge", "owner_class": "surveyor", "branch": "trapper", "tier": 1, "min_level": 1, "max_rank": 3, "requires_perks": [],
+      "description": "Traps deal 10% more damage per rank and Shale Charge blasts 5% wider.",
+      "modifiers": [{"key": "damage_pct", "value": 0.1, "skill_tag": "trap"}, {"key": "range_pct", "value": 0.05, "skill": "shale_mine"}] },
+    { "id": "snare_craft", "name": "Snare Craft", "owner_class": "surveyor", "branch": "trapper", "tier": 2, "min_level": 4, "max_rank": 2, "requires_perks": ["light_pack"],
+      "description": "Trap skills deal 30% more damage per rank.",
+      "modifiers": [{"key": "damage_pct", "value": 0.3, "skill_tag": "trap"}] },
+    { "id": "double_fuse", "name": "Double Fuse", "owner_class": "surveyor", "branch": "trapper", "tier": 2, "min_level": 3, "max_rank": 1, "requires_perks": ["packed_charge"],
+      "description": "Toss a second Shale Charge with the first.",
+      "modifiers": [{"key": "effect_count", "value": 1, "skill": "shale_mine"}] },
+    { "id": "pinned", "name": "Pinned", "owner_class": "surveyor", "branch": "trapper", "tier": 3, "min_level": 5, "max_rank": 1, "requires_perks": ["snare_craft"],
+      "description": "Traps slow by 40%.",
+      "modifiers": [{"key": "slow_on_hit", "value": 0.4, "skill_tag": "trap"}] },
+    { "id": "sappers_line", "name": "Sapper's Line", "owner_class": "surveyor", "branch": "trapper", "tier": 3, "min_level": 5, "max_rank": 1, "requires_perks": ["double_fuse"],
+      "description": "Fissure Snare and Caltrops leave a small charge behind. Every 3 seconds at most.",
+      "modifiers": [],
+      "triggers": [{"on": "hit", "with": "fissure_snare", "cooldown": 3.0, "effects": [{"type": "mines", "damage": 0.7, "count": 1}]}, {"on": "hit", "with": "caltrop_trap", "cooldown": 3.0, "effects": [{"type": "mines", "damage": 0.7, "count": 1}]}] },
+    { "id": "kill_box", "name": "Kill Box", "owner_class": "surveyor", "branch": "trapper", "tier": 5, "min_level": 8, "max_rank": 1, "requires_perks": ["pinned"], "requires_any": ["daisy_chain", "trip_line", "blast_fishing"],
+      "description": "Traps deal 30% more to staggered or half-dead foes and are ready 12% sooner.",
+      "modifiers": [{"key": "execute_pct", "value": 0.3, "skill_tag": "trap"}, {"key": "cooldown_pct", "value": -0.12, "skill_tag": "trap"}] },
+    { "id": "sap_master", "name": "Sap-Master", "owner_class": "surveyor", "branch": "trapper", "tier": 6, "keystone": true, "min_level": 10, "max_rank": 1, "requires_perks": ["sappers_line"], "requires_any": ["trip_line", "daisy_chain", "blast_fishing"],
+      "description": "Shale Charges arm at once and you toss one more. Traps shred armor: 20% more damage taken for 5 seconds.",
+      "modifiers": [{"key": "instant_arm", "value": 1, "skill": "shale_mine"}, {"key": "effect_count", "value": 1, "skill": "shale_mine"}, {"key": "sunder_on_hit", "value": 0.2, "skill_tag": "trap"}] },
+    { "id": "sure_footing", "name": "Sure Footing", "owner_class": "surveyor", "branch": "strider", "tier": 1, "min_level": 3, "max_rank": 2, "requires_perks": [],
+      "description": "+5% movement speed per rank.",
+      "modifiers": [{"key": "move_speed_pct", "value": 0.05}] },
+    { "id": "light_pack", "name": "Light Pack", "owner_class": "surveyor", "branch": "strider", "tier": 1, "min_level": 3, "max_rank": 2, "requires_perks": [],
+      "description": "+4% movement speed and 4% shorter cooldowns per rank.",
+      "modifiers": [{"key": "move_speed_pct", "value": 0.04}, {"key": "cooldown_pct", "value": -0.04}] },
+    { "id": "rolling_start", "name": "Rolling Start", "owner_class": "surveyor", "branch": "strider", "tier": 2, "min_level": 3, "max_rank": 2, "requires_perks": ["sure_footing"],
+      "description": "Dashing gives +8% damage and +6% movement speed per rank for 3 seconds.",
+      "modifiers": [],
+      "triggers": [{"on": "dash", "effects": [{"type": "buff", "id": "rolling_start", "label": "Rolling Start", "seconds": 3.0, "modifiers": [{"key": "damage_pct", "value": 0.08}, {"key": "move_speed_pct", "value": 0.06}], "stacks": 1}]}] },
+    { "id": "rope_work", "name": "Rope Work", "owner_class": "surveyor", "branch": "strider", "tier": 2, "min_level": 3, "max_rank": 2, "requires_perks": ["light_pack"],
+      "description": "Hook Vault and Chalk Step are ready 14% sooner per rank.",
+      "modifiers": [{"key": "cooldown_pct", "value": -0.14, "skill": "grapple_vault"}, {"key": "cooldown_pct", "value": -0.14, "skill": "chalk_step"}] },
+    { "id": "chalk_ghost", "name": "Chalk Ghost", "owner_class": "surveyor", "branch": "strider", "tier": 3, "min_level": 5, "max_rank": 1, "requires_perks": ["rolling_start"],
+      "description": "Every dash leaves a burst of chalk behind that cuts and slows by 45%.",
+      "modifiers": [],
+      "triggers": [{"on": "dash", "effects": [{"type": "nova", "damage": 0.6, "radius": 3.8, "slow": 0.45}]}] },
+    { "id": "open_ground", "name": "Open Ground", "owner_class": "surveyor", "branch": "strider", "tier": 5, "min_level": 8, "max_rank": 1, "requires_perks": ["chalk_ghost"], "requires_any": ["hamstring", "trip_line"],
+      "description": "+6% movement speed, +8% damage, and dashes take 1 second off all other skills.",
+      "modifiers": [{"key": "move_speed_pct", "value": 0.06}, {"key": "damage_pct", "value": 0.08}],
+      "triggers": [{"on": "dash", "cooldown": 1.5, "effects": [{"type": "cooldowns", "seconds": 1.0, "skills": []}]}] },
+    { "id": "phantom_stride", "name": "Phantom Stride", "owner_class": "surveyor", "branch": "strider", "tier": 6, "keystone": true, "min_level": 10, "max_rank": 1, "requires_perks": ["chalk_ghost"], "requires_any": ["hamstring", "trip_line"],
+      "description": "After a dash nothing can touch you for 0.8 seconds, and your next skill is certain to crit.",
+      "modifiers": [],
+      "triggers": [{"on": "dash", "effects": [{"type": "invuln", "seconds": 0.8}, {"type": "next_crit"}]}] },
+    { "id": "relic_seeker", "name": "Relic Seeker", "owner_class": "surveyor", "branch": "prospector", "tier": 1, "min_level": 3, "max_rank": 3, "requires_perks": [],
+      "description": "Relics turn up 20% more often in ordinary drops per rank.",
+      "modifiers": [{"key": "relic_find_pct", "value": 0.2}] },
+    { "id": "crucible_savant", "name": "Crucible Savant", "owner_class": "surveyor", "branch": "prospector", "tier": 1, "min_level": 3, "max_rank": 2, "requires_perks": [],
+      "description": "Salvaged gear yields 25% more shards per rank.",
+      "modifiers": [{"key": "salvage_pct", "value": 0.25}] },
+    { "id": "slow_sip", "name": "Slow Sip", "owner_class": "surveyor", "branch": "prospector", "tier": 1, "min_level": 3, "max_rank": 2, "requires_perks": [],
+      "description": "Tonics last 20% longer per rank.",
+      "modifiers": [{"key": "tonic_duration_pct", "value": 0.2}] },
+    { "id": "deep_pockets", "name": "Deep Pockets", "owner_class": "surveyor", "branch": "prospector", "tier": 2, "min_level": 3, "max_rank": 2, "requires_perks": ["crucible_savant"],
+      "description": "Find 15% more gold and shards per rank.",
+      "modifiers": [{"key": "gold_find_pct", "value": 0.15}, {"key": "shard_find_pct", "value": 0.15}] },
+    { "id": "field_medicine", "name": "Field Medicine", "owner_class": "surveyor", "branch": "prospector", "tier": 2, "min_level": 3, "max_rank": 2, "requires_perks": ["slow_sip"],
+      "description": "Recover 4 health and 3 energy on each kill per rank.",
+      "modifiers": [{"key": "health_on_kill", "value": 4}, {"key": "energy_on_kill", "value": 3}] },
+    { "id": "lucky_strike", "name": "Lucky Strike", "owner_class": "surveyor", "branch": "prospector", "tier": 3, "min_level": 5, "max_rank": 1, "requires_perks": ["deep_pockets"],
+      "description": "Critical hits have a 1 in 5 chance to shake loose some gold.",
+      "modifiers": [{"key": "crit_chance", "value": 0.03}],
+      "triggers": [{"on": "crit", "chance": 0.2, "effects": [{"type": "gold", "amount": 5}]}] },
+    { "id": "motherlode", "name": "The Motherlode", "owner_class": "surveyor", "branch": "prospector", "tier": 6, "keystone": true, "min_level": 10, "max_rank": 1, "requires_perks": ["lucky_strike"], "requires_any": ["payday", "blast_fishing"],
+      "description": "Every kill has a 1 in 5 chance to strike the vein: 12 gold, all skills ready, and +25% damage for 5 seconds.",
+      "modifiers": [],
+      "triggers": [{"on": "kill", "chance": 0.2, "effects": [{"type": "gold", "amount": 12}, {"type": "cooldowns", "seconds": 60.0, "skills": []}, {"type": "buff", "id": "motherlode", "label": "Motherlode", "seconds": 5.0, "modifiers": [{"key": "damage_pct", "value": 0.25}], "stacks": 1}]}] },
+    { "id": "dead_reckoning", "name": "Dead Reckoning", "owner_class": "surveyor", "branch": "confluence", "tier": 4, "min_level": 8, "max_rank": 1, "requires_perks": ["barbed_harvest", "weak_seams"],
+      "description": "+2 to Precision skill ranks and +35% critical damage.",
+      "modifiers": [{"key": "skill_rank", "value": 2, "skill_tag": "precision"}, {"key": "crit_damage", "value": 0.35}] },
+    { "id": "trip_line", "name": "Trip Line", "owner_class": "surveyor", "branch": "confluence", "tier": 4, "min_level": 6, "max_rank": 1, "requires_perks": ["rope_work", "double_fuse"],
+      "description": "Hook Vault, then Shale Charge: three small charges go down around it.",
+      "modifiers": [],
+      "fusions": [{"name": "Trip Line", "first": "grapple_vault", "then": "shale_mine", "effects": [{"type": "mines", "damage": 0.6, "count": 3}]}] },
+    { "id": "daisy_chain", "name": "Daisy Chain", "owner_class": "surveyor", "branch": "confluence", "tier": 4, "min_level": 6, "max_rank": 1, "requires_perks": ["snare_craft", "steady_breath"],
+      "description": "Any trap, then Serrated Fan, Volley Shot or Shatter Lance: the shot sets off a staggering blast at the target.",
+      "modifiers": [],
+      "fusions": [{"name": "Daisy Chain", "first": "trap", "then": "piercing_barrage", "effects": [{"type": "nova", "damage": 3.0, "radius": 3.8, "at": "target", "delay": 0.2, "heavy": true}]}, {"name": "Daisy Chain", "first": "trap", "then": "volley_shot", "effects": [{"type": "nova", "damage": 1.2, "radius": 3.8, "at": "target", "delay": 0.2, "heavy": true}]}, {"name": "Daisy Chain", "first": "trap", "then": "shatter_lance", "effects": [{"type": "nova", "damage": 0.8, "radius": 3.8, "at": "target", "delay": 0.2, "heavy": true}]}] },
+    { "id": "hamstring", "name": "Hamstring", "owner_class": "surveyor", "branch": "confluence", "tier": 4, "min_level": 6, "max_rank": 1, "requires_perks": ["hobble", "rolling_start"],
+      "description": "Chalk Step or Hook Vault, then Barbed Bolt: three more bolts follow it, and all of them bleed.",
+      "modifiers": [],
+      "fusions": [{"name": "Hamstring", "first": "chalk_step", "then": "barbed_bolt", "effects": [{"type": "bolts", "damage": 0.7, "count": 3, "bleed": 0.6}]}, {"name": "Hamstring", "first": "grapple_vault", "then": "barbed_bolt", "effects": [{"type": "bolts", "damage": 0.7, "count": 3, "bleed": 0.6}]}] },
+    { "id": "payday", "name": "Payday", "owner_class": "surveyor", "branch": "confluence", "tier": 4, "min_level": 6, "max_rank": 1, "requires_perks": ["field_medicine", "hobble"],
+      "description": "Bleeding enemies that die pay 5 gold, 5 health and 5 energy.",
+      "modifiers": [],
+      "triggers": [{"on": "kill", "bleeding": true, "effects": [{"type": "gold", "amount": 5}, {"type": "refund", "health": 5, "energy": 5}]}] },
+    { "id": "blast_fishing", "name": "Blast Fishing", "owner_class": "surveyor", "branch": "confluence", "tier": 4, "min_level": 6, "max_rank": 1, "requires_perks": ["deep_pockets", "double_fuse"],
+      "description": "Trap kills throw up another small charge, and 3 gold. Once a second at most.",
+      "modifiers": [],
+      "triggers": [{"on": "kill", "with": "trap", "cooldown": 1.0, "effects": [{"type": "mines", "damage": 0.6, "count": 1}, {"type": "gold", "amount": 3}]}] }
   ]
 }

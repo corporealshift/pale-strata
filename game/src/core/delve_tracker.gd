@@ -11,6 +11,7 @@ extends RefCounted
 signal changed
 signal task_completed(task: Dictionary, member: Dictionary)
 signal lead_completed(lead: Dictionary)
+signal guardian_first_defeated
 signal specialist_deployed(member: Dictionary)
 ## Every kill, whether or not a task wanted it. The codex listens to this.
 signal enemy_killed(kind: String, floor_number: int)
@@ -309,6 +310,8 @@ func record_guardian_killed(floor_number: int = current_floor) -> void:
 	var guardians: Dictionary = _state()["guardians"]
 	var key := str(mini(floor_number, int(get_ruin_def(current_ruin_id)["floors"])))
 	guardians[key] = int(guardians.get(key, 0)) + 1
+	if guardians[key] == 1:
+		guardian_first_defeated.emit()
 	_sync_tasks()
 	_finish_update(lead)
 

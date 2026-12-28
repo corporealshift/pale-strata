@@ -184,6 +184,9 @@ func _update_bleed(delta: float) -> void:
 		_bleed_tick -= BLEED_TICK
 		CombatVFX3D.spawn_hit_burst(_enemy.get_parent(), _enemy.global_position + Vector3(0.0, 1.1, 0.0), Color(0.86, 0.30, 0.26), false)
 		_enemy.call("take_damage", _bleed_per_second * BLEED_TICK, Vector3.ZERO, Color(0.86, 0.30, 0.26), false)
+		var player := _enemy.get("target_player") as Player3D
+		if not _enemy.call("is_alive") and is_instance_valid(player):
+			player.effects.report_bleed_kill(_enemy)
 
 
 func _update_ward(delta: float) -> void:

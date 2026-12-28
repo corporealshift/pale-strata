@@ -5,6 +5,8 @@ var classes_by_id: Dictionary = {}
 var skills_by_id: Dictionary = {}
 var regions_by_id: Dictionary = {}
 var perks_by_id: Dictionary = {}
+## class id -> its feat branches, in the order they are shown
+var feat_branches: Dictionary = {}
 var item_slots: Array[String] = []
 var item_slot_names: Dictionary = {}
 var rarities_by_id: Dictionary = {}
@@ -35,6 +37,9 @@ const MODIFIER_KEYS: Array[String] = [
 	"move_speed_pct", "guard_seconds", "health_on_kill", "energy_on_kill", "skill_xp_pct",
 	"energy_on_hit", "relic_find_pct", "salvage_pct", "tonic_duration_pct",
 	"energy_cost_pct", "xp_pct", "gold_find_pct", "shard_find_pct",
+	# Read per skill, so these usually come with "skill_tag" or "skill"
+	"range_pct", "execute_pct", "slow_on_hit", "sunder_on_hit", "bleed_on_hit", "echo",
+	"effect_count", "effect_seconds", "instant_arm",
 ]
 
 
@@ -57,6 +62,7 @@ func reload_all() -> void:
 	for entry in skills_doc.get("skills", []):
 		skills_by_id[String(entry["id"])] = entry
 	_validate_classes()
+	_validate_skills()
 
 	var strata_doc := _load_json("res://data/strata.json")
 	for entry in strata_doc.get("regions", []):
@@ -65,6 +71,7 @@ func reload_all() -> void:
 	var perks_doc := _load_json("res://data/perks.json")
 	for entry in perks_doc.get("perks", []):
 		perks_by_id[String(entry["id"])] = entry
+	feat_branches = perks_doc.get("branches", {})
 	_validate_perks()
 
 	encounters = _load_json("res://data/encounters.json")
@@ -163,13 +170,73 @@ func _validate_classes() -> void:
 				push_error("DataLoader: class '%s' recommends unknown armor '%s'" % [class_id, base_id])
 
 
+func get_branches(class_id: String) -> Array:
+	return feat_branches.get(class_id, [])
+
+
+## {} for a confluence feat, which belongs to no single branch.
+func get_branch_def(perk: Dictionary) -> Dictionary:
+	for branch: Dictionary in get_branches(perk.get("owner_class", "")):
+		if branch["id"] == perk["branch"]:
+			return branch
+	return {}
+
+
+func get_branch_color(perk: Dictionary) -> Color:
+	return Color(String(get_branch_def(perk).get("color_hex", "#e6dcc0")))
+
+
+func _validate_skills() -> void:
+	for skill_id: String in skills_by_id:
+		var effect: Dictionary = skills_by_id[skill_id].get("effect", {})
+		if not effect.is_empty() and not SkillEffects.SKILL_EFFECTS.has(effect.get("type", "")):
+			push_error("DataLoader: skill '%s' has unknown effect '%s'" % [skill_id, effect.get("type", "")])
+	for class_id: String in classes_by_id:
+		var milestones: Dictionary = classes_by_id[class_id].get("milestones", {})
+		for level: String in milestones:
+			if not skills_by_id.has(milestones[level]) or not level.is_valid_int():
+				push_error("DataLoader: class '%s' has a bad milestone '%s'" % [class_id, level])
+
+
 func _validate_perks() -> void:
 	for perk_id: String in perks_by_id:
 		var perk: Dictionary = perks_by_id[perk_id]
 		_validate_modifiers(perk_id, perk.get("modifiers", []))
-		for required: String in perk.get("requires_perks", []):
+		if perk["branch"] != "confluence" and get_branch_def(perk).is_empty():
+			push_error("DataLoader: perk '%s' has unknown branch '%s'" % [perk_id, perk["branch"]])
+		for required: String in perk.get("requires_perks", []) + perk.get("requires_any", []):
 			if not perks_by_id.has(required):
 				push_error("DataLoader: perk '%s' requires missing perk '%s'" % [perk_id, required])
+			elif int(perks_by_id[required]["tier"]) >= int(perk["tier"]):
+				push_error("DataLoader: perk '%s' requires '%s', which is not above it" % [perk_id, required])
+		for trigger: Dictionary in perk.get("triggers", []):
+			if not SkillEffects.TRIGGER_EVENTS.has(trigger.get("on", "")):
+				push_error("DataLoader: perk '%s' has unknown trigger '%s'" % [perk_id, trigger.get("on", "")])
+			if trigger.has("with"):
+				_validate_skill_or_tag(perk_id, trigger["with"])
+			_validate_effects(perk_id, trigger.get("effects", []))
+		for fusion: Dictionary in perk.get("fusions", []):
+			_validate_skill_or_tag(perk_id, fusion.get("first", ""))
+			_validate_skill_or_tag(perk_id, fusion.get("then", ""))
+			_validate_effects(perk_id, fusion.get("effects", []))
+
+
+func _validate_skill_or_tag(perk_id: String, what: String) -> void:
+	var is_tag := skills_by_id.values().any(func(skill: Dictionary) -> bool: return skill.get("tags", []).has(what))
+	if not is_tag and not skills_by_id.has(what):
+		push_error("DataLoader: perk '%s' names unknown skill or tag '%s'" % [perk_id, what])
+
+
+func _validate_effects(perk_id: String, effects: Array) -> void:
+	if effects.is_empty():
+		push_error("DataLoader: perk '%s' has a rule without effects" % perk_id)
+	for effect: Dictionary in effects:
+		if not SkillEffects.EFFECT_TYPES.has(effect.get("type", "")):
+			push_error("DataLoader: perk '%s' has unknown effect '%s'" % [perk_id, effect.get("type", "")])
+		_validate_modifiers(perk_id, effect.get("modifiers", []))
+		for skill_id: String in effect.get("skills", []):
+			if not skills_by_id.has(skill_id):
+				push_error("DataLoader: perk '%s' names unknown skill '%s'" % [perk_id, skill_id])
 
 
 func _load_items() -> void:
@@ -230,6 +297,8 @@ func _validate_modifiers(owner_id: String, modifiers: Array) -> void:
 		var key := String(modifier.get("key", ""))
 		if not MODIFIER_KEYS.has(key):
 			push_error("DataLoader: '%s' has unknown modifier key '%s'" % [owner_id, key])
+		if modifier.has("skill") and not skills_by_id.has(modifier["skill"]):
+			push_error("DataLoader: '%s' modifies unknown skill '%s'" % [owner_id, modifier["skill"]])
 
 
 func _load_json(path: String) -> Dictionary:
