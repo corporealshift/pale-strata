@@ -21,6 +21,8 @@ var _active_story_line: String = ""
 var _service_label: String = ""
 var _service_cb: Callable = Callable()
 var _close_cb: Callable = Callable()
+# True while a specialist's service page is shown instead of their assignments
+var _show_service: bool = false
 
 
 func _ready() -> void:
@@ -114,6 +116,7 @@ func open_crew_member(
 	_service_label = service_label
 	_service_cb = service_cb
 	_close_cb = Callable()
+	_show_service = false
 	_notice_label.visible = false
 	_open_base()
 	_rebuild_crew_view()
@@ -218,6 +221,17 @@ func _rebuild_crew_view() -> void:
 	_set_header(String(_active_member.get("name", "Crew")), String(_active_member.get("role", "Archivist Guild")), accent)
 	_clear_body_and_footer()
 
+	var service := SpecialistServicesPanel.get_service(member_id)
+	if not service.is_empty():
+		_add_page_switch(String(service["tab"]))
+	if _show_service:
+		var panel := SpecialistServicesPanel.new()
+		_body.add_child(panel)
+		panel.notice.connect(_show_notice)
+		panel.setup(member_id, accent)
+		_add_farewell()
+		return
+
 	# Narrative greeting & act-aware field remark
 	var speech := _add_card(Color(accent.r, accent.g, accent.b, 0.55), Color(0.10, 0.115, 0.145))
 	var greet := String(_active_member.get("greeting", ""))
@@ -244,10 +258,32 @@ func _rebuild_crew_view() -> void:
 			_service_cb.call()
 		)
 		_footer.add_child(svc_btn)
+	_add_farewell()
 
+
+func _add_farewell() -> void:
 	var done_btn := UiKit.button("FAREWELL", Vector2(138.0, 52.0), 15)
 	done_btn.pressed.connect(close_modal)
 	_footer.add_child(done_btn)
+
+
+## Two buttons above a specialist's page: their assignments, and what they do for you.
+func _add_page_switch(service_name: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_body.add_child(row)
+	for page: Array in [["ASSIGNMENTS", false], [service_name, true]]:
+		var btn := UiKit.button(page[0], Vector2(0.0, 50.0), 15)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.mouse_filter = Control.MOUSE_FILTER_PASS
+		UiKit.set_highlight(btn, _show_service == page[1])
+		btn.pressed.connect(func() -> void:
+			_show_service = page[1]
+			_notice_label.visible = false
+			_scroll.scroll_vertical = 0
+			_rebuild_crew_view()
+		)
+		row.add_child(btn)
 
 
 func _add_quest_card(entry: Dictionary, accent: Color) -> void:

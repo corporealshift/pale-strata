@@ -53,6 +53,8 @@ static func fill_identity(item: Dictionary) -> void:
 		item["visual_seed"] = int(item["visual_seed"])
 	else:
 		item["visual_seed"] = _seed_from([item.get("base_id", ""), item.get("name", ""), int(item.get("uid", 0))])
+	if item.has(ItemServices.TEMPER_KEY):
+		item[ItemServices.TEMPER_KEY] = ItemServices.get_temper(item)
 	var unique: Dictionary = DataLoader.uniques_by_id.get(item.get("unique_id", ""), {})
 	item["set_id"] = String(unique.get("set_id", ""))
 	item["flavor"] = String(unique.get("lore", ""))

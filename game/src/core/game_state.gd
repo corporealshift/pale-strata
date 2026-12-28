@@ -19,6 +19,7 @@ const ACTIVE_SLOT_COUNT: int = 4
 const STAT_POINTS_PER_LEVEL: int = 3
 const PERK_POINTS_PER_LEVEL: int = 1
 const KILLS_PER_FLASK: int = 8
+const BASE_HEALTH_FLASKS: int = 3
 
 var active_class_id: String = "delver"
 var character_level: int = 1
@@ -50,7 +51,7 @@ var crit_chance: float = 0.05
 var crit_multiplier: float = CombatMath.BASE_CRIT_MULTIPLIER
 
 var health_flask_charges: int = 3
-var health_flask_max: int = 3
+var health_flask_max: int = BASE_HEALTH_FLASKS
 ## Kills toward the next health flask charge
 var flask_kills: int = 0
 var energy_flask_charges: int = 2
@@ -76,12 +77,19 @@ var tonics: Dictionary = {}
 ## Array of { "id": String, "label": String, "color": String, "remaining": float, "duration": float, "modifiers": Array }
 var active_buffs: Array[Dictionary] = []
 var _buff_tick_accum: float = 0.0
+## Bought from Vesper; the next charted floor spends it.
+var pending_survey_chart: bool = false
+## Id of the one active blessing from camp_services.json, or "".
+var camp_blessing: String = ""
+# A blessing lasts until the trip it was bought for is over, so it survives waiting at camp.
+var _blessing_in_use: bool = false
 
 
 func _ready() -> void:
 	inventory.changed.connect(inventory_changed.emit)
 	inventory.equipment_changed.connect(_on_equipment_changed)
 	codex.bind(delve)
+	delve.changed.connect(_refresh_flask_max)
 	init_character("delver")
 
 
@@ -125,9 +133,15 @@ func init_character(class_id: String) -> void:
 	gold = 0
 	tonics = {"stone_skin": 1, "resonance_surge": 1, "piercing_sight": 0}
 	active_buffs.clear()
+	pending_survey_chart = false
+	camp_blessing = ""
+	_blessing_in_use = false
 	gold_changed.emit()
 	buffs_changed.emit()
 	flask_kills = 0
+	health_flask_max = BASE_HEALTH_FLASKS
+	health_flask_charges = health_flask_max
+	energy_flask_charges = energy_flask_max
 	active_skill_slots.fill("")
 
 	var cls := DataLoader.get_class_def(class_id)
@@ -244,18 +258,25 @@ func _on_equipment_changed() -> void:
 	stats_changed.emit()
 
 
+## For code that changed a worn item in place.
+func refresh_gear_stats() -> void:
+	_on_equipment_changed()
+
+
 func _recompute_derived(fill_growth: bool = true) -> void:
 	_modifiers.clear()
 	for perk_id: String in perk_ranks:
 		_add_modifiers(DataLoader.get_perk_def(perk_id).get("modifiers", []), get_perk_rank(perk_id))
 	for slot: String in inventory.equipped:
 		_add_modifiers(inventory.equipped[slot]["modifiers"], 1)
+		_add_modifiers(ItemServices.get_temper_modifiers(inventory.equipped[slot]), 1)
 		var ench: Variant = inventory.equipped[slot].get("enchantment", {})
 		if ench is Dictionary and ench.has("modifier"):
 			_add_modifiers([ench["modifier"]], 1)
 	_add_modifiers(SetBonuses.get_modifiers(inventory.equipped), 1)
 	for buff: Dictionary in active_buffs:
 		_add_modifiers(buff.get("modifiers", []), 1)
+	_add_modifiers(DataLoader.get_blessing_def(camp_blessing).get("modifiers", []), 1)
 
 	var old_max_health := max_health
 	var old_max_energy := max_energy
@@ -586,6 +607,75 @@ func apply_timed_buff(buff_id: String, label: String, color_hex: String, duratio
 	buffs_changed.emit()
 
 
+# --- Camp services: survey charts, blessings and the field still ----------------------
+
+## "" when the chart can be bought, otherwise a short reason for the UI.
+func can_buy_survey_chart() -> String:
+	if pending_survey_chart:
+		return "Chart ready"
+	var cost := int(DataLoader.camp_services.get("survey_chart", {}).get("gold", 60))
+	return "Need %dg" % cost if gold < cost else ""
+
+
+func buy_survey_chart() -> bool:
+	if not can_buy_survey_chart().is_empty():
+		return false
+	gold -= int(DataLoader.camp_services.get("survey_chart", {}).get("gold", 60))
+	pending_survey_chart = true
+	gold_changed.emit()
+	return true
+
+
+## Spends the chart if this floor can be charted. Floor 1 has to be surveyed on foot first.
+func consume_survey_chart(floor_number: int) -> bool:
+	if not pending_survey_chart or floor_number < 1:
+		return false
+	if floor_number == 1 and not delve.is_scouted(delve.current_ruin_id):
+		return false
+	pending_survey_chart = false
+	return true
+
+
+func can_buy_blessing(blessing_id: String) -> String:
+	var blessing := DataLoader.get_blessing_def(blessing_id)
+	if blessing.is_empty():
+		return "Unavailable"
+	if camp_blessing == blessing_id:
+		return "Active"
+	return "Need %dg" % int(blessing["gold"]) if gold < int(blessing["gold"]) else ""
+
+
+## Replaces any blessing already active.
+func buy_blessing(blessing_id: String) -> bool:
+	if not can_buy_blessing(blessing_id).is_empty():
+		return false
+	gold -= int(DataLoader.get_blessing_def(blessing_id)["gold"])
+	_set_blessing(blessing_id)
+	gold_changed.emit()
+	return true
+
+
+func _set_blessing(blessing_id: String) -> void:
+	camp_blessing = blessing_id
+	_blessing_in_use = false
+	_recompute_derived()
+	stats_changed.emit()
+	buffs_changed.emit()
+
+
+## Ibbet's still adds a flask from the moment she sets up.
+func _refresh_flask_max() -> void:
+	var still: Dictionary = DataLoader.camp_services.get("field_still", {})
+	var target := BASE_HEALTH_FLASKS
+	if delve.is_recruited(String(still.get("member", ""))):
+		target += int(still.get("extra_health_flasks", 1))
+	if target == health_flask_max:
+		return
+	health_flask_charges = clampi(health_flask_charges + maxi(0, target - health_flask_max), 0, target)
+	health_flask_max = target
+	flasks_changed.emit()
+
+
 # --- Serialization (Multi-Slot Save/Load) --------------------------------------------
 
 func to_save_dict() -> Dictionary:
@@ -617,6 +707,9 @@ func to_save_dict() -> Dictionary:
 		"codex": codex.to_dict(),
 		"gold": gold,
 		"tonics": tonics.duplicate(true),
+		"pending_survey_chart": pending_survey_chart,
+		"camp_blessing": camp_blessing,
+		"camp_blessing_in_use": _blessing_in_use,
 		"run_seed": run_seed,
 		"stratum_1_cleared": stratum_1_cleared,
 	}
@@ -697,6 +790,11 @@ func load_save_dict(data: Dictionary) -> void:
 		for tid: String in t_dict:
 			tonics[tid] = int(t_dict[tid])
 	active_buffs.clear()
+	pending_survey_chart = bool(data.get("pending_survey_chart", false))
+	var saved_blessing := str(data.get("camp_blessing", ""))
+	camp_blessing = saved_blessing if DataLoader.blessings_by_id.has(saved_blessing) else ""
+	_blessing_in_use = bool(data.get("camp_blessing_in_use", false))
+	_refresh_flask_max()
 
 	_recompute_derived(false)
 	health = clampf(float(data.get("health", max_health)), 1.0, max_health)
@@ -756,6 +854,10 @@ func is_safe_hub() -> bool:
 
 func enter_floor(floor_number: int) -> void:
 	current_floor = floor_number
+	if floor_number > 0:
+		_blessing_in_use = not camp_blessing.is_empty()
+	elif is_safe_hub() and _blessing_in_use:
+		_set_blessing("")
 	if floor_number == -2:
 		var suffix := " · Stratum I Cleared" if stratum_1_cleared else ""
 		current_stratum_name = "Chalkhead Settlement · Frontier Town%s" % suffix
@@ -777,6 +879,8 @@ func enter_floor(floor_number: int) -> void:
 func on_player_died() -> int:
 	var lost := inventory.clear_carried()
 	active_buffs.clear()
+	camp_blessing = ""
+	_blessing_in_use = false
 	current_floor = -2
 	_recompute_derived(false)
 	rest()

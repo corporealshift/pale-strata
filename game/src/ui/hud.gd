@@ -780,6 +780,9 @@ func _sync_tonics_and_buffs() -> void:
 		var parts: PackedStringArray = []
 		for b: Dictionary in GameState.active_buffs:
 			parts.append("%s %ds" % [String(b["label"]), ceili(float(b["remaining"]))])
+		var blessing := DataLoader.get_blessing_def(GameState.camp_blessing)
+		if not blessing.is_empty():
+			parts.append(String(blessing["name"]))
 		_buff_strip.text = "  ·  ".join(parts)
 		_buff_strip.visible = not parts.is_empty()
 

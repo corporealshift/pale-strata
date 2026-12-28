@@ -67,7 +67,7 @@ static func is_improvement(id: String, delta: float) -> bool:
 ## Summed modifiers of one item: modifier id -> value. An empty item gives an empty result.
 static func totals(item: Dictionary) -> Dictionary:
 	var result: Dictionary = {}
-	for modifier: Dictionary in item.get("modifiers", []):
+	for modifier: Dictionary in item.get("modifiers", []) + ItemServices.get_temper_modifiers(item):
 		var id := modifier_id(modifier)
 		result[id] = float(result.get(id, 0.0)) + float(modifier["value"])
 	if item.has("enchantment") and item["enchantment"] is Dictionary:
@@ -88,6 +88,12 @@ static func compare(from: Dictionary, to: Dictionary) -> Dictionary:
 		if absf(deltas[id]) < 0.0001:
 			deltas.erase(id)
 	return deltas
+
+
+## "Breach Maul +2"
+static func display_name(item: Dictionary) -> String:
+	var temper := ItemServices.get_temper(item)
+	return "%s +%d" % [item["name"], temper] if temper > 0 else String(item["name"])
 
 
 static func rarity_color(item: Dictionary) -> Color:
@@ -139,4 +145,6 @@ static func type_line(item: Dictionary) -> String:
 		base += "\n%s" % String(WeaponProfiles.get_profile(String(item.get("base_id", ""))).get("summary", ""))
 	if item.has("enchantment") and item["enchantment"] is Dictionary:
 		base += "  ·  ✦ %s" % String(item["enchantment"].get("name", "Enchanted"))
+	if ItemServices.get_temper(item) > 0:
+		base += "\nTempered +%d" % ItemServices.get_temper(item)
 	return base

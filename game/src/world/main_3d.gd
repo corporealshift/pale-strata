@@ -35,6 +35,8 @@ var _loot: GroundLoot
 var _floor: StratumFloor
 var _run_seed: int = 0
 var _changing_floor: bool = false
+# Said together with the floor's name on arrival
+var _arrival_notes: PackedStringArray = []
 
 
 func _ready() -> void:
@@ -220,6 +222,7 @@ func _unhandled_input(event: InputEvent) -> void:
 # --- Floors & Chalkhead Camp ----------------------------------------------------------
 
 func _load_floor(floor_number: int, at_anchor: bool) -> void:
+	_arrival_notes.clear()
 	if _floor != null:
 		remove_child(_floor)
 		_floor.queue_free()
@@ -280,6 +283,9 @@ func _load_floor(floor_number: int, at_anchor: bool) -> void:
 			for skill_id: String in STARTER_TABLETS:
 				if not GameState.is_skill_unlocked(skill_id):
 					_loot.spawn_tablet(skill_id, STARTER_TABLETS[skill_id])
+		if GameState.consume_survey_chart(floor_number):
+			_floor.reveal_all_rooms()
+			_arrival_notes.append("Vesper's chart shows every room")
 
 	_camera_pivot.position = _player.position
 	GameState.enter_floor(floor_number)
@@ -302,7 +308,7 @@ func _change_floor(floor_number: int, at_anchor: bool) -> void:
 	if floor_number == 1 and not GameState.delve.is_scouted(GameState.delve.current_ruin_id):
 		_hud.show_toast("Floor 1 Survey · Search dark corners & smash crates to uncover hidden Relics!", Color(0.46, 0.92, 1.0), MobileHUD.ToastPriority.LEVEL)
 	else:
-		_hud.show_toast(GameState.current_stratum_name, Color(0.84, 0.90, 0.96), MobileHUD.ToastPriority.LEVEL)
+		_hud.show_toast("  ·  ".join([GameState.current_stratum_name] + Array(_arrival_notes)), Color(0.84, 0.90, 0.96), MobileHUD.ToastPriority.LEVEL)
 	await _hud.fade_to(0.0, FADE_SECONDS)
 	_changing_floor = false
 	if floor_number == 1 and not GameState.delve.is_scouted(GameState.delve.current_ruin_id):

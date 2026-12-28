@@ -187,7 +187,7 @@ func _refresh_detail() -> void:
 		_detail.text = "Tap an item to see what it does."
 		return
 
-	_name_label.text = String(item["name"])
+	_name_label.text = ItemText.display_name(item)
 	_name_label.add_theme_color_override("font_color", ItemText.rarity_color(item))
 	var missing := GameState.get_item_missing_requirements(item) if from_bag else ""
 	_detail.text = _build_detail(item, from_bag, missing)
@@ -225,7 +225,7 @@ func _build_detail(item: Dictionary, from_bag: bool, missing: String) -> String:
 		if worn.is_empty():
 			lines.append(_tint("Nothing worn in this slot", UiKit.DIM))
 		else:
-			lines.append(_tint("Compared with %s (level %d)" % [worn["name"], int(worn["item_level"])], UiKit.DIM))
+			lines.append(_tint("Compared with %s (level %d)" % [ItemText.display_name(worn), int(worn["item_level"])], UiKit.DIM))
 			var deltas := ItemText.compare(worn, item)
 			if deltas.is_empty():
 				lines.append("No difference")

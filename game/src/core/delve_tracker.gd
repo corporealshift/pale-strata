@@ -476,6 +476,16 @@ func get_specialists() -> Array[Dictionary]:
 	return members
 
 
+## True once this specialist works at any of the Guild's camps.
+func is_recruited(member_id: String) -> bool:
+	for ruin_id: String in _ruins:
+		if is_scouted(ruin_id):
+			for member in get_specialists():
+				if member["id"] == member_id:
+					return true
+	return false
+
+
 ## Everyone at a ruin's camp: the core crew, then specialists. Empty until it is scouted.
 func get_deployed_crew(ruin_id: String = current_ruin_id) -> Array[Dictionary]:
 	var members: Array[Dictionary] = []

@@ -92,6 +92,9 @@ func _run() -> void:
 		"delve saves": _test_delve_saves,
 		"codex": _test_codex,
 		"dialogue": _test_dialogue,
+		"services tempering": _test_tempering,
+		"services reforging": _test_reforging,
+		"services camp": _test_camp_services,
 	}
 	for group: String in groups:
 		if not only.is_empty() and not group.contains(only):
@@ -723,3 +726,198 @@ func _report_wiring(required: bool) -> void:
 func _get_cistern_max_floor() -> int:
 	state.delve.current_ruin_id = "collapsed_cistern"
 	return load("res://src/world/stratum_generator.gd").get_max_floor()
+
+
+# --- Camp services -------------------------------------------------------------------------
+
+func _test_tempering() -> void:
+	var Services: GDScript = load("res://src/loot/item_services.gd")
+	state.init_character("delver")
+	var weapon: Dictionary = state.inventory.equipped["weapon"]
+	var uid := int(weapon["uid"])
+	_equal(Services.can_temper(weapon), "Need %dg" % Services.get_temper_cost(weapon)["gold"], "no gold, no temper")
+	_check(not Services.temper(uid) and Services.get_temper(weapon) == 0, "a refused temper changes nothing")
+	var damage: float = state.get_skill_damage("rending_cleave")
+	for level in range(1, 4):
+		var cost: Dictionary = Services.get_temper_cost(weapon)
+		state.gold = int(cost["gold"])
+		state.inventory.shards = int(cost["shards"])
+		_check(Services.temper(uid), "temper to +%d" % level)
+		_equal([state.gold, state.inventory.shards], [0, 0], "+%d costs what it says" % level)
+		_equal(weapon["temper_level"], level, "+%d is stored" % level)
+		_check(state.get_skill_damage("rending_cleave") > damage, "+%d hits harder" % level)
+		damage = state.get_skill_damage("rending_cleave")
+		_check(Text.display_name(weapon).ends_with("+%d" % level), "+%d is in the name" % level)
+	state.gold = 9999
+	state.inventory.shards = 999
+	_check(not Services.temper(uid) and weapon["temper_level"] == 3, "+3 is the limit")
+
+	# The bonus is a share of the base stat: 10% per rank on weapons, 12% on armor.
+	for base_id: String in data.item_bases_by_id:
+		var item: Dictionary = Generator._make_item(data.item_bases_by_id[base_id], "normal", 9)
+		_check(not Services.get_core_modifier(item).is_empty(), "%s can be tempered" % base_id)
+		var core: Dictionary = Services.get_core_modifier(item)
+		var share := 0.30 if item["slot"] == "weapon" else 0.36
+		var gain: float = Services.get_temper_modifiers(item, 3)[0]["value"]
+		_check(absf(gain - float(core["value"]) * share) <= 2.0, "%s +3 adds %s to %s" % [base_id, gain, core["value"]])
+	var chest: Dictionary = Generator._make_item(data.item_bases_by_id["shoring_plate"], "rare", 5)
+	state.inventory.add(chest)
+	state.stats["grit"] = 20
+	state.equip_item(chest["uid"])
+	var health: float = state.max_health
+	_check(Services.temper(chest["uid"]) and state.max_health > health, "tempered armor adds health at once")
+
+	# Saves and the Crucible keep it; junk in a save is brought back into range.
+	var copy: RefCounted = Bag.new()
+	copy.from_dict(_through_json(state.inventory.to_dict()))
+	_check(copy.equipped["weapon"]["temper_level"] is int and copy.equipped["weapon"]["temper_level"] == 3, "+3 survives a save")
+	chest["temper_level"] = 40.0
+	Generator.fill_identity(chest)
+	_equal(chest["temper_level"], 3, "a broken temper is limited")
+	for count in [1, 2, 3]:
+		state.init_character("delver")
+		state.inventory.shards = 50
+		state.gold = 500
+		var uids: Array[int] = []
+		for i in range(count):
+			var item: Dictionary = Generator.roll(4, _rng(i), "magic")
+			if i == 0:
+				item["temper_level"] = 2
+			state.inventory.add(item)
+			uids.append(item["uid"])
+		_equal(Combiner.execute(uids)["item"].get("temper_level"), 2, "the Crucible keeps +2 with %d items" % count)
+	_check(not Generator.roll(4, _rng(1), "magic").has("temper_level"), "drops are untempered")
+	_equal(Services.get_temper({}), 0, "old items count as +0")
+
+
+func _test_reforging() -> void:
+	var Services: GDScript = load("res://src/loot/item_services.gd")
+	state.init_character("delver")
+	var problems: Dictionary = {}
+	var changed := 0
+	for i in range(900):
+		var rarity: String = ["magic", "rare", "unique"][i % 3]
+		var item: Dictionary = Generator.roll(1 + i % MAX_ITEM_LEVEL, _rng(i), rarity)
+		state.inventory.bag.clear()
+		state.inventory.add(item)
+		var before: Array = item["modifiers"].duplicate(true)
+		var cost: Dictionary = Services.get_reforge_cost(item)
+		state.gold = int(cost["gold"])
+		state.inventory.shards = int(cost["shards"])
+		var result: Dictionary = Services.reforge(item["uid"], _rng(i))
+		if result.is_empty():
+			problems["%s refused: %s" % [item["name"], before]] = true
+			continue
+		if [state.gold, state.inventory.shards] != [0, 0]:
+			problems["wrong price"] = true
+		var differences := 0
+		var seen: Dictionary = {}
+		for m in range(before.size()):
+			var now: Dictionary = item["modifiers"][m]
+			if now != before[m]:
+				differences += 1
+				var affix: Dictionary = data.affixes_by_id.get(now["source"], {})
+				if affix.is_empty() or not affix["slots"].has(item["slot"]) or int(affix["tiers"][0]["min_level"]) > int(item["item_level"]):
+					problems["%s is not a valid affix here" % now] = true
+				if before[m]["source"] == "base" or not Text.is_improvement(before[m]["key"], before[m]["value"]):
+					problems["replaced %s" % before[m]] = true
+				for other: Dictionary in before:
+					if other != before[m] and other["source"] != "base" and other["key"] == now["key"]:
+						problems["%s is on the item twice" % now["key"]] = true
+				if result["before"] == result["after"]:
+					problems["the message shows no change"] = true
+			seen[m] = true
+		if differences != 1:
+			problems["%d modifiers changed" % differences] = true
+		if rarity == "magic" and not String(item["name"]).contains(String(data.item_bases_by_id[item["base_id"]]["name"])):
+			problems["bad name %s" % item["name"]] = true
+		changed += 1
+	_check(problems.is_empty(), "reforging is always valid: %s" % [problems.keys()])
+	_equal(changed, 900, "reforged")
+	var plain: Dictionary = Generator.roll(3, _rng(1), "normal")
+	state.inventory.bag.clear()
+	state.inventory.add(plain)
+	state.gold = 999
+	state.inventory.shards = 99
+	_equal(Services.reforge(plain["uid"], _rng(1)), {}, "normal gear has nothing to reforge")
+	_equal(state.gold, 999, "a refusal is free")
+	state.init_character("delver")
+
+
+func _recruit(member_id: String) -> void:
+	for secret: Dictionary in Delve.get_data()["secrets"]:
+		if secret["summons"] == member_id:
+			state.delve.record_secret(secret["id"])
+	state.delve.record_scout_complete()
+
+
+func _test_camp_services() -> void:
+	var Panel: GDScript = load("res://src/ui/specialist_services_panel.gd")
+	for secret: Dictionary in Delve.get_data()["secrets"]:
+		if secret["summons"] != "lithic_enchanter":
+			_check(not Panel.get_service(secret["summons"]).is_empty(), "%s offers a service" % secret["summons"])
+
+	# Survey charts
+	state.init_character("delver")
+	state.gold = 0
+	_check(not state.buy_survey_chart(), "a chart costs gold")
+	state.gold = 500
+	_check(state.buy_survey_chart() and state.pending_survey_chart and state.gold < 500, "buy a chart")
+	_check(not state.buy_survey_chart(), "one chart at a time")
+	for floor_number in [-2, -1, 0, 1]:
+		_check(not state.consume_survey_chart(floor_number), "floor %d does not use the chart" % floor_number)
+	state.load_save_dict(_through_json(state.to_save_dict()))
+	_check(state.pending_survey_chart, "the chart survives a save")
+	_check(state.consume_survey_chart(2) and not state.pending_survey_chart, "Floor 2 uses it up")
+	_check(not state.consume_survey_chart(3), "and only once")
+	state.buy_survey_chart()
+	state.delve.record_scout_complete()
+	_check(state.consume_survey_chart(1), "a surveyed Floor 1 can be charted")
+
+	# Blessings
+	state.init_character("delver")
+	state.gold = 1000
+	var health: float = state.max_health
+	var regen: float = state.energy_regen_per_sec
+	state.enter_floor(0)
+	_check(state.buy_blessing("masonry_ward"), "buy the ward")
+	_check(is_equal_approx(state.max_health, health * 1.15), "+15% health")
+	_check(is_equal_approx(state.get_modifier("damage_taken_pct"), -0.18), "+18% armor")
+	_check(not state.buy_blessing("masonry_ward"), "already active")
+	_check(state.buy_blessing("spring_rations"), "swap for rations")
+	_check(is_equal_approx(state.max_health, health), "the ward is gone")
+	_check(is_equal_approx(state.energy_regen_per_sec, regen * 1.25) and is_equal_approx(state.get_modifier("move_speed_pct"), 0.12), "rations work")
+	state.enter_floor(-1)
+	state.enter_floor(0)
+	_equal(state.camp_blessing, "spring_rations", "unused, it waits")
+	state.enter_floor(2)
+	state.enter_floor(3)
+	_equal(state.camp_blessing, "spring_rations", "it lasts the whole delve")
+	state.load_save_dict(_through_json(state.to_save_dict()))
+	_equal(state.camp_blessing, "spring_rations", "it survives a save")
+	_check(state.get_modifier("move_speed_pct") > 0.1, "and still works")
+	state.enter_floor(0)
+	_equal([state.camp_blessing, state.get_modifier("move_speed_pct")], ["", 0.0], "camp ends it")
+	state.buy_blessing("masonry_ward")
+	state.enter_floor(2)
+	state.on_player_died()
+	_equal([state.camp_blessing, state.get_modifier("damage_taken_pct")], ["", 0.0], "so does death")
+
+	# Ibbet's flask
+	state.init_character("delver")
+	_equal(state.health_flask_max, 3, "three flasks alone")
+	_recruit("tonic_brewer")
+	_equal([state.health_flask_max, state.health_flask_charges], [4, 4], "four with Ibbet")
+	state.load_save_dict(_through_json(state.to_save_dict()))
+	_equal([state.health_flask_max, state.health_flask_charges], [4, 4], "and after loading")
+
+	# A save from before any of this
+	var old: Dictionary = _through_json(state.to_save_dict())
+	for key: String in ["pending_survey_chart", "camp_blessing", "camp_blessing_in_use"]:
+		old.erase(key)
+	state.load_save_dict(old)
+	_equal([state.pending_survey_chart, state.camp_blessing], [false, ""], "old saves load without services")
+	old["camp_blessing"] = "gone"
+	state.load_save_dict(old)
+	_equal(state.camp_blessing, "", "an unknown blessing is dropped")
+	state.init_character("delver")

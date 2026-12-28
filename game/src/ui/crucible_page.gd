@@ -183,7 +183,7 @@ func refresh() -> void:
 		lines.append("[color=#7ce88c]%s[/color]\n" % _last_feedback)
 	if not _last_result_item.is_empty() and sel_items.is_empty():
 		var col := ItemText.rarity_color(_last_result_item).to_html(false)
-		lines.append("[color=#%s]%s[/color]" % [col, String(_last_result_item["name"])])
+		lines.append("[color=#%s]%s[/color]" % [col, ItemText.display_name(_last_result_item)])
 		lines.append("[color=#99a0ad]%s[/color]" % ItemText.type_line(_last_result_item))
 		var totals := ItemText.totals(_last_result_item)
 		for id: String in totals:
@@ -192,7 +192,7 @@ func refresh() -> void:
 		for idx in range(sel_items.size()):
 			var it := sel_items[idx]
 			var col := ItemText.rarity_color(it).to_html(false)
-			lines.append("Slot %d: [color=#%s]%s[/color] (Lv %d %s)" % [idx + 1, col, String(it["name"]), int(it["item_level"]), String(it["slot"]).capitalize()])
+			lines.append("Slot %d: [color=#%s]%s[/color] (Lv %d %s)" % [idx + 1, col, ItemText.display_name(it), int(it["item_level"]), String(it["slot"]).capitalize()])
 			var totals := ItemText.totals(it)
 			var mods: PackedStringArray = []
 			for id: String in totals:

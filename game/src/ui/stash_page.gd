@@ -132,7 +132,7 @@ func _make_row(item: Dictionary, btn_text: String, action: Callable) -> Control:
 	card.add_child(row)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_child(UiKit.label(String(item["name"]), 15, ItemText.rarity_color(item)))
+	col.add_child(UiKit.label(ItemText.display_name(item), 15, ItemText.rarity_color(item)))
 	col.add_child(UiKit.label(ItemText.type_line(item), 12, UiKit.DIM))
 	var set_lines := ItemText.set_lines(item, GameState.inventory.equipped)
 	if not set_lines.is_empty():

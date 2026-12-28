@@ -26,6 +26,7 @@ var _has_item: bool = false
 var _usable: bool = true
 var _icon_color: Color = Color.TRANSPARENT
 var _level: int = 0
+var _temper: int = 0
 var _icon_tex: Texture2D = null
 
 
@@ -56,6 +57,7 @@ func show_item(item: Dictionary, selected: bool, usable: bool, empty_slot: Strin
 	_usable = usable
 	_icon_color = Color(0.28, 0.30, 0.36)
 	_level = int(item.get("item_level", 0))
+	_temper = ItemServices.get_temper(item)
 	_icon_tex = _get_icon_texture(_base_id) if _has_item else null
 
 	if _has_item:
@@ -92,6 +94,12 @@ func _draw() -> void:
 				points.append(point * size)
 			draw_polyline(points, _icon_color, 2.2, true)
 
+	if _temper > 0:
+		draw_rect(Rect2(size.x - 28.0, 4.0, 24.0, 16.0), Color(0.04, 0.05, 0.07, 0.82), true)
+		draw_string(
+			get_theme_default_font(), Vector2(0.0, 17.0), "+%d" % _temper,
+			HORIZONTAL_ALIGNMENT_RIGHT, size.x - 7.0, 13, Color(1.0, 0.62, 0.42)
+		)
 	if _level > 0:
 		# Subtle dark pill behind item level badge for crisp legibility over bright metal icons
 		var pill := Rect2(size.x - 24.0, size.y - 20.0, 20.0, 16.0)

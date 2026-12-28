@@ -124,6 +124,13 @@ static func execute(selected_uids: Array[int]) -> Dictionary:
 	if result_item.is_empty():
 		return {}
 
+	# The best temper that went in comes out again.
+	var temper := 0
+	for it in items:
+		temper = maxi(temper, ItemServices.get_temper(it))
+	if temper > 0:
+		result_item[ItemServices.TEMPER_KEY] = temper
+
 	# Remove consumed items from bag cleanly
 	for uid in selected_uids:
 		_remove_bag_uid(uid)

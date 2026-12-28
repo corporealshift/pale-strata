@@ -125,7 +125,7 @@ func refresh() -> void:
 			if it.has("enchantment") and it["enchantment"] is Dictionary:
 				ench_tag = "  ✦ %s" % String(it["enchantment"].get("name", ""))
 			var btn := UiKit.button(
-				"  [%s] %s (%s)%s" % [entry["where"], String(it["name"]), String(it["slot"]).capitalize(), ench_tag],
+				"  [%s] %s (%s)%s" % [entry["where"], ItemText.display_name(it), String(it["slot"]).capitalize(), ench_tag],
 				Vector2(0.0, 52.0),
 				14
 			)
@@ -148,7 +148,7 @@ func refresh() -> void:
 	if sel_item.is_empty():
 		_selected_header.text = "No item selected"
 	else:
-		_selected_header.text = "Imbue: %s (%s)" % [String(sel_item["name"]), String(sel_item["slot"]).capitalize()]
+		_selected_header.text = "Imbue: %s (%s)" % [ItemText.display_name(sel_item), String(sel_item["slot"]).capitalize()]
 		var current: Variant = sel_item.get("enchantment", {})
 		var current_id := String(current.get("id", "")) if current is Dictionary else ""
 		if not current_id.is_empty():

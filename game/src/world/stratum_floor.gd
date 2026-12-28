@@ -48,6 +48,12 @@ var _time: float = 0.0
 var _sleep_timer: float = 0.0
 
 
+## Puts every room, and so its shrines and chests, on the minimap. Relics stay hidden.
+func reveal_all_rooms() -> void:
+	for i in range(rooms.size()):
+		discovered_rooms[i] = true
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	for i in range(crystal_lights.size()):

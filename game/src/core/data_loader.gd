@@ -16,6 +16,9 @@ var affixes_by_id: Dictionary = {}
 var enchantments_by_id: Dictionary = {}
 var tonics_by_id: Dictionary = {}
 var camp_rumors: Dictionary = {}
+## Prices and effects of the specialists' services
+var camp_services: Dictionary = {}
+var blessings_by_id: Dictionary = {}
 
 # speaker -> how many lines they have said, so they work through what they have to say
 var _dialogue_turns: Dictionary = {}
@@ -73,6 +76,12 @@ func reload_all() -> void:
 		tonics_by_id[String(entry["id"])] = entry
 		_validate_modifiers(String(entry["id"]), entry.get("modifiers", []))
 
+	camp_services = _load_json("res://data/camp_services.json")
+	blessings_by_id.clear()
+	for entry in camp_services.get("blessings", []):
+		blessings_by_id[String(entry["id"])] = entry
+		_validate_modifiers(String(entry["id"]), entry.get("modifiers", []))
+
 	camp_rumors = _load_json("res://data/camp_rumors.json")
 	_dialogue_turns.clear()
 
@@ -106,6 +115,10 @@ func get_enchantment_def(ench_id: String) -> Dictionary:
 
 func get_tonic_def(tonic_id: String) -> Dictionary:
 	return tonics_by_id.get(tonic_id, {})
+
+
+func get_blessing_def(blessing_id: String) -> Dictionary:
+	return blessings_by_id.get(blessing_id, {})
 
 
 ## What a camp or town character says next: "" if they have nothing for this act and place.
