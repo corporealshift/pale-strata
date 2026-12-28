@@ -12,6 +12,7 @@ var opening: Vector2 = Vector2(2.8, 4.2)
 var stone_material: Material
 var next_floor: int = 2
 var sealed: bool = false
+var sealed_for_survey: bool = false
 var is_stratum_end: bool = false
 
 var _seal: Node3D
@@ -39,24 +40,41 @@ func _ready() -> void:
 	_glow_light.position = Vector3(0.0, -0.5, -opening.y * 0.25)
 	add_child(_glow_light)
 
-	if sealed:
-		_seal = Node3D.new()
-		add_child(_seal)
-		var slab := BoxMesh.new()
-		slab.size = Vector3(opening.x + 0.2, 0.30, opening.y + 0.2)
-		_add_mesh(slab, Vector3(0.0, 0.06, 0.0), stone_material).reparent(_seal)
-		for i in range(3):
-			var rune := BoxMesh.new()
-			rune.size = Vector3(opening.x * (0.7 - 0.18 * i), 0.03, 0.10)
-			_add_mesh(rune, Vector3(0.0, 0.22, 1.0 - i), glow_material(SEALED_COLOR, 2.4)).reparent(_seal)
+	if sealed or sealed_for_survey:
+		_build_seal_mesh()
 	_add_label("", OPEN_COLOR, 2.0)
 	_refresh_label()
 
 
+func _build_seal_mesh() -> void:
+	if is_instance_valid(_seal):
+		return
+	_seal = Node3D.new()
+	add_child(_seal)
+	var slab := BoxMesh.new()
+	slab.size = Vector3(opening.x + 0.2, 0.30, opening.y + 0.2)
+	_add_mesh(slab, Vector3(0.0, 0.06, 0.0), stone_material).reparent(_seal)
+	for i in range(3):
+		var rune := BoxMesh.new()
+		rune.size = Vector3(opening.x * (0.7 - 0.18 * i), 0.03, 0.10)
+		_add_mesh(rune, Vector3(0.0, 0.22, 1.0 - i), glow_material(SEALED_COLOR, 2.4)).reparent(_seal)
+
+
+func set_survey_sealed(value: bool) -> void:
+	sealed_for_survey = value
+	if sealed_for_survey:
+		sealed = true
+		_build_seal_mesh()
+	else:
+		unseal()
+	_refresh_label()
+
+
 func unseal() -> void:
-	if not sealed:
+	if not sealed and not sealed_for_survey:
 		return
 	sealed = false
+	sealed_for_survey = false
 	if is_instance_valid(_seal):
 		_seal.queue_free()
 	_seal = null
@@ -72,13 +90,15 @@ func set_label_visible(shown: bool) -> void:
 
 
 func get_prompt() -> String:
-	if sealed:
+	if sealed or sealed_for_survey:
 		return ""
 	return "CLAIM VICTORY · RETURN TO CAMP" if is_stratum_end else "DESCEND TO FLOOR %d" % next_floor
 
 
 func _refresh_label() -> void:
-	if sealed:
+	if sealed_for_survey:
+		_set_label("Descent Sealed · Complete Floor 1 Survey", SEALED_COLOR)
+	elif sealed:
 		_set_label("Sanctum Seal · Defeat the Guardian" if is_stratum_end else "Sealed by the Guardian", SEALED_COLOR)
 	elif is_stratum_end:
 		_set_label("Stratum I Complete · Ascend to Camp", Color(1.0, 0.86, 0.44))

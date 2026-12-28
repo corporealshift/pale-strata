@@ -261,10 +261,15 @@ func _load_floor(floor_number: int, at_anchor: bool) -> void:
 		_player.set_enemies(_floor.enemies)
 		_loot.enter_floor(_floor)
 
+		var is_f1_survey := (floor_number == 1 and not GameState.delve.is_scouted(GameState.delve.current_ruin_id))
 		_floor.anchor.set_attuned(
-			GameState.attuned_floors.has(floor_number)
-			and (floor_number != 1 or GameState.delve.is_scouted(GameState.delve.current_ruin_id))
+			GameState.attuned_floors.has(floor_number) and not is_f1_survey
 		)
+		if is_f1_survey:
+			var found_n := GameState.delve.get_secrets(GameState.delve.current_ruin_id).size()
+			_floor.anchor.set_survey_state(true, found_n, 1)
+			if _floor.descent != null:
+				_floor.descent.set_survey_sealed(true)
 		if at_anchor and _floor.anchor != null:
 			_player.place_at(_get_anchor_spawn(), Vector3.BACK)
 		else:
@@ -293,7 +298,10 @@ func _change_floor(floor_number: int, at_anchor: bool) -> void:
 	await get_tree().physics_frame
 	await get_tree().process_frame
 	_player.locked = false
-	_hud.show_toast(GameState.current_stratum_name, Color(0.84, 0.90, 0.96), MobileHUD.ToastPriority.LEVEL)
+	if floor_number == 1 and not GameState.delve.is_scouted(GameState.delve.current_ruin_id):
+		_hud.show_toast("Floor 1 Survey · Inspect a glowing Relic & activate the Survey Anchor to deploy Camp!", Color(0.46, 0.92, 1.0), MobileHUD.ToastPriority.LEVEL)
+	else:
+		_hud.show_toast(GameState.current_stratum_name, Color(0.84, 0.90, 0.96), MobileHUD.ToastPriority.LEVEL)
 	await _hud.fade_to(0.0, FADE_SECONDS)
 	_changing_floor = false
 
@@ -331,7 +339,13 @@ func _on_interact_requested() -> void:
 	elif target is RuinSecret3D:
 		var res := (target as RuinSecret3D).inspect(self)
 		if not res.is_empty():
-			_hud.show_toast(String(res["text"]), res["color"], MobileHUD.ToastPriority.LEVEL)
+			var toast_text := String(res["text"])
+			if _floor.floor_number == 1 and _floor.anchor != null and _floor.anchor.survey_mode:
+				var found_n := GameState.delve.get_secrets(GameState.delve.current_ruin_id).size()
+				_floor.anchor.set_survey_state(true, found_n, 1)
+				if found_n == 1:
+					toast_text += "  ·  Survey Beacon Ready at Anchor!"
+			_hud.show_toast(toast_text, res["color"], MobileHUD.ToastPriority.LEVEL)
 			SaveManager.auto_save()
 	elif target is CampStation3D:
 		_use_camp_station(target as CampStation3D)
@@ -406,16 +420,68 @@ func _use_anchor() -> void:
 		SaveManager.auto_save()
 		_hud.open_anchor_panel()
 		return
+	if _floor.floor_number == 1 and _floor.anchor.survey_mode:
+		var found_n := GameState.delve.get_secrets(GameState.delve.current_ruin_id).size()
+		_floor.anchor.set_survey_state(true, found_n, 1)
+		if found_n < _floor.anchor.survey_secrets_needed:
+			AudioManager.play_sfx("skill_cast_crystal", 0.04, -5.0)
+			CombatVFX3D.spawn_self_pulse(self, _floor.anchor.position, 5.2, StratumAnchor3D.SURVEY_WAIT_COLOR)
+			_hud.show_toast(
+				"Survey incomplete · Inspect at least 1 glowing Floor 1 Relic (marked in cyan on minimap) first!",
+				StratumAnchor3D.SURVEY_WAIT_COLOR,
+				MobileHUD.ToastPriority.LEVEL
+			)
+			return
+		_complete_floor1_survey()
+		return
 	GameState.attune_floor(_floor.floor_number)
 	_floor.anchor.set_attuned(true)
-	if _floor.floor_number == 1:
-		GameState.delve.record_scout_complete()
 	SaveManager.auto_save()
 	AudioManager.play_sfx("level_up", 0.02, -4.0)
 	CombatVFX3D.spawn_self_pulse(self, _floor.anchor.position, 4.0, StratumAnchor3D.ATTUNED_COLOR)
 	_hud.show_toast(
 		"Checkpoint attuned & saved  ·  Fast-travel here anytime from Camp", StratumAnchor3D.ATTUNED_COLOR, MobileHUD.ToastPriority.LEVEL
 	)
+
+
+func _complete_floor1_survey() -> void:
+	if _changing_floor:
+		return
+	_changing_floor = true
+	_player.locked = true
+	GameState.attune_floor(1)
+	_floor.anchor.set_attuned(true)
+	if _floor.descent != null:
+		_floor.descent.unseal()
+	GameState.delve.record_scout_complete()
+	SaveManager.auto_save()
+
+	AudioManager.play_sfx("level_up", 0.02, -2.5)
+	AudioManager.play_sfx("skill_cast_crystal", 0.03, -4.0)
+	_add_shake(0.22)
+	CombatVFX3D.spawn_self_pulse(self, _floor.anchor.position, 5.5, StratumAnchor3D.ATTUNED_COLOR)
+	CombatVFX3D.spawn_self_pulse(self, _floor.anchor.position + Vector3(0.0, 0.5, 0.0), 4.0, Color(0.42, 0.94, 1.0))
+
+	var ruin_name := String(DelveTracker.get_ruin_def(GameState.delve.current_ruin_id).get("name", "the ruin"))
+	var spec_n := GameState.delve.get_specialists().size()
+	_hud.show_toast(
+		"%s Survey Complete! Guild Camp deployed (%d specialist%s) · Returning to Camp..." % [
+			ruin_name, spec_n, "" if spec_n == 1 else "s"
+		],
+		StratumAnchor3D.ATTUNED_COLOR,
+		MobileHUD.ToastPriority.LEVEL
+	)
+	await get_tree().create_timer(1.25).timeout
+	await _hud.fade_to(1.0, FADE_SECONDS)
+	_load_floor(0, false)
+	if not _in_title_menu and not _inspect_mode:
+		SaveManager.auto_save()
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	_player.locked = false
+	_hud.show_toast("Delve Camp Established · Speak with your Guild Crew & take on Delve Tasks!", Color(1.0, 0.86, 0.50), MobileHUD.ToastPriority.LEVEL)
+	await _hud.fade_to(0.0, FADE_SECONDS)
+	_changing_floor = false
 
 
 ## Death penalty: lose all equipped gear & carried backpack, then wake back in Chalkhead Town.

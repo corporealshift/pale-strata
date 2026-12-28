@@ -481,11 +481,11 @@
         {
           "id": "scout_the_foundations",
           "name": "First Light Below",
-          "brief": "Nobody goes deeper until Floor 1 is charted. Reach its Stratum Anchor, and look hard at anything the builders left behind.",
+          "brief": "Nobody goes deeper until Floor 1 is surveyed. Inspect a Relic hidden in the ruin, then ignite the Floor 1 Survey Anchor to deploy Camp.",
           "objective": {
             "type": "ruin_scouted",
             "ruin_id": "chalk_foundations",
-            "text": "Attune the Floor 1 Anchor in Chalk Foundations"
+            "text": "Inspect a Relic & complete the Floor 1 Survey Anchor"
           },
           "finding": "Camp is up. What you turned up on Floor 1 decides who the Guild can persuade to join it."
         },
@@ -504,7 +504,7 @@
           "id": "find_the_second_line",
           "name": "The Second Line",
           "brief": "The valve feeds two pipes. The other one ends under the eastern overlook, where the Shelf fell in.",
-          "objective": { "type": "ruin_scouted", "ruin_id": "collapsed_cistern", "text": "Scout Floor 1 of the Collapsed Cistern" },
+          "objective": { "type": "ruin_scouted", "ruin_id": "collapsed_cistern", "text": "Inspect a Relic & complete the Cistern Floor 1 Survey" },
           "finding": "The cistern did not burst. Its supports were let go, one after another."
         },
         {
