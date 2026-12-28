@@ -97,15 +97,65 @@ Make combat on Floor 2+ and boss chambers genuinely memorable and tactically var
 
 ---
 
+## Workstream 5 — Expanded Active Skill Roster (9+ New Mechanically Distinct Skills)
+
+Currently `game/data/skills.json` has 19 skills (~6 per class). Expand every class with **3 new, distinct active skills** (9 total, wired into `skills.json`, `player_3d.gd`, `combat_vfx_3d.gd`, and unlockable via floor Skill Tablets / level progression / Camp quests):
+
+- **Delver (3 new skills):**
+  1. **`battering_charge`** (*Breach Charge* — Quake/Melee gap-closer): Dash forward along aim direction, slamming through enemies, knocking back & heavy-staggering everything in the path, smashing breakables along the way.
+  2. **`shatterbrand`** (*Shatterbrand* — Melee/Quake execution): Heavy overhead strike that deals bonus damage (`+45%`) against staggered or `<50% HP` foes and applies an Armor-Sunder debuff (`+20%` damage taken for 5s).
+  3. **`aftershock_totem`** (*Seismic Pillar* — Quake/Zone): Plant a pulsing stone spike at target location that emits 3 rhythmic ground shockwaves over 4.5s, staggering nearby enemies.
+- **Resonant (3 new skills):**
+  1. **`chain_resonance`** (*Chain Resonance* — Harmonic/Chain): Fires a singing crystal arc that jumps to up to 3 additional nearby enemies (`-15%` damage per bounce), refunding energy per unique target struck.
+  2. **`void_cadence`** (*Lithic Pull* — Harmonic/Control): Creates a resonant implosion at aimed location that pulls nearby enemies inward, applies Slow, and detonates after 0.6s.
+  3. **`monolith_beacon`** (*Tuning Spire* — Harmonic/Summon): Conjures a glowing harmonic crystal obelisk for 6s that periodically zaps the nearest enemy with quartz bolts and grants `+20%` energy regen while you stand near it.
+- **Surveyor (3 new skills):**
+  1. **`shale_mine`** (*Shale Charge* — Precision/Trap): Toss an unstable blasting charge onto the floor; arms in 0.4s and explodes in a high-crit shrapnel blast when an enemy steps close (or after 3s).
+  2. **`grapple_vault`** (*Hook Vault* — Precision/Mobility): Fire a barbed line toward aim; deals crisp puncture damage and vaults backward (or dashes past if close), leaving enemies briefly slowed.
+  3. **`piercing_barrage`** (*Serrated Fan* — Precision/Burst): Fires 5 rapid piercing bolts in a tight cone/burst with elevated crit chance and bleed-like DoT ticks over 3s.
+
+Also ensure:
+- Every new skill has crisp `CombatVFX3D` visuals (reusing/composing arcs, bolts, shockwave rings, ground decals, floating crystal spires), proper `class_energy_cost` scaling, damage affinity tags, and unlock paths (drop via Skill Tablets on Floors 1–5 + automatic unlock milestones on level-up so players reliably see them!).
+- Update `DataLoader` / `run_logic_tests.gd` validation so all new skills are covered cleanly.
+
+---
+
+## Workstream 6 — Visual Branching Feat Tree, Build-Defining Keystones & Respec
+
+Turn the flat perk list in `game/data/perks.json` + `game/src/ui/character_modal.gd` into a **real, readable branching Feat Tree** tailored to each class!
+
+1. **Structured 3-Branch × 4-Tier Tree per Class (`game/data/perks.json`)**
+   - Add explicit tree metadata fields to every perk (keeping 100% backward compatibility with all existing perk IDs & `requires_perks`!):
+     - `"branch"`: e.g., for Delver: `"breaker"` (Quake/Offense), `"bulwark"` (Guard/Defense), `"excavator"` (Utility/Stagger); for Resonant: `"cascade"` (Harmonic/AoE), `"conduit"` (Energy/Sustain), `"aegis"` (Ward/Control); for Surveyor: `"marksman"` (Crit/Bolts), `"trapper"` (Snares/Mines), `"strider"` (Mobility/Tonics).
+     - `"tier"`: `1` (Root), `2` (Mid-branch, requires Tier 1 parent), `3` (Specialization, requires Tier 2 parent), `4` (Build-Defining **Keystone** Capstone!).
+     - `"keystone": true` on Tier 4 capstones, with optional `"exclusive_group"` (or high prerequisite depth so picking a branch feels genuinely strategic!).
+   - Expand each class from ~12 perks to **16–18 feats** (including **3 distinct Tier 4 Keystones per class**, e.g.:
+     - Delver Keystones: *Tectonic Juggernaut* (Quake hits grant stacking Fortify + huge slam AoE), *Living Bastion* (Guard reflects massive damage + thorns shockwave), *Breaker's Momentum* (kills reset Charge/Slam cooldowns & restore HP/Energy).
+     - Resonant Keystones: *Harmonic Singularity* (casting at >75% Energy triggers a free double-pulse nova), *Endless Choir* (crit Harmonic hits chain + refund 35% energy), *Crystalline Sanctuary* (Ward absorbs extra hit & explodes in frost/quartz shards).
+     - Surveyor Keystones: *Deadeye Cascade* (crits fire a free follow-up barbed bolt + reduce cooldowns), *Sap-Master* (mines/snares arm instantly, hold +1 charge & shred armor), *Phantom Stride* (dashing grants 100% crit on next shot + brief untargetable window).
+   - Wire any new Keystone modifier keys cleanly in `DataLoader` (`VALID_MODIFIERS`), `GameState`, and `Player3D`!
+2. **Interactive Visual Feat Tree UI (`game/src/ui/feat_tree_page.gd` + `character_modal.gd`)**
+   - Replace the flat perk list with a dedicated **`FEATS`** tab (or visual tree panel inside `CharacterModal`) that draws:
+     - **3 named branch columns** with colored branch headers (e.g., *Breaker* · *Bulwark* · *Excavator*),
+     - **4 tier rows** (Tier I → Tier II → Tier III → Keystone),
+     - **Drawn connector lines** (`_draw()` on a background `Control` linking parent `requires_perks` nodes to child nodes — glowing gold when unlocked, crisp slate when available, dim when locked!),
+     - **Touch-friendly feat nodes** showing icon/badge, short name, rank pips (`2/3`), lock/available/maxed border styling, plus a **sticky bottom/side Inspector card** showing the selected feat's full description, prerequisites, current vs. next-rank stats, and a big **`UNLOCK / RANK UP`** button!
+3. **Camp Feat Respec**
+   - Allow players to **Respec Feats** at Archivist Orin (in Town or Camp) for a modest Gold fee (e.g., `50g + 25g × level`), refunding all spent perk points cleanly so players can freely experiment with branches & keystones!
+
+---
+
 ## Strict Invariants & Testing Requirements
 
-1. **Backward-Compatible Saves:** Old saves without `temper_level`, `town_quests`, `camp_blessing`, or `pending_survey_chart` MUST load cleanly with zero errors.
-2. **All Existing Tests Must Stay 100% Green:** Do not break any of the existing `1587` checks in `tools/tests/run_logic_tests.gd`.
+1. **Backward-Compatible Saves:** Old saves without `temper_level`, `town_quests`, `camp_blessing`, `pending_survey_chart`, or new perk/skill IDs MUST load cleanly with zero errors.
+2. **All Existing Tests Must Stay 100% Green:** Do not break any of the existing `1587` checks in `tools/tests/run_logic_tests.gd` (note: keep all existing perk IDs and existing skill IDs valid!).
 3. **Add Comprehensive New Unit Tests:** Extend `tools/tests/run_logic_tests.gd` with dedicated test blocks for:
    - Specialist services (tempering caps/costs/stat scaling, affix reforging validity, Survey Chart consumption, Camp Blessings),
    - Town quests & Act transitions (accept/progress/claim/save round-trip),
    - Elite modifier application & drop guarantees + Boss variant selection,
-   - Cursed chest state machine & deterministic Floor Anomaly rolling.
+   - Cursed chest state machine & deterministic Floor Anomaly rolling,
+   - All 9 new skills (cooldowns, energy costs, tags, unlockable & castable),
+   - Feat Tree integrity (every perk has valid `branch`, `tier`, valid `requires_perks` acyclic graph, Keystone mechanics & Feat Respec gold deduction + full point refund).
 4. **Godot `.uid` & Class Cache Hygiene:** Whenever you add a new `.gd` file with `class_name`, run `godot --headless --path game --import` so Godot updates `.godot/global_script_class_cache.cfg` and generates its `.uid` file, and commit the `.uid` file alongside the script.
 5. **Never stage `docs/models_raw/` or temporary files.**
 6. **Mandatory Final Verification Before Finishing:**
