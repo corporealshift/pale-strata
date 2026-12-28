@@ -1018,7 +1018,7 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 		{
 			"name": "31-boss-drowned-regulator.png", "floor": 11, "mode": "qa_boss_closeup", "class_id": "delver",
 			"ruin": "sluice_vaults", "boss_id": "verdigris_leviathan",
-			"cam": Vector3(6.2, 4.3, 8.2), "look": Vector3(0.0, 2.15, 0.0),
+			"cam": Vector3(2.6, 4.0, 8.6), "look": Vector3(0.0, 2.05, 0.0),
 		},
 		{
 			"name": "32-boss-choir-sovereign.png", "floor": 3, "mode": "qa_boss_closeup", "class_id": "delver",

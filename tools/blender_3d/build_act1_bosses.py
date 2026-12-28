@@ -192,7 +192,8 @@ def build_pbr_maps(ref_path: str, stem: str, emission_mode: str, is_metal: bool)
     bg_col = np.median(corners, axis=0)
     dist = np.linalg.norm(rgb - bg_col[None, None, :], axis=2)
     sat = np.max(rgb, axis=2) - np.min(rgb, axis=2)
-    cand = (dist < 0.095) & (sat < 0.075)
+    is_white_studio = float(np.mean(bg_col)) > 0.85
+    cand = (dist < (0.18 if is_white_studio else 0.095)) & (sat < (0.09 if is_white_studio else 0.075))
 
     bg_mask = np.zeros((size, size), dtype=bool)
     q = collections.deque()
@@ -213,40 +214,54 @@ def build_pbr_maps(ref_path: str, stem: str, emission_mode: str, is_metal: bool)
                 bg_mask[ny, nx] = True
                 q.append((ny, nx))
 
-    # Also treat enclosed pure-white studio pockets (between weapon shaft & leg, inside wheel spokes)
-    # as background so they get cleanly inpainted from adjacent textured armor instead of white patches!
-    if float(np.mean(bg_col)) > 0.88:
-        pure_white_pockets = (rgb.min(axis=2) > 0.88) & (sat < 0.055)
+    # For white-studio renders, also mask enclosed white/light-grey pockets (between weapon shaft
+    # & leg, inside sluice wheel spokes, under chimneys) so zero background ever leaks onto geometry!
+    if is_white_studio:
+        pure_white_pockets = (rgb.min(axis=2) > 0.74) & (sat < 0.065)
         bg_mask |= pure_white_pockets
 
     fg = ~bg_mask
     fg_eroded = fg.copy()
-    for _ in range(2):
+    erode_iters = 5 if is_white_studio else 2
+    for _ in range(erode_iters):
         p = np.pad(fg_eroded, 1, mode="constant", constant_values=False)
         fg_eroded = p[1:-1, 1:-1] & p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
     ys, xs = np.where(fg)
     y0, y1 = int(ys.min()), int(ys.max())
     x0, x1 = int(xs.min()), int(xs.max())
 
-    filled = rgb.copy()
-    valid = fg_eroded.copy()
-    for _ in range(28):
+    # Full outward dilation across the entire cropped bounding box so 0% white background remains
+    crop_rgb = rgb[y0 : y1 + 1, x0 : x1 + 1].copy()
+    crop_valid = fg_eroded[y0 : y1 + 1, x0 : x1 + 1].copy()
+    crop_fg = fg[y0 : y1 + 1, x0 : x1 + 1].copy()
+    filled = crop_rgb.copy()
+    valid = crop_valid.copy()
+    for _ in range(256):
         need = ~valid
         if not need.any():
             break
         acc = np.zeros_like(filled)
-        cnt = np.zeros((size, size), dtype=np.float32)
+        cnt = np.zeros(valid.shape, dtype=np.float32)
         for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
             sv = np.roll(np.roll(valid, dy, axis=0), dx, axis=1)
             sc = np.roll(np.roll(filled, dy, axis=0), dx, axis=1)
+            if dy == -1:
+                sv[-1, :] = False
+            elif dy == 1:
+                sv[0, :] = False
+            if dx == -1:
+                sv[:, -1] = False
+            elif dx == 1:
+                sv[:, 0] = False
             acc += sc * sv[:, :, None]
             cnt += sv.astype(np.float32)
         upd = need & (cnt > 0.5)
+        if not upd.any():
+            break
         filled[upd] = acc[upd] / cnt[upd, None]
         valid[upd] = True
 
-    crop = filled[y0 : y1 + 1, x0 : x1 + 1]
-    crop = np.clip(np.power(np.clip(crop, 0.0, 1.0), 1.10) * 0.96, 0.0, 1.0)
+    crop = np.clip(np.power(np.clip(filled, 0.0, 1.0), 1.10) * 0.96, 0.0, 1.0)
     ch, cw, _ = crop.shape
     crop_rgba = np.ones((ch, cw, 4), dtype=np.float32)
     crop_rgba[:, :, :3] = crop
@@ -291,7 +306,7 @@ def build_pbr_maps(ref_path: str, stem: str, emission_mode: str, is_metal: bool)
     save_arr(rough_arr, rough_path, non_color=True)
 
     r_, g_, b_ = crop[:, :, 0], crop[:, :, 1], crop[:, :, 2]
-    fg_crop = fg[y0 : y1 + 1, x0 : x1 + 1].astype(np.float32)
+    fg_crop = crop_fg.astype(np.float32)
     em_arr = np.ones((ch, cw, 4), dtype=np.float32)
     if emission_mode == "cyan":
         mask = np.clip((np.minimum(g_, b_) - r_ * 1.05) * 4.8 * (b_ > 0.42), 0.0, 1.0) * fg_crop
@@ -312,20 +327,39 @@ def build_pbr_maps(ref_path: str, stem: str, emission_mode: str, is_metal: bool)
         em_arr[:, :, :3] = 0.0
     save_arr(em_arr, em_path)
 
-    return albedo_path, normal_path, rough_path, em_path
+    return albedo_path, normal_path, rough_path, em_path, crop_fg
 
 
 def apply_projected_material(obj: bpy.types.Object, cfg: dict) -> None:
-    albedo_p, normal_p, rough_p, em_p = build_pbr_maps(
+    albedo_p, normal_p, rough_p, em_p, crop_fg = build_pbr_maps(
         cfg["ref_img"], cfg["id"], cfg["emission_mode"], cfg["is_metal"]
     )
     mesh = obj.data
-    u_vals = [v.co.x for v in mesh.vertices]
-    z_vals = [v.co.z for v in mesh.vertices]
-    u0, u1 = min(u_vals), max(u_vals)
-    z0, z1 = min(z_vals), max(z_vals)
-    du = max(1e-4, u1 - u0)
+    coords = np.array([[v.co.x, v.co.y, v.co.z] for v in mesh.vertices], dtype=np.float32)
+    ch, cw = crop_fg.shape
+    z0, z1 = float(coords[:, 2].min()), float(coords[:, 2].max())
     dz = max(1e-4, z1 - z0)
+    vy = np.clip(((1.0 - (coords[:, 2] - z0) / dz) * (ch - 1)).astype(np.int32), 0, ch - 1)
+
+    # Auto-align horizontal projection yaw (-32..+32 deg) so weapons, chimneys, and limbs
+    # match the reference painting silhouette dead-on!
+    best_ang = 0.0
+    best_score = -1.0
+    for deg in range(-32, 34, 2):
+        rad = math.radians(deg)
+        u_raw = coords[:, 0] * math.cos(rad) + coords[:, 1] * math.sin(rad)
+        u0_t, u1_t = float(u_raw.min()), float(u_raw.max())
+        vx = np.clip(((u_raw - u0_t) / max(1e-4, u1_t - u0_t) * (cw - 1)).astype(np.int32), 0, cw - 1)
+        score = float(crop_fg[vy, vx].mean())
+        if score > best_score:
+            best_score = score
+            best_ang = rad
+    print(f"  {cfg['id']}: auto-aligned proj yaw = {math.degrees(best_ang):.1f} deg (silhouette match {best_score*100:.1f}%)")
+
+    ca, sa = math.cos(best_ang), math.sin(best_ang)
+    u_vals = coords[:, 0] * ca + coords[:, 1] * sa
+    u0, u1 = float(u_vals.min()), float(u_vals.max())
+    du = max(1e-4, u1 - u0)
 
     if not mesh.uv_layers:
         mesh.uv_layers.new(name="UVMap")
@@ -333,7 +367,7 @@ def apply_projected_material(obj: bpy.types.Object, cfg: dict) -> None:
     for poly in mesh.polygons:
         for li in poly.loop_indices:
             v = mesh.vertices[mesh.loops[li].vertex_index].co
-            u = (v.x - u0) / du
+            u = ((v.x * ca + v.y * sa) - u0) / du
             vv = (v.z - z0) / dz
             uv_layer[li].uv = (max(0.005, min(0.995, u)), max(0.005, min(0.995, vv)))
 
