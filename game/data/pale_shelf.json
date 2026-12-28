@@ -1,0 +1,521 @@
+{
+  "schema_version": 1,
+  "rho_hook_note": "The outer Pale Shelf: everything beyond the nine handcrafted valleys in overworld_builder.gd. rho can write more. Coordinates are metres, [x, z], north is negative z. Every zone is a rectangle joined to others by 'passes' that reach at least 2 m into both. 'trails' are painted footpaths. props are [kit:model, x, z, turn, scale, blocking radius]; kits are wild, ow, s1 and npc. Landmarks give gold and XP once per character. DataLoader checks names, and the overworld combat test walks everywhere.",
+  "zones": [
+    {
+      "id": "drovers_rest",
+      "name": "Drover's Rest",
+      "rect": [40, 42, 38, 34],
+      "props": [
+        ["ow:RuinedSupplyWagon", 64, 64, 40, 1, 1.35],
+        ["s1:CampTent", 68, 57, -60, 1, 1.5],
+        ["s1:CampfirePit", 61, 58, 0, 1, 0.95],
+        ["ow:CalcifiedWell", 52, 67, 0, 1, 1.3],
+        ["npc:TimberFenceSpan", 47, 69, 10, 1, 0],
+        ["ow:TrailCairn", 46, 53, 0, 1, 0.6]
+      ],
+      "packs": [{"pos": [66, 49], "kinds": ["husk", "stalker"], "hp": 0.6}],
+      "trails": [[[8, 57], [29, 58], [44, 57], [60, 53], [76, 48]]],
+      "landmarks": [
+        {
+          "id": "drovers_well",
+          "name": "The Drovers' Well",
+          "pos": [52, 67],
+          "reach": 7,
+          "gold": 20,
+          "xp": 30,
+          "text": "Forty rope grooves in the lip, all worn from the inside."
+        }
+      ],
+      "crates": [[70, 66], [48, 48]]
+    },
+    {
+      "id": "dust_farms",
+      "name": "The Dust Farms",
+      "rect": [92, 20, 44, 36],
+      "props": [
+        ["ow:FrontierHouse", 124, 46, -150, 1, 3.4],
+        ["npc:TimberFenceSpan", 108, 43, 0, 1, 0],
+        ["npc:TimberFenceSpan", 112, 43, 0, 1, 0],
+        ["ow:CalcifiedWell", 103, 49, 0, 1, 1.3],
+        ["s1:FallenStatue", 125, 28, 35, 1, 1.3],
+        ["s1:GnarledRoots", 101, 28, 0, 1.2, 1.0]
+      ],
+      "packs": [{"pos": [110, 32], "kinds": ["husk", "husk", "spitter"], "hp": 0.72}, {"pos": [126, 37], "kinds": ["stalker", "arbalest"], "hp": 0.72}],
+      "trails": [[[76, 48], [92, 47], [106, 40], [114, 28], [114, 12]], [[106, 40], [114, 50], [116, 66]]],
+      "landmarks": [
+        {
+          "id": "last_farmhouse",
+          "name": "The Last Farmhouse",
+          "pos": [119, 41],
+          "reach": 7,
+          "gold": 30,
+          "xp": 45,
+          "text": "The table is laid for six. The chalk on the plates is a finger deep and nobody has disturbed it."
+        }
+      ],
+      "chest": [131, 50, -140],
+      "crates": [[98, 52], [130, 26]]
+    },
+    {
+      "id": "long_barrow",
+      "name": "The Long Barrow",
+      "rect": [96, 70, 42, 34],
+      "props": [
+        ["s1:MegalithArch", 117, 96, 0, 1.2, 0],
+        ["s1:StoneSarcophagus", 106, 92, 80, 1, 1.4],
+        ["s1:StoneSarcophagus", 128, 92, 100, 1, 1.4],
+        ["s1:BrokenPillar", 109, 84, 0, 1, 0.7],
+        ["s1:BrokenPillar", 125, 84, 0, 1, 0.7],
+        ["s1:AncientBrazier", 112, 97, 0, 1, 0.6],
+        ["s1:AncientBrazier", 122, 97, 0, 1, 0.6]
+      ],
+      "packs": [{"pos": [117, 86], "kinds": ["dredger", "acolyte", "husk"], "hp": 0.85, "elite": true}, {"pos": [128, 77], "kinds": ["husk", "stalker"], "hp": 0.8}],
+      "trails": [[[116, 66], [116, 78], [117, 92]]],
+      "landmarks": [
+        {
+          "id": "long_barrow",
+          "name": "The Long Barrow",
+          "pos": [117, 93],
+          "reach": 7,
+          "gold": 50,
+          "xp": 70,
+          "text": "A family tomb with one name carved forty times. The last carving is still bright."
+        }
+      ],
+      "chest": [134, 99, -150],
+      "waystone": [102, 76]
+    },
+    {
+      "id": "bell_orchard",
+      "name": "The Bell Orchard",
+      "rect": [94, -34, 46, 36],
+      "props": [
+        ["ow:AncientGnarledTree", 118, -18, 0, 1.3, 1.6],
+        ["ow:AncientGnarledTree", 104, -26, 120, 1.1, 1.4],
+        ["ow:AncientGnarledTree", 131, -26, 220, 1.1, 1.4],
+        ["ow:AncientGnarledTree", 130, -7, 60, 1.1, 1.4],
+        ["npc:GuildBannerPost", 100, -3, 0, 1, 0.4]
+      ],
+      "packs": [{"pos": [110, -10], "kinds": ["stalker", "stalker", "spitter"], "hp": 0.78}, {"pos": [126, -15], "kinds": ["husk", "acolyte"], "hp": 0.78}],
+      "trails": [[[68, -6], [83, -6], [98, -8], [112, -12], [114, 0], [114, 12]], [[112, -12], [111, -24], [118, -32], [118, -50]]],
+      "landmarks": [
+        {
+          "id": "bell_tree",
+          "name": "The Bell Tree",
+          "pos": [118, -18],
+          "reach": 7,
+          "gold": 30,
+          "xp": 45,
+          "text": "Somebody hung a bell for every miner who did not come up. There is no wind today. They ring anyway."
+        }
+      ],
+      "shrine": ["resonant", 135, -15],
+      "crates": [[99, -29]]
+    },
+    {
+      "id": "glass_field",
+      "name": "The Glass Field",
+      "rect": [96, -86, 44, 38],
+      "props": [
+        ["s1:GiantCrystalIncursion", 122, -70, 20, 1.2, 2.2],
+        ["s1:QuartzCluster", 110, -76, 0, 1.2, 0.9],
+        ["s1:QuartzCluster", 132, -62, 80, 1.4, 1],
+        ["s1:QuartzCluster", 128, -79, 140, 1.1, 0.9],
+        ["s1:QuartzCluster", 105, -60, 200, 1.2, 0.9]
+      ],
+      "packs": [
+        {"pos": [113, -66], "kinds": ["spitter", "spitter", "acolyte"], "hp": 0.85},
+        {"pos": [130, -72], "kinds": ["colossus", "stalker"], "hp": 0.88, "elite": true}
+      ],
+      "trails": [[[118, -50], [115, -62], [108, -74], [102, -84], [101, -98]]],
+      "landmarks": [
+        {
+          "id": "glass_heart",
+          "name": "The Glass Heart",
+          "pos": [118, -66],
+          "reach": 7,
+          "gold": 45,
+          "xp": 65,
+          "text": "A splinter of the Second Stratum, come up through the grass like a tooth. The ground around it is warm."
+        }
+      ],
+      "chest": [135, -82, -135]
+    },
+    {
+      "id": "wind_gap",
+      "name": "The Wind Gap",
+      "rect": [62, -132, 44, 36],
+      "props": [
+        ["ow:NaturalStoneArch", 84, -114, 0, 1.3, 0],
+        ["ow:LayeredMesaRock", 72, -126, 30, 1.1, 2.4],
+        ["ow:LayeredMesaRock", 98, -125, -20, 1.1, 2.4],
+        ["npc:RuinedWatchtower", 74, -103, 30, 1, 2.2],
+        ["ow:TrailCairn", 92, -105, 0, 1, 0.6]
+      ],
+      "packs": [
+        {"pos": [91, -116], "kinds": ["arbalest", "arbalest", "husk"], "hp": 0.88},
+        {"pos": [76, -118], "kinds": ["stalker", "stalker", "stalker"], "hp": 0.85}
+      ],
+      "trails": [[[101, -98], [96, -107], [84, -115], [66, -116], [40, -117]]],
+      "landmarks": [
+        {
+          "id": "wind_gap",
+          "name": "The Whistling Arch",
+          "pos": [84, -114],
+          "reach": 7,
+          "gold": 30,
+          "xp": 45,
+          "text": "The arch holds one low note all day. Orin has it written down as a warning. Of what, he never says."
+        }
+      ],
+      "waystone": [100, -114]
+    },
+    {
+      "id": "high_shelf",
+      "name": "The High Shelf",
+      "rect": [-8, -138, 48, 36],
+      "props": [
+        ["wild:FlutedColumnStanding", 6, -126, 0, 1.1, 0.65],
+        ["wild:FlutedColumnStanding", 14, -129, 0, 1.1, 0.65],
+        ["wild:FlutedColumnStanding", 22, -126, 0, 1.1, 0.65],
+        ["wild:FlutedColumnFallen", 28, -122, 30, 1, 0.95],
+        ["s1:FallenStatue", 14, -109, 90, 1.2, 1.5],
+        ["ow:WeatheredObelisk", -2, -108, 0, 1.1, 0.85]
+      ],
+      "packs": [{"pos": [4, -117], "kinds": ["colossus", "acolyte"], "hp": 0.9}, {"pos": [27, -113], "kinds": ["husk", "stalker", "arbalest"], "hp": 0.9}],
+      "trails": [[[40, -117], [26, -117], [13, -117], [-4, -118], [-24, -117]], [[13, -117], [18, -126], [16, -143], [16, -150]]],
+      "landmarks": [
+        {
+          "id": "high_shelf",
+          "name": "The High Shelf",
+          "pos": [14, -123],
+          "reach": 7,
+          "gold": 45,
+          "xp": 65,
+          "text": "From here you can see that the canyon is not a canyon. It is a step, and there are others."
+        }
+      ],
+      "shrine": ["mending", 35, -132],
+      "crates": [[34, -107]]
+    },
+    {
+      "id": "moonwell",
+      "name": "Moonwell Hollow",
+      "rect": [-6, -176, 44, 30],
+      "props": [
+        ["s1:RuinedFountain", 16, -162, 0, 1.3, 2.2],
+        ["s1:RuinedCourtyardTree", 2, -168, 0, 1.2, 1.3],
+        ["s1:StrataShrine", 30, -168, -30, 1.1, 1.2],
+        ["s1:QuartzCluster", 8, -155, 30, 1, 0.8],
+        ["s1:QuartzCluster", 26, -156, 130, 1, 0.8]
+      ],
+      "packs": [
+        {"pos": [16, -154], "kinds": ["dredger", "spitter", "acolyte"], "hp": 0.95, "elite": true},
+        {"pos": [28, -162], "kinds": ["stalker", "stalker"], "hp": 0.9}
+      ],
+      "trails": [[[16, -150], [15, -157]]],
+      "landmarks": [
+        {
+          "id": "moonwell",
+          "name": "The Moonwell",
+          "pos": [16, -158],
+          "reach": 7,
+          "gold": 80,
+          "xp": 110,
+          "text": "The water is clear all the way down, and the way down has stairs in it."
+        }
+      ],
+      "chest": [33, -172, -140],
+      "waystone": [1, -152]
+    },
+    {
+      "id": "pilgrims_stair",
+      "name": "Pilgrims' Stair",
+      "rect": [-58, -130, 40, 34],
+      "props": [
+        ["s1:MegalithArch", -38, -124, 0, 1.1, 0],
+        ["wild:FlutedColumnStanding", -44, -120, 0, 1, 0.65],
+        ["wild:FlutedColumnStanding", -32, -120, 0, 1, 0.65],
+        ["s1:FallenStatue", -50, -125, 50, 1, 1.3],
+        ["npc:WayShrineAlcove", -25, -125, -20, 1, 1.1],
+        ["s1:RuinedPewBench", -46, -105, 20, 1, 0.8],
+        ["s1:RuinedPewBench", -41, -103, -10, 1, 0.8]
+      ],
+      "packs": [{"pos": [-36, -109], "kinds": ["acolyte", "husk", "husk"], "hp": 0.86}, {"pos": [-52, -113], "kinds": ["spitter", "stalker"], "hp": 0.84}],
+      "trails": [[[-24, -117], [-36, -115], [-52, -107], [-66, -106], [-82, -103]], [[-36, -115], [-38, -123]]],
+      "landmarks": [
+        {
+          "id": "pilgrims_stair",
+          "name": "The Pilgrims' Stair",
+          "pos": [-38, -121],
+          "reach": 7,
+          "gold": 30,
+          "xp": 45,
+          "text": "The steps are worn hollow in the middle, going down. The ones for coming back up look new."
+        }
+      ],
+      "crates": [[-28, -102]]
+    },
+    {
+      "id": "hanging_stones",
+      "name": "Field of Hanging Stones",
+      "rect": [-120, -116, 46, 38],
+      "props": [
+        ["s1:MegalithArch", -104, -100, 30, 1.1, 0],
+        ["s1:MegalithArch", -92, -92, -40, 1.1, 0],
+        ["ow:WeatheredObelisk", -98, -108, 0, 1.4, 1],
+        ["ow:WeatheredObelisk", -110, -92, 40, 1.3, 1],
+        ["ow:WeatheredObelisk", -85, -109, 80, 1.3, 1],
+        ["ow:LimestoneCrag", -114, -110, 0, 1, 2]
+      ],
+      "packs": [
+        {"pos": [-97, -98], "kinds": ["colossus", "spitter"], "hp": 0.92, "elite": true},
+        {"pos": [-110, -84], "kinds": ["stalker", "arbalest"], "hp": 0.86},
+        {"pos": [-82, -88], "kinds": ["husk", "husk", "stalker"], "hp": 0.84}
+      ],
+      "trails": [[[-82, -103], [-93, -101], [-100, -90], [-102, -78], [-102, -60]]],
+      "landmarks": [
+        {
+          "id": "hanging_stones",
+          "name": "The Hanging Stones",
+          "pos": [-98, -103],
+          "reach": 7,
+          "gold": 50,
+          "xp": 70,
+          "text": "Eleven stones in a ring. The twelfth is a hole of exactly the right size."
+        }
+      ],
+      "chest": [-79, -83, 140],
+      "shrine": ["resonant", -115, -101]
+    },
+    {
+      "id": "burial_terraces",
+      "name": "The Burial Terraces",
+      "rect": [-128, -62, 44, 34],
+      "props": [
+        ["s1:StoneSarcophagus", -114, -53, 0, 1, 1.4],
+        ["s1:StoneSarcophagus", -108, -53, 0, 1, 1.4],
+        ["s1:StoneSarcophagus", -94, -34, 90, 1, 1.4],
+        ["s1:BreachedWall", -119, -57, 0, 1, 1.6],
+        ["s1:AncientBrazier", -111, -49, 0, 1, 0.6],
+        ["ow:SubsidenceCrack", -92, -52, 40, 1, 0]
+      ],
+      "packs": [{"pos": [-108, -42], "kinds": ["dredger", "husk"], "hp": 0.88}, {"pos": [-94, -46], "kinds": ["acolyte", "stalker", "stalker"], "hp": 0.84}],
+      "trails": [
+        [[-102, -60], [-101, -46], [-103, -34], [-104, -14]],
+        [[-101, -46], [-86, -42], [-75, -42], [-58, -40]],
+        [[-101, -46], [-118, -43], [-132, -44], [-142, -44]]
+      ],
+      "landmarks": [
+        {
+          "id": "terraces",
+          "name": "The Unmarked Graves",
+          "pos": [-111, -49],
+          "reach": 7,
+          "gold": 30,
+          "xp": 45,
+          "text": "The company buried its own here. The headstones face the wrong way, as if to keep an eye on something downhill."
+        }
+      ],
+      "crates": [[-123, -34]]
+    },
+    {
+      "id": "shelfs_edge",
+      "name": "The Shelf's Edge",
+      "rect": [-164, -60, 30, 32],
+      "props": [
+        ["ow:NaturalStoneArch", -153, -44, 90, 1.2, 0],
+        ["s1:CampTent", -143, -34, 150, 1, 1.5],
+        ["s1:CampfirePit", -147, -38, 0, 1, 0.95],
+        ["npc:GuildBannerPost", -150, -34, 0, 1, 0.4]
+      ],
+      "packs": [{"pos": [-146, -50], "kinds": ["arbalest", "colossus"], "hp": 0.92, "elite": true}],
+      "trails": [[[-142, -44], [-153, -45]]],
+      "landmarks": [
+        {
+          "id": "shelfs_edge",
+          "name": "The Edge of the Shelf",
+          "pos": [-154, -44],
+          "reach": 7,
+          "gold": 70,
+          "xp": 100,
+          "text": "The Pale Shelf ends here. Below is cloud, and under the cloud, very faintly, lamps."
+        }
+      ],
+      "chest": [-159, -55, 60],
+      "waystone": [-140, -55]
+    },
+    {
+      "id": "salt_pans",
+      "name": "The Salt Pans",
+      "rect": [-122, -14, 44, 36],
+      "props": [
+        ["ow:LayeredMesaRock", -114, -6, 20, 1, 2.3],
+        ["ow:LayeredMesaRock", -86, 13, 70, 0.9, 2.1],
+        ["ow:RuinedSupplyWagon", -98, 12, -20, 1, 1.35],
+        ["ow:PlateauAgave", -107, 12, 0, 1.2, 0],
+        ["ow:PlateauAgave", -90, -6, 90, 1.2, 0],
+        ["ow:SubsidenceCrack", -110, 3, 60, 1, 0]
+      ],
+      "packs": [{"pos": [-96, 2], "kinds": ["spitter", "spitter"], "hp": 0.72}, {"pos": [-112, 12], "kinds": ["husk", "stalker"], "hp": 0.72}],
+      "trails": [[[-49, 3], [-71, 4], [-88, 4], [-102, 5], [-104, -14]], [[-102, 5], [-100, 20], [-99, 38]]],
+      "landmarks": [
+        {
+          "id": "salt_wagon",
+          "name": "The Salt Caravan",
+          "pos": [-98, 8],
+          "reach": 7,
+          "gold": 30,
+          "xp": 45,
+          "text": "Nine wagons left Chalkhead with salt. Here is one of them, facing home."
+        }
+      ],
+      "crates": [[-94, 14], [-102, 15], [-117, -1]]
+    },
+    {
+      "id": "shepherds_fold",
+      "name": "Shepherd's Fold",
+      "rect": [-118, 36, 46, 34],
+      "props": [
+        ["ow:FrontierHouse", -109, 60, 140, 0.9, 3.2],
+        ["npc:TimberFenceSpan", -94, 61, 0, 1, 0],
+        ["npc:TimberFenceSpan", -90, 61, 0, 1, 0],
+        ["npc:TimberFenceSpan", -86, 61, 0, 1, 0],
+        ["ow:AncientGnarledTree", -83, 43, 0, 1.1, 1.4],
+        ["ow:MossyBoulderCluster", -112, 42, 0, 1, 1.4]
+      ],
+      "packs": [{"pos": [-92, 46], "kinds": ["stalker", "stalker"], "hp": 0.7}, {"pos": [-103, 50], "kinds": ["husk", "spitter"], "hp": 0.7}],
+      "trails": [[[-99, 38], [-95, 52], [-80, 55], [-66, 56], [-46, 54]], [[-95, 52], [-98, 64], [-98, 77], [-97, 88]]],
+      "landmarks": [
+        {
+          "id": "shepherds_fold",
+          "name": "The Empty Fold",
+          "pos": [-90, 57],
+          "reach": 7,
+          "gold": 25,
+          "xp": 35,
+          "text": "The gate is latched from outside. Whatever was in here got out without opening it."
+        }
+      ],
+      "shrine": ["mending", -77, 65],
+      "crates": [[-103, 64]]
+    },
+    {
+      "id": "kiln_hollow",
+      "name": "Kiln Hollow",
+      "rect": [-118, 84, 42, 30],
+      "props": [
+        ["ow:SmithForge", -104, 104, 160, 1, 1.8],
+        ["ow:LimestoneCrag", -112, 92, 0, 0.9, 1.8],
+        ["s1:WeaponRack", -97, 105, 180, 1, 0.8],
+        ["s1:RuinedTable", -91, 103, 20, 1, 1],
+        ["ow:MossyBoulderCluster", -82, 106, 0, 1, 1.4]
+      ],
+      "packs": [
+        {"pos": [-100, 96], "kinds": ["dredger", "husk", "spitter"], "hp": 0.85, "elite": true},
+        {"pos": [-85, 94], "kinds": ["stalker", "acolyte"], "hp": 0.8}
+      ],
+      "trails": [[[-97, 88], [-97, 98]]],
+      "landmarks": [
+        {
+          "id": "cold_kiln",
+          "name": "The Cold Kiln",
+          "pos": [-101, 99],
+          "reach": 7,
+          "gold": 50,
+          "xp": 70,
+          "text": "They burned chalk here for the town walls. The last load is still inside, and it has hands."
+        }
+      ],
+      "chest": [-81, 99, -120],
+      "waystone": [-88, 88]
+    },
+    {
+      "id": "old_quarry",
+      "name": "The Old Quarry",
+      "rect": [-62, 34, 30, 34],
+      "props": [
+        ["ow:LimestoneCrag", -55, 60, 0, 1.1, 2.1],
+        ["ow:LayeredMesaRock", -38, 62, 40, 1, 2.3],
+        ["s1:StoneRubble", -45, 46, 0, 1.2, 0.9],
+        ["s1:BreachedWall", -55, 42, 60, 1, 1.6],
+        ["ow:SubsidenceCrack", -42, 56, 10, 1, 0]
+      ],
+      "packs": [{"pos": [-49, 54], "kinds": ["husk", "husk"], "hp": 0.6}, {"pos": [-42, 42], "kinds": ["stalker"], "hp": 0.6}],
+      "trails": [[[-46, 54], [-44, 48], [-37, 40], [-29, 39], [-14, 34], [0, 33]]],
+      "landmarks": [
+        {
+          "id": "old_quarry",
+          "name": "The Giant's Shoulder",
+          "pos": [-51, 57],
+          "reach": 7,
+          "gold": 25,
+          "xp": 35,
+          "text": "They cut the town's walls out of this face, and stopped the day they uncovered a shoulder."
+        }
+      ],
+      "crates": [[-57, 49], [-37, 55]]
+    }
+  ],
+  "passes": [
+    {"a": "trailhead", "b": "drovers_rest", "center": [29, 58], "size": [26, 11], "along_x": true},
+    {"a": "drovers_rest", "b": "dust_farms", "center": [85, 48], "size": [18, 11], "along_x": true},
+    {"a": "dust_farms", "b": "long_barrow", "center": [116, 63], "size": [11, 18], "along_x": false},
+    {"a": "dust_farms", "b": "bell_orchard", "center": [114, 11], "size": [11, 22], "along_x": false},
+    {"a": "east_olive", "b": "bell_orchard", "center": [83, -6], "size": [26, 11], "along_x": true},
+    {"a": "bell_orchard", "b": "glass_field", "center": [118, -41], "size": [11, 18], "along_x": false},
+    {"a": "glass_field", "b": "wind_gap", "center": [101, -91], "size": [9, 14], "along_x": false},
+    {"a": "wind_gap", "b": "high_shelf", "center": [51, -116], "size": [26, 11], "along_x": true},
+    {"a": "high_shelf", "b": "moonwell", "center": [16, -142], "size": [9, 12], "along_x": false},
+    {"a": "high_shelf", "b": "pilgrims_stair", "center": [-13, -118], "size": [14, 11], "along_x": true},
+    {"a": "pilgrims_stair", "b": "hanging_stones", "center": [-66, -106], "size": [20, 11], "along_x": true},
+    {"a": "hanging_stones", "b": "burial_terraces", "center": [-102, -70], "size": [11, 20], "along_x": false},
+    {"a": "burial_terraces", "b": "shelfs_edge", "center": [-131, -44], "size": [10, 11], "along_x": true},
+    {"a": "burial_terraces", "b": "watchtower", "center": [-75, -42], "size": [22, 11], "along_x": true},
+    {"a": "burial_terraces", "b": "salt_pans", "center": [-104, -21], "size": [11, 18], "along_x": false},
+    {"a": "salt_pans", "b": "west_canyon", "center": [-71, 4], "size": [18, 11], "along_x": true},
+    {"a": "salt_pans", "b": "shepherds_fold", "center": [-100, 29], "size": [11, 18], "along_x": false},
+    {"a": "shepherds_fold", "b": "old_quarry", "center": [-67, 56], "size": [14, 11], "along_x": true},
+    {"a": "shepherds_fold", "b": "kiln_hollow", "center": [-98, 77], "size": [11, 18], "along_x": false},
+    {"a": "old_quarry", "b": "foothills", "center": [-29, 39], "size": [10, 9], "along_x": true}
+  ],
+  "landmarks": [
+    {
+      "id": "aqueduct",
+      "name": "The Broken Aqueduct",
+      "pos": [14, -3],
+      "reach": 7,
+      "gold": 20,
+      "xp": 30,
+      "text": "It carried water uphill. Nobody in Chalkhead has ever wanted to talk about that."
+    },
+    {
+      "id": "watchtower",
+      "name": "The Bluff Watchtower",
+      "pos": [-51, -33],
+      "reach": 7,
+      "gold": 25,
+      "xp": 35,
+      "text": "The lamp is lit every night. The guild pays nobody to light it."
+    },
+    {
+      "id": "crossroads",
+      "name": "The Column Crossroads",
+      "pos": [1, -37],
+      "reach": 7,
+      "gold": 20,
+      "xp": 30,
+      "text": "Four roads once met here. One of them went down."
+    },
+    {
+      "id": "terrace_shrine",
+      "name": "The Terrace Alcove",
+      "pos": [61, -6],
+      "reach": 7,
+      "gold": 20,
+      "xp": 30,
+      "text": "Offerings of olive stones, counted out in elevens."
+    }
+  ]
+}

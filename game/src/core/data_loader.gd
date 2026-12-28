@@ -5,6 +5,9 @@ var classes_by_id: Dictionary = {}
 var skills_by_id: Dictionary = {}
 var regions_by_id: Dictionary = {}
 var perks_by_id: Dictionary = {}
+## The outer Pale Shelf: zones, passes and landmarks
+var pale_shelf: Dictionary = {}
+var landmarks: Array = []
 ## class id -> its feat branches, in the order they are shown
 var feat_branches: Dictionary = {}
 var item_slots: Array[String] = []
@@ -68,6 +71,7 @@ func reload_all() -> void:
 	for entry in strata_doc.get("regions", []):
 		regions_by_id[String(entry["id"])] = entry
 
+	_load_pale_shelf()
 	var perks_doc := _load_json("res://data/perks.json")
 	for entry in perks_doc.get("perks", []):
 		perks_by_id[String(entry["id"])] = entry
@@ -184,6 +188,25 @@ func get_branch_def(perk: Dictionary) -> Dictionary:
 
 func get_branch_color(perk: Dictionary) -> Color:
 	return Color(String(get_branch_def(perk).get("color_hex", "#e6dcc0")))
+
+
+func _load_pale_shelf() -> void:
+	pale_shelf = _load_json("res://data/pale_shelf.json")
+	landmarks = pale_shelf.get("landmarks", []).duplicate()
+	var zone_ids: Array = OverworldBuilder.ZONES.map(func(zone: Dictionary) -> String: return zone["id"])
+	for zone: Dictionary in pale_shelf.get("zones", []):
+		zone_ids.append(zone["id"])
+		landmarks.append_array(zone.get("landmarks", []))
+	for link: Dictionary in pale_shelf.get("passes", []):
+		if not zone_ids.has(link["a"]) or not zone_ids.has(link["b"]):
+			push_error("DataLoader: pass %s - %s leads nowhere" % [link["a"], link["b"]])
+
+
+func get_landmark_def(landmark_id: String) -> Dictionary:
+	for landmark: Dictionary in landmarks:
+		if landmark["id"] == landmark_id:
+			return landmark
+	return {}
 
 
 func _validate_skills() -> void:

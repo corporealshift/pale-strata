@@ -7,6 +7,8 @@ extends RefCounted
 ## dark cypresses, sagebrush & wild lavender, a broken aqueduct waterfall & creek
 ## gorge, a hilltop ruined watchtower, classical fluted columns, and 2 cliffside
 ## temple ruin entrances (Stratum I: Chalk Foundations & Collapsed Cistern).
+## The nine valleys below are the handcrafted middle. Sixteen more lie around them, described in
+## data/pale_shelf.json and built by _build_wilds().
 
 const WILD_KIT := "res://assets/models/wilderness_kit.glb"
 const OW_KIT := "res://assets/models/overworld_kit.glb"
@@ -75,6 +77,75 @@ const CREEK_PATH: Array[Vector2] = [
 const BRIDGE_CENTER := Vector3(5.74, 0.0, 2.34)
 const BRIDGE_YAW_DEG := 114.0
 
+## Terrain reaches this far, well past the last valley so its edge is never on screen
+const BOUNDS := Rect2(-204.0, -216.0, 384.0, 368.0)
+const CHUNKS := 8
+const CELLS_PER_CHUNK := 32
+## Shapes near a point are looked up in cells of this size, so distances stay cheap to ask for.
+const LOOKUP_CELL := 16.0
+## Distances beyond this are not told apart: nothing depends on them.
+const FAR := 26.0
+
+static var _zones: Array[Dictionary] = []
+static var _passes: Array[Dictionary] = []
+static var _trails: Array[Array] = []
+## Vector2i -> { rects: Array[Rect2], trails: PackedVector2Array of segment ends }
+static var _lookup: Dictionary = {}
+
+
+## The nine handcrafted valleys, then the wilds.
+static func get_zones() -> Array[Dictionary]:
+	_prepare()
+	return _zones
+
+
+static func _prepare() -> void:
+	if not _zones.is_empty():
+		return
+	_zones.assign(ZONES)
+	_passes.assign(PASSES)
+	_trails.assign(TRAIL_PATHS)
+	for wild: Dictionary in DataLoader.pale_shelf.get("zones", []):
+		var rect: Array = wild["rect"]
+		_zones.append({"id": wild["id"], "name": wild["name"], "rect": Rect2(rect[0], rect[1], rect[2], rect[3]), "wild": wild})
+		for trail: Array in wild["trails"]:
+			_trails.append(trail.map(func(at: Array) -> Vector2: return Vector2(at[0], at[1])))
+	var ids := _zones.map(func(zone: Dictionary) -> String: return zone["id"])
+	for link: Dictionary in DataLoader.pale_shelf.get("passes", []):
+		_passes.append({
+			"a": ids.find(link["a"]), "b": ids.find(link["b"]), "along_x": link["along_x"],
+			"center": _to_ground(link["center"]), "size": Vector2(link["size"][0], link["size"][1]),
+		})
+
+
+static func _to_ground(at: Array) -> Vector3:
+	return Vector3(at[0], 0.0, at[1])
+
+
+static func _near(x: float, z: float) -> Dictionary:
+	var cell := Vector2i(floori(x / LOOKUP_CELL), floori(z / LOOKUP_CELL))
+	if _lookup.has(cell):
+		return _lookup[cell]
+	var area := Rect2(Vector2(cell) * LOOKUP_CELL, Vector2.ONE * LOOKUP_CELL)
+	var rects: Array[Rect2] = []
+	# 4 m more than FAR, because valley edges are bent by up to 3.5 m.
+	for zone in _zones:
+		if area.grow(FAR + 4.0).intersects(zone["rect"]):
+			rects.append(zone["rect"])
+	for link in _passes:
+		var center: Vector3 = link["center"]
+		var rect := Rect2(Vector2(center.x, center.z) - link["size"] * 0.5, link["size"])
+		if area.grow(FAR + 4.0).intersects(rect):
+			rects.append(rect)
+	var segments: PackedVector2Array = []
+	for trail in _trails:
+		for i in range(trail.size() - 1):
+			if area.grow(8.0).intersects(Rect2(trail[i], Vector2.ZERO).expand(trail[i + 1]).grow(0.1)):
+				segments.append(trail[i])
+				segments.append(trail[i + 1])
+	_lookup[cell] = {"rects": rects, "trails": segments}
+	return _lookup[cell]
+
 
 static func build(run_seed: int, player: Player3D) -> StratumFloor:
 	var floor_map := StratumFloor.new()
@@ -82,21 +153,22 @@ static func build(run_seed: int, player: Player3D) -> StratumFloor:
 	floor_map.floor_number = -1
 	floor_map.item_level = 1
 	floor_map.player = player
+	_prepare()
 
-	for zdef in ZONES:
+	for zdef in _zones:
 		floor_map.rooms.append({"rect": zdef["rect"], "kind": {"id": "overworld", "zone": zdef["id"]}})
 	floor_map.start_room = 0
 	floor_map.anchor_room = 2
 	floor_map.exit_room = 8
 
-	for lnk in PASSES:
+	for lnk in _passes:
 		var c: Vector3 = lnk["center"]
 		var sz: Vector2 = lnk["size"]
 		var along_x: bool = bool(lnk["along_x"])
 		var ra_idx: int = int(lnk["a"])
 		var rb_idx: int = int(lnk["b"])
-		var ra: Rect2 = ZONES[ra_idx]["rect"]
-		var rb: Rect2 = ZONES[rb_idx]["rect"]
+		var ra: Rect2 = _zones[ra_idx]["rect"]
+		var rb: Rect2 = _zones[rb_idx]["rect"]
 		var pa := Vector3(clampf(c.x, ra.position.x + 2.0, ra.end.x - 2.0), 0.0, clampf(c.z, ra.position.y + 2.0, ra.end.y - 2.0))
 		var pb := Vector3(clampf(c.x, rb.position.x + 2.0, rb.end.x - 2.0), 0.0, clampf(c.z, rb.position.y + 2.0, rb.end.y - 2.0))
 		floor_map.bridges.append({
@@ -109,7 +181,7 @@ static func build(run_seed: int, player: Player3D) -> StratumFloor:
 		floor_map.add_lane(pb, 2.5)
 	floor_map.build_navigation()
 
-	# 1. CONTINUOUS SCULPTED NATURAL TERRAIN (230m x 230m multi-layer splat shader — ZERO floor tiles!)
+	# 1. CONTINUOUS SCULPTED NATURAL TERRAIN (multi-layer splat shader — ZERO floor tiles!)
 	_build_sculpted_terrain(floor_map)
 
 	# 2. Load 3D Wilderness & Architectural Kits
@@ -201,14 +273,7 @@ static func build(run_seed: int, player: Player3D) -> StratumFloor:
 	_place_kit(floor_map, ow_kit, "WeatheredObelisk", Vector3(-39.5, 0.0, -24.5), 14.0)
 	_add_post(floor_map, Vector3(-39.5, 0.0, -24.5), 0.85)
 
-	var west_chest := TreasureChest3D.new()
-	west_chest.position = Vector3(-58.0, 0.0, -22.5)
-	west_chest.interact_point = west_chest.position
-	west_chest.rotation_degrees.y = 40.0
-	floor_map.add_child(west_chest)
-	floor_map.chests.append(west_chest)
-	floor_map.extra_interactables.append(west_chest)
-	_add_post(floor_map, west_chest.position, 0.85)
+	_place_chest(floor_map, s1_kit, Vector3(-58.0, 0.0, -22.5), 40.0)
 
 	# =========================================================================
 	# LANDMARK 5 & 6: EAST OLIVE TERRACES & COLLAPSED CISTERN SIDE RUIN
@@ -237,14 +302,7 @@ static func build(run_seed: int, player: Player3D) -> StratumFloor:
 	floor_map.extra_interactables.append(side_ruin)
 	floor_map.add_lane(side_ruin.position, 2.6)
 
-	var east_chest := TreasureChest3D.new()
-	east_chest.position = Vector3(65.5, 0.0, -34.0)
-	east_chest.interact_point = east_chest.position
-	east_chest.rotation_degrees.y = -65.0
-	floor_map.add_child(east_chest)
-	floor_map.chests.append(east_chest)
-	floor_map.extra_interactables.append(east_chest)
-	_add_post(floor_map, east_chest.position, 0.85)
+	_place_chest(floor_map, s1_kit, Vector3(65.5, 0.0, -34.0), -65.0)
 
 	# =========================================================================
 	# LANDMARK 7: ANCIENT COLUMN CROSSROADS (Classical Ruins & Resonant Shrine)
@@ -299,26 +357,24 @@ static func build(run_seed: int, player: Player3D) -> StratumFloor:
 		Vector3(9.5, 0.0, 35.2), Vector3(-36.5, 0.0, 5.0), Vector3(-48.0, 0.0, -32.0),
 		Vector3(46.0, 0.0, 12.0), Vector3(58.5, 0.0, -38.0), Vector3(-11.5, 0.0, -63.0),
 	]:
-		var is_barrel := rng.randf() < 0.45
-		var src := s1_kit.find_child("BreakableBarrel" if is_barrel else "BreakableCrate", true, false) as Node3D if s1_kit != null else null
-		if src != null:
-			var vis := src.duplicate() as Node3D
-			vis.rotation_degrees.y = rng.randf_range(0.0, 360.0)
-			var brk := BreakableProp3D.new()
-			brk.position = crate_pos
-			brk.setup(vis, "barrel" if is_barrel else "crate")
-			floor_map.add_child(brk)
-			floor_map.add_prop(crate_pos, 0.52)
+		_place_crate(floor_map, s1_kit, crate_pos, rng)
 
 	# =========================================================================
 	# 3. MONUMENTAL COLORADO-GREEK STRATIFIED CLIFFS, CANYON RIM & ROCK FORMATIONS
 	# =========================================================================
+	var kits := {"wild": wild_kit, "ow": ow_kit, "s1": s1_kit, "npc": npc_kit}
+	_build_wilds(floor_map, kits, rng)
 	_place_canyon_cliffs_and_flora(floor_map, wild_kit, ow_kit, rng)
 
 	# Drifting golden sunlit highland pollen motes
 	var ow_pollen := WorldParticles.create_surface_pollen()
 	ow_pollen.position = Vector3(0.0, 2.4, 0.0)
 	floor_map.add_child(ow_pollen)
+	var guide := WildsGuide.new()
+	guide.name = "WildsGuide"
+	guide.floor_map = floor_map
+	guide.pollen = ow_pollen
+	floor_map.add_child(guide)
 
 	# =========================================================================
 	# 4. BALANCED DIABLO-2 ACT-1 WILDERNESS PACING (NO IMPOSSIBLE WALLS AT LV.1!)
@@ -346,6 +402,7 @@ static func build(run_seed: int, player: Player3D) -> StratumFloor:
 		# Chalk Foundations Ruin Approach (balanced Lv.2-3 welcoming guard — NOT a Dredger brick wall!)
 		{"pos": Vector3(-2.0, 0.0, -64.5), "kinds": ["husk", "stalker", "spitter"], "hp": 0.74, "elite": false},
 	]
+	packs.append_array(_get_wild_packs())
 	for pk in packs:
 		var center: Vector3 = pk["pos"]
 		var kinds: Array = pk["kinds"]
@@ -369,80 +426,204 @@ static func build(run_seed: int, player: Player3D) -> StratumFloor:
 	return floor_map
 
 
+# --- The Wilds (data/pale_shelf.json) -----------------------------------------------------
+
+static func _build_wilds(floor_map: StratumFloor, kits: Dictionary, rng: RandomNumberGenerator) -> void:
+	for zone in _zones:
+		var wild: Dictionary = zone.get("wild", {})
+		if wild.is_empty():
+			continue
+		for prop: Array in wild["props"]:
+			var at := Vector3(prop[1], 0.0, prop[2])
+			var model := String(prop[0]).get_slice(":", 1)
+			_place_kit_scaled(floor_map, kits[String(prop[0]).get_slice(":", 0)], model, at, float(prop[3]), Vector3.ONE * float(prop[4]))
+			if float(prop[5]) > 0.0:
+				_add_post(floor_map, at, float(prop[5]))
+			else:
+				floor_map.add_lane(at, 2.5)
+			if model in ["CampfirePit", "AncientBrazier"]:
+				_add_light(floor_map, at + Vector3(0.0, 1.5, 0.0), Color(1.0, 0.64, 0.28), 2.2, 8.5)
+			elif model in ["GiantCrystalIncursion", "RuinedFountain", "StrataShrine"]:
+				_add_light(floor_map, at + Vector3(0.0, 2.2, 0.0), Color(0.40, 0.90, 1.0), 2.8, 11.0)
+		for landmark: Dictionary in wild["landmarks"]:
+			floor_map.add_lane(_to_ground(landmark["pos"]), 2.5)
+		if wild.has("chest"):
+			_place_chest(floor_map, kits["s1"], _to_ground(wild["chest"]), float(wild["chest"][2]))
+		if wild.has("shrine"):
+			var shrine := Shrine3D.new()
+			shrine.shrine_type = wild["shrine"][0]
+			shrine.position = Vector3(wild["shrine"][1], 0.0, wild["shrine"][2])
+			shrine.interact_point = shrine.position
+			floor_map.add_child(shrine)
+			floor_map.shrines.append(shrine)
+			floor_map.extra_interactables.append(shrine)
+			_add_post(floor_map, shrine.position, 0.95)
+		if wild.has("waystone"):
+			var at := _to_ground(wild["waystone"])
+			_place_kit(floor_map, kits["npc"], "WayShrineAlcove", at, 0.0)
+			_add_post(floor_map, at, 1.1)
+			_add_light(floor_map, at + Vector3(0.0, 1.8, 1.0), Color(0.62, 0.86, 1.0), 2.0, 8.0)
+			var stone := CampStation3D.new()
+			stone.position = at
+			stone.setup("waystone", "Waystone", "WALK BACK TO THE TRAILHEAD", Color(0.70, 0.90, 1.0), 2.9, 3.2)
+			floor_map.add_child(stone)
+			floor_map.extra_interactables.append(stone)
+		for crate: Array in wild.get("crates", []):
+			_place_crate(floor_map, kits["s1"], _to_ground(crate), rng)
+
+
+static func _get_wild_packs() -> Array[Dictionary]:
+	var packs: Array[Dictionary] = []
+	for zone in _zones:
+		for pack: Dictionary in zone.get("wild", {}).get("packs", []):
+			packs.append(pack.merged({"pos": _to_ground(pack["pos"])}, true))
+	return packs
+
+
+## Rock faces around the edge of each outer valley, leaving its passes open.
+static func _get_wild_cliffs(rng: RandomNumberGenerator) -> Array[Array]:
+	var result: Array[Array] = []
+	for zone in _zones:
+		if not zone.has("wild"):
+			continue
+		var rim: Rect2 = (zone["rect"] as Rect2).grow(4.5)
+		for side in range(4):
+			for along: float in [0.27, 0.73]:
+				var t := along + rng.randf_range(-0.1, 0.1)
+				var at := Vector2(rim.position.x + rim.size.x * t, rim.position.y if side == 0 else rim.end.y)
+				if side >= 2:
+					at = Vector2(rim.position.x if side == 2 else rim.end.x, rim.position.y + rim.size.y * t)
+				if _signed_walkable_dist(at.x, at.y) < 3.0:
+					continue
+				var yaw := (0.0 if side < 2 else 90.0) + rng.randf_range(-22.0, 22.0)
+				result.append([Vector3(at.x, 0.0, at.y), yaw, rng.randf_range(1.2, 1.6), rng.randf() < 0.6])
+	return result
+
+
+static func _place_chest(floor_map: StratumFloor, kit: Node3D, at: Vector3, yaw: float) -> void:
+	if kit == null:
+		return
+	var chest := TreasureChest3D.new()
+	chest.position = at
+	chest.rotation_degrees.y = yaw
+	chest.setup(kit.find_child("TreasureChestClosed", true, false).duplicate(), kit.find_child("TreasureChestOpen", true, false).duplicate())
+	floor_map.add_child(chest)
+	floor_map.chests.append(chest)
+	floor_map.extra_interactables.append(chest)
+	_add_post(floor_map, at, 0.85)
+
+
+static func _place_crate(floor_map: StratumFloor, kit: Node3D, at: Vector3, rng: RandomNumberGenerator) -> void:
+	var is_barrel := rng.randf() < 0.45
+	var src := kit.find_child("BreakableBarrel" if is_barrel else "BreakableCrate", true, false) as Node3D if kit != null else null
+	if src == null:
+		return
+	var vis := src.duplicate() as Node3D
+	vis.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+	var brk := BreakableProp3D.new()
+	brk.position = at
+	brk.setup(vis, "barrel" if is_barrel else "crate")
+	floor_map.add_child(brk)
+	floor_map.add_prop(at, 0.52)
+
+
 # --- Sculpted Continuous Terrain Mesh & Organic Cliff Collision --------------------------
 
 static func _build_sculpted_terrain(floor_map: StratumFloor) -> void:
-	const MIN_X := -116.0
-	const MAX_X := 116.0
-	const MIN_Z := -122.0
-	const MAX_Z := 110.0
-	const N := 156
-	var dx := (MAX_X - MIN_X) / float(N)
-	var dz := (MAX_Z - MIN_Z) / float(N)
+	const N := CHUNKS * CELLS_PER_CHUNK
+	var step := BOUNDS.size / float(N)
 
-	# Precompute heights & splat weights across the 117x117 grid
-	var heights := PackedFloat32Array()
-	var colors := PackedColorArray()
-	heights.resize((N + 1) * (N + 1))
-	colors.resize((N + 1) * (N + 1))
+	# Heights & splat weights, one extra row on each side so chunk edges get matching normals.
+	# Rows only read what _near() already looked up, so they can be shared out over the cores.
+	for cz in range(floori(BOUNDS.position.y / LOOKUP_CELL) - 1, ceili(BOUNDS.end.y / LOOKUP_CELL) + 1):
+		for cx in range(floori(BOUNDS.position.x / LOOKUP_CELL) - 1, ceili(BOUNDS.end.x / LOOKUP_CELL) + 1):
+			_near((cx + 0.5) * LOOKUP_CELL, (cz + 0.5) * LOOKUP_CELL)
+	const SIDE := N + 3
+	var rows: Array = []
+	rows.resize(SIDE)
+	var sculpt_row := func(iz: int) -> void:
+		var heights := PackedFloat32Array()
+		var colors := PackedColorArray()
+		var z := BOUNDS.position.y + (iz - 1) * step.y
+		for ix in range(SIDE):
+			var x := BOUNDS.position.x + (ix - 1) * step.x
+			var edge := _signed_walkable_dist(x, z)
+			var h := _terrain_height(x, z, edge)
+			heights.append(h)
+			colors.append(_get_ground_mix(x, z, h, edge))
+		rows[iz] = [heights, colors]
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(sculpt_row, SIDE))
 
-	for iz in range(N + 1):
-		var z := MIN_Z + float(iz) * dz
-		for ix in range(N + 1):
-			var x := MIN_X + float(ix) * dx
-			var idx := iz * (N + 1) + ix
-			var wd := _signed_walkable_dist(x, z)
-			var h := _terrain_height(x, z, wd)
-			heights[idx] = h
+	var mat := _make_terrain_material()
+	var terrain := Node3D.new()
+	terrain.name = "PaleShelfTerrain"
+	floor_map.add_child(terrain)
+	var indices: PackedInt32Array = []
+	const ROW := CELLS_PER_CHUNK + 1
+	for iz in range(CELLS_PER_CHUNK):
+		for ix in range(CELLS_PER_CHUNK):
+			var i0 := iz * ROW + ix
+			indices.append_array([i0, i0 + 1, i0 + ROW, i0 + 1, i0 + ROW + 1, i0 + ROW])
+	var meshes: Array = []
+	meshes.resize(CHUNKS * CHUNKS)
+	var build_chunk := func(chunk: int) -> void:
+		meshes[chunk] = _make_chunk_arrays(rows, indices, (chunk % CHUNKS) * CELLS_PER_CHUNK, (chunk / CHUNKS) * CELLS_PER_CHUNK, step)
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(build_chunk, CHUNKS * CHUNKS))
+	for arrays: Array in meshes:
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var chunk := MeshInstance3D.new()
+		chunk.mesh = mesh
+		chunk.material_override = mat
+		terrain.add_child(chunk)
 
-			var td := _dist_to_trails(Vector2(x, z))
-			var trail_w := clampf(1.0 - smoothstep(1.8, 4.4, td), 0.0, 1.0)
-			if h > 0.35:
-				trail_w *= clampf(1.0 - (h - 0.35) * 1.4, 0.0, 1.0)
+	# Continuous walkable ground physics floor (zero gaps anywhere!)
+	var middle := BOUNDS.get_center()
+	_add_collider(floor_map, Vector3(middle.x, -1.5, middle.y), Vector3(BOUNDS.size.x, 3.0, BOUNDS.size.y), StratumFloor.LAYER_SOLID)
+	_build_cliff_walls(floor_map)
 
-			var rock_w := clampf(smoothstep(0.15, 1.6, h), 0.0, 1.0)
-			# Natural limestone bedrock shelves peeking through the hills & canyon edges
-			var shelf_n := _fbm2(x * 0.07 + 4.1, z * 0.07 - 2.3)
-			if wd > -3.5 and shelf_n > 0.56:
-				rock_w = maxf(rock_w, smoothstep(0.56, 0.78, shelf_n) * 0.82)
 
-			var cd := _dist_to_polyline(Vector2(x, z), CREEK_PATH)
-			var creek_w := clampf(1.0 - smoothstep(2.2, 7.5, cd), 0.0, 1.0)
-			colors[idx] = Color(trail_w, rock_w, creek_w, 1.0)
+## Red: trail, green: rock, blue: creek bed.
+static func _get_ground_mix(x: float, z: float, h: float, edge: float) -> Color:
+	var trail_w := clampf(1.0 - smoothstep(1.8, 4.4, _dist_to_trails(Vector2(x, z))), 0.0, 1.0)
+	if h > 0.35:
+		trail_w *= clampf(1.0 - (h - 0.35) * 1.4, 0.0, 1.0)
+	var rock_w := clampf(smoothstep(0.15, 1.6, h), 0.0, 1.0)
+	# Natural limestone bedrock shelves peeking through the hills & canyon edges
+	var shelf_n := _fbm2(x * 0.07 + 4.1, z * 0.07 - 2.3)
+	if edge > -3.5 and shelf_n > 0.56:
+		rock_w = maxf(rock_w, smoothstep(0.56, 0.78, shelf_n) * 0.82)
+	var creek_w := clampf(1.0 - smoothstep(2.2, 7.5, _dist_to_creek(Vector2(x, z))), 0.0, 1.0)
+	return Color(trail_w, rock_w, creek_w, 1.0)
 
-	# Build indexed Triangle Mesh via SurfaceTool with smooth analytical terrain normals
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for iz in range(N + 1):
-		var z := MIN_Z + float(iz) * dz
-		for ix in range(N + 1):
-			var x := MIN_X + float(ix) * dx
-			var idx := iz * (N + 1) + ix
-			var h := heights[idx]
-			var hl := heights[iz * (N + 1) + maxi(0, ix - 1)]
-			var hr := heights[iz * (N + 1) + mini(N, ix + 1)]
-			var hd := heights[maxi(0, iz - 1) * (N + 1) + ix]
-			var hu := heights[mini(N, iz + 1) * (N + 1) + ix]
-			var nrm := Vector3((hl - hr) / (2.0 * dx), 1.0, (hd - hu) / (2.0 * dz)).normalized()
-			st.set_normal(nrm)
-			st.set_color(colors[idx])
-			st.set_uv(Vector2(x * 0.12, z * 0.12))
-			st.add_vertex(Vector3(x, h, z))
 
-	for iz in range(N):
-		for ix in range(N):
-			var i0 := iz * (N + 1) + ix
-			var i1 := i0 + 1
-			var i2 := i0 + (N + 1)
-			var i3 := i2 + 1
-			st.add_index(i0)
-			st.add_index(i1)
-			st.add_index(i2)
-			st.add_index(i1)
-			st.add_index(i3)
-			st.add_index(i2)
+static func _make_chunk_arrays(rows: Array, indices: PackedInt32Array, first_x: int, first_z: int, step: Vector2) -> Array:
+	var vertices: PackedVector3Array = []
+	var normals: PackedVector3Array = []
+	var colors: PackedColorArray = []
+	var uvs: PackedVector2Array = []
+	for iz in range(first_z + 1, first_z + CELLS_PER_CHUNK + 2):
+		var z := BOUNDS.position.y + (iz - 1) * step.y
+		var heights: PackedFloat32Array = rows[iz][0]
+		var before: PackedFloat32Array = rows[iz - 1][0]
+		var after: PackedFloat32Array = rows[iz + 1][0]
+		for ix in range(first_x + 1, first_x + CELLS_PER_CHUNK + 2):
+			var x := BOUNDS.position.x + (ix - 1) * step.x
+			vertices.append(Vector3(x, heights[ix], z))
+			normals.append(Vector3((heights[ix - 1] - heights[ix + 1]) / (2.0 * step.x), 1.0, (before[ix] - after[ix]) / (2.0 * step.y)).normalized())
+			colors.append(rows[iz][1][ix])
+			uvs.append(Vector2(x, z) * 0.12)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	return arrays
 
-	var mesh := st.commit()
+
+static func _make_terrain_material() -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = load(TERRAIN_SHADER)
 	mat.set_shader_parameter("soil_albedo", load("res://assets/textures/terrain_soil_albedo.png"))
@@ -455,30 +636,25 @@ static func _build_sculpted_terrain(floor_map: StratumFloor) -> void:
 	mat.set_shader_parameter("cliff_normal", load("res://assets/textures/terrain_cliff_normal.png"))
 	mat.set_shader_parameter("cliff_roughness", load("res://assets/textures/terrain_cliff_roughness.png"))
 
-	var terrain_mi := MeshInstance3D.new()
-	terrain_mi.name = "PaleShelfTerrain"
-	terrain_mi.mesh = mesh
-	terrain_mi.material_override = mat
-	floor_map.add_child(terrain_mi)
+	return mat
 
-	# Continuous walkable ground physics floor (zero gaps anywhere!)
-	_add_collider(floor_map, Vector3(0.0, -1.5, -6.0), Vector3(240.0, 3.0, 240.0), StratumFloor.LAYER_SOLID)
 
+static func _build_cliff_walls(floor_map: StratumFloor) -> void:
 	# Organic cliff-foot collision wall matching the exact sculpted hillside contours!
 	const COL_STEP := 3.5
-	var c_cols := int((MAX_X - MIN_X) / COL_STEP)
-	var c_rows := int((MAX_Z - MIN_Z) / COL_STEP)
+	var c_cols := int(BOUNDS.size.x / COL_STEP)
+	var c_rows := int(BOUNDS.size.y / COL_STEP)
 	var cliff_body := StaticBody3D.new()
 	cliff_body.name = "OrganicCliffWalls"
 	cliff_body.collision_layer = StratumFloor.LAYER_RAIL
 	cliff_body.collision_mask = 0
 	for rz in range(c_rows):
-		var z := MIN_Z + (float(rz) + 0.5) * COL_STEP
+		var z := BOUNDS.position.y + (float(rz) + 0.5) * COL_STEP
 		var run_start := -1
 		for rx in range(c_cols + 1):
 			var blocked := false
 			if rx < c_cols:
-				var x := MIN_X + (float(rx) + 0.5) * COL_STEP
+				var x := BOUNDS.position.x + (float(rx) + 0.5) * COL_STEP
 				var wd := _signed_walkable_dist(x, z)
 				# Block only cells outside the walkable valley perimeter (leaving interior 100% free!)
 				blocked = wd > 0.65 and wd < 9.0
@@ -486,7 +662,7 @@ static func _build_sculpted_terrain(floor_map: StratumFloor) -> void:
 				run_start = rx
 			elif not blocked and run_start >= 0:
 				var span_len := float(rx - run_start) * COL_STEP
-				var cx := MIN_X + (float(run_start) + float(rx - run_start) * 0.5) * COL_STEP
+				var cx := BOUNDS.position.x + (float(run_start) + float(rx - run_start) * 0.5) * COL_STEP
 				var cs := CollisionShape3D.new()
 				var bs := BoxShape3D.new()
 				bs.size = Vector3(span_len, 4.0, COL_STEP)
@@ -502,15 +678,9 @@ static func _build_sculpted_terrain(floor_map: StratumFloor) -> void:
 static func _signed_walkable_dist(x: float, z: float) -> float:
 	var wx := x + sin(z * 0.11) * 2.4 + cos(z * 0.23) * 1.1
 	var wz := z + cos(x * 0.10) * 2.4 + sin(x * 0.21) * 1.1
-	var best := INF
-	for zdef in ZONES:
-		var r: Rect2 = zdef["rect"]
-		best = minf(best, _sd_box(wx, wz, r))
-	for lnk in PASSES:
-		var c: Vector3 = lnk["center"]
-		var sz: Vector2 = lnk["size"]
-		var r := Rect2(c.x - sz.x * 0.5, c.z - sz.y * 0.5, sz.x, sz.y)
-		best = minf(best, _sd_box(wx, wz, r))
+	var best := FAR
+	for rect: Rect2 in _near(x, z)["rects"]:
+		best = minf(best, _sd_box(wx, wz, rect))
 	return best
 
 
@@ -524,7 +694,7 @@ static func _sd_box(x: float, z: float, r: Rect2) -> float:
 
 static func _terrain_height(x: float, z: float, walk_dist: float) -> float:
 	# Carve a natural rocky mountain streambed channel along CREEK_PATH (y = -1.15m trough, sloped rocky banks!)
-	var cd := _dist_to_polyline(Vector2(x, z), CREEK_PATH)
+	var cd := _dist_to_creek(Vector2(x, z))
 	var creek_carve := (1.0 - smoothstep(1.65, 4.35, cd)) * 1.18
 	if walk_dist <= 0.1:
 		return -creek_carve
@@ -700,11 +870,18 @@ static func _build_arched_bridge(floor_map: StratumFloor, wild_kit: Node3D) -> v
 		rail_body.add_child(rcs)
 
 
+## Exact up to 8 m from a trail; further out it only says "far".
 static func _dist_to_trails(p: Vector2) -> float:
 	var best := INF
-	for poly in TRAIL_PATHS:
-		best = minf(best, _dist_to_polyline(p, poly))
+	var segments: PackedVector2Array = _near(p.x, p.y)["trails"]
+	for i in range(0, segments.size(), 2):
+		best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, segments[i], segments[i + 1])))
 	return best
+
+
+static func _dist_to_creek(p: Vector2) -> float:
+	# All of the creek lies in this box.
+	return _dist_to_polyline(p, CREEK_PATH) if Rect2(-28.0, -27.0, 68.0, 49.0).has_point(p) else INF
 
 
 static func _dist_to_polyline(p: Vector2, pts: Array) -> float:
@@ -776,8 +953,12 @@ static func _place_canyon_cliffs_and_flora(floor_map: StratumFloor, wild_kit: No
 		[Vector3( 30.0, 0.0, 26.0), -48.0, 1.40, false],
 		[Vector3(-34.0, 0.0, 32.0), 42.0, 1.35, true],
 	]
+	cliff_anchors.append_array(_get_wild_cliffs(rng))
 	for ca in cliff_anchors:
 		var pos: Vector3 = ca[0]
+		# The wilds opened a way through where some of these used to stand.
+		if _signed_walkable_dist(pos.x, pos.z) < -1.5:
+			continue
 		var yaw: float = float(ca[1])
 		var sc: float = float(ca[2])
 		var use_hero: bool = bool(ca[3]) and has_hero_cliff
@@ -786,8 +967,8 @@ static func _place_canyon_cliffs_and_flora(floor_map: StratumFloor, wild_kit: No
 
 	# 2. Organic Wilderness Scatter across all 9 regions: Olive Groves, Slender Cypresses, Scree,
 	#    Sagebrush, Wild Lavender, Golden Scrub & Tall Dry Highland Grass!
-	for zi in range(ZONES.size()):
-		var zr: Rect2 = ZONES[zi]["rect"]
+	for zi in range(_zones.size()):
+		var zr: Rect2 = _zones[zi]["rect"]
 		var inner := zr.grow(-2.2)
 
 		# 2a. Gnarled Mediterranean Olive Trees (4–6 per region, keeping footpaths wide & open!)
@@ -825,7 +1006,7 @@ static func _place_canyon_cliffs_and_flora(floor_map: StratumFloor, wild_kit: No
 			var fx := rng.randf_range(inner.position.x, inner.end.x)
 			var fz := rng.randf_range(inner.position.y, inner.end.y)
 			# Keep dirt trails and the carved mountain stream bed completely clear of grass clumps!
-			if _dist_to_trails(Vector2(fx, fz)) < 2.25 or _dist_to_polyline(Vector2(fx, fz), CREEK_PATH) < 4.5:
+			if _dist_to_trails(Vector2(fx, fz)) < 2.25 or _dist_to_creek(Vector2(fx, fz)) < 4.5:
 				continue
 			var fpos := Vector3(fx, 0.0, fz)
 			var pick := rng.randf()
@@ -844,9 +1025,9 @@ static func _place_canyon_cliffs_and_flora(floor_map: StratumFloor, wild_kit: No
 				_place_kit_scaled(floor_map, wild_kit, "GoldenScrubBush", fpos, yaw, Vector3(sc, sc, sc))
 
 	# 3. Scenic Ridge-Top Cypresses, Olives & Distant Cliff Outcrops atop the surrounding hills!
-	for _hi in range(46):
-		var hx := rng.randf_range(-96.0, 96.0)
-		var hz := rng.randf_range(-102.0, 88.0)
+	for _hi in range(190):
+		var hx := rng.randf_range(BOUNDS.position.x + 20.0, BOUNDS.end.x - 20.0)
+		var hz := rng.randf_range(BOUNDS.position.y + 20.0, BOUNDS.end.y - 20.0)
 		var wd := _signed_walkable_dist(hx, hz)
 		if wd < 3.5 or wd > 24.0:
 			continue
@@ -868,7 +1049,7 @@ static func _pick_wild_spot(floor_map: StratumFloor, rect: Rect2, min_trail_dist
 		var z := rng.randf_range(rect.position.y, rect.end.y)
 		if _dist_to_trails(Vector2(x, z)) < min_trail_dist:
 			continue
-		if _dist_to_polyline(Vector2(x, z), CREEK_PATH) < 5.4:
+		if _dist_to_creek(Vector2(x, z)) < 5.4:
 			continue
 		var pt := Vector3(x, 0.0, z)
 		if floor_map.is_clear_for_spawn(pt, clearance):
@@ -969,7 +1150,10 @@ static func _place_kit(floor_map: StratumFloor, kit: Node3D, prop: String, pos: 
 static func _place_kit_scaled(floor_map: StratumFloor, kit: Node3D, prop: String, pos: Vector3, yaw: float, sc: Vector3) -> void:
 	if kit == null:
 		return
-	var src := kit.find_child(prop, true, false) as Node3D
+	# Models are direct children in every kit but a few; asking for the path first is far cheaper.
+	var src := kit.get_node_or_null(prop) as Node3D
+	if src == null:
+		src = kit.find_child(prop, true, false) as Node3D
 	if src == null:
 		return
 	var copy := src.duplicate() as Node3D

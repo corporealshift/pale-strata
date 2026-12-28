@@ -3,6 +3,7 @@ extends Node3D
 ## descent (floors 1+), darker subterranean lighting, player, camera, HUD, saves, and loot.
 ## Dev arguments (after --): --floor=N, --seed=N, --skip-menu, --visual-inspect=DIR.
 
+const TRAILHEAD := Vector3(0.0, 0.08, 60.0)
 const FADE_SECONDS: float = 0.28
 const CAM_BASE_OFFSET := Vector3(11.5, 16.5, 14.5)
 const STARTER_TABLETS: Dictionary = {
@@ -247,7 +248,13 @@ func _load_floor(floor_number: int, at_anchor: bool) -> void:
 			enemy.connect("killed", _on_enemy_killed)
 		_player.set_enemies(_floor.enemies)
 		_loot.enter_floor(_floor)
-		_player.place_at(Vector3(0.0, 0.08, 60.0), Vector3.FORWARD)
+		_player.place_at(TRAILHEAD, Vector3.FORWARD)
+		for i in range(_floor.rooms.size()):
+			if GameState.explored_zones.has(_floor.rooms[i]["kind"]["zone"]):
+				_floor.discovered_rooms[i] = true
+		var guide := _floor.get_node("WildsGuide") as WildsGuide
+		guide.zone_entered.connect(_on_zone_entered)
+		guide.landmark_reached.connect(_on_landmark_reached)
 	elif floor_number == 0:
 		_floor = CampBuilder.build()
 		add_child(_floor)
@@ -400,12 +407,41 @@ func _on_interact_requested() -> void:
 		_use_camp_station(target as CampStation3D)
 
 
+func _on_zone_entered(zone_name: String, is_new: bool) -> void:
+	if is_new:
+		_hud.show_toast(zone_name, Color(0.94, 0.88, 0.68), MobileHUD.ToastPriority.LEVEL)
+
+
+func _on_landmark_reached(landmark: Dictionary) -> void:
+	AudioManager.play_sfx("level_up", 0.03, -7.0)
+	CombatVFX3D.spawn_self_pulse(self, _player.global_position, 3.6, Color(1.0, 0.86, 0.50))
+	_hud.show_lore("%s  ·  +%dg  +%d XP" % [landmark["name"], int(landmark["gold"]), int(landmark["xp"])], landmark["text"])
+	SaveManager.auto_save()
+
+
+## Waystones save the walk home, not the walk out.
+func _walk_back() -> void:
+	if _changing_floor:
+		return
+	_changing_floor = true
+	_player.locked = true
+	await _hud.fade_to(1.0, FADE_SECONDS)
+	_player.place_at(TRAILHEAD, Vector3.BACK)
+	_camera_pivot.position = _player.position
+	await get_tree().physics_frame
+	_player.locked = false
+	await _hud.fade_to(0.0, FADE_SECONDS)
+	_changing_floor = false
+
+
 func _use_camp_station(station: CampStation3D) -> void:
 	match station.station_id:
 		"to_overworld":
 			_change_floor(-1, false)
 		"to_town":
 			_change_floor(-2, false)
+		"waystone":
+			_walk_back()
 		"ruin_chalk_foundations", "ruin_cistern":
 			var rid := DelveTracker.ruin_for_station(station.station_id)
 			if not rid.is_empty():
@@ -915,6 +951,10 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 			"cam": CAM_BASE_OFFSET * 0.72, "look": Vector3(0.0, 0.9, 0.0),
 		},
 		{
+			"name": "08_wilds.png", "floor": -1, "mode": "qa_wilds",
+			"cam": CAM_BASE_OFFSET * 1.3, "look": Vector3.ZERO,
+		},
+		{
 			"name": "05_feats_delver.png", "floor": 0, "mode": "qa_feats", "class_id": "delver", "feat": "avalanche",
 			"cam": CAM_BASE_OFFSET, "look": Vector3.ZERO,
 		},
@@ -1004,6 +1044,14 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 			_camera_pivot.position = Vector3(-1.5, 0.0, 1.5)
 			var maren := DelveTracker.get_crew_def("expedition_lead")
 			_hud.open_crew_dialogue(maren, "You find it, we haul it. That's the arrangement.", "FULL SURVEY BOARD", _hud.open_guild_crew)
+		elif mode == "qa_wilds":
+			# --at=x,z looks at any spot on the Pale Shelf
+			for arg in OS.get_cmdline_user_args():
+				if arg.begins_with("--at="):
+					var at := arg.substr(5).split_floats(",")
+					_player.place_at(Vector3(at[0], 0.08, at[1]), Vector3.BACK)
+					_camera_pivot.position = _player.position
+			(_floor.get_node("WildsGuide") as WildsGuide).check(_player.global_position)
 		elif mode == "qa_feats" or mode == "qa_sheet":
 			GameState.character_level = 9
 			GameState.unspent_perk_points = 12

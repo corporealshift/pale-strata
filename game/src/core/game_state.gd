@@ -83,6 +83,9 @@ var tonics: Dictionary = {}
 var active_buffs: Array[Dictionary] = []
 ## Strata anomaly of the floor being played, or "". Follows from the run's seed, so not saved.
 var floor_anomaly: String = ""
+## Pale Shelf landmarks stood at, and valleys walked into
+var found_landmarks: Array[String] = []
+var explored_zones: Array[String] = []
 var _feat_rules: Dictionary = {}
 var _buff_tick_accum: float = 0.0
 ## Bought from Vesper; the next charted floor spends it.
@@ -139,6 +142,9 @@ func init_character(class_id: String) -> void:
 	delve.reset()
 	codex.reset()
 	town_quests.reset()
+	found_landmarks.clear()
+	explored_zones.clear()
+	town_quests.record_landmarks(0)
 	floor_anomaly = ""
 	attuned_floors.clear()
 	stratum_1_cleared = false
@@ -238,6 +244,26 @@ func get_perk_lock_reason(perk_id: String) -> String:
 	if not options.is_empty() and not options.any(func(id: String) -> bool: return get_perk_rank(id) > 0):
 		return "Needs a confluence"
 	return ""
+
+
+## Pays out the first time only. True when it was new.
+func find_landmark(landmark_id: String) -> bool:
+	var landmark := DataLoader.get_landmark_def(landmark_id)
+	if landmark.is_empty() or found_landmarks.has(landmark_id):
+		return false
+	found_landmarks.append(landmark_id)
+	add_gold(int(landmark["gold"]))
+	grant_character_xp(int(landmark["xp"]))
+	town_quests.record_landmarks(found_landmarks.size())
+	return true
+
+
+## True the first time.
+func explore_zone(zone_id: String) -> bool:
+	if explored_zones.has(zone_id):
+		return false
+	explored_zones.append(zone_id)
+	return true
 
 
 func get_respec_cost() -> int:
@@ -830,6 +856,8 @@ func to_save_dict() -> Dictionary:
 		"delve": delve.to_dict(),
 		"codex": codex.to_dict(),
 		"town_quests": town_quests.to_dict(),
+		"found_landmarks": found_landmarks.duplicate(),
+		"explored_zones": explored_zones.duplicate(),
 		"gold": gold,
 		"tonics": tonics.duplicate(true),
 		"pending_survey_chart": pending_survey_chart,
@@ -915,6 +943,14 @@ func load_save_dict(data: Dictionary) -> void:
 	codex.from_dict(codex_dict if codex_dict is Dictionary else {})
 	var quests_dict: Variant = data.get("town_quests", {})
 	town_quests.from_dict(quests_dict if quests_dict is Dictionary else {})
+	found_landmarks.clear()
+	for id: Variant in data.get("found_landmarks", []):
+		if not DataLoader.get_landmark_def(str(id)).is_empty() and not found_landmarks.has(str(id)):
+			found_landmarks.append(str(id))
+	explored_zones.clear()
+	for id: Variant in data.get("explored_zones", []):
+		explored_zones.append(str(id))
+	town_quests.record_landmarks(found_landmarks.size())
 	gold = maxi(0, int(data.get("gold", 0)))
 
 	tonics.clear()

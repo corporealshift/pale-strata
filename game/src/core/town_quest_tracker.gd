@@ -18,6 +18,8 @@ static var _data: Dictionary = {}
 
 # quest_id -> { progress: int, claimed: bool }. A quest without an entry was never accepted.
 var _quests: Dictionary = {}
+## Kept here because landmarks found before a quest was taken count too
+var _landmarks_found: int = 0
 var _delve: DelveTracker
 
 
@@ -133,6 +135,7 @@ static func _is_in_place(goal: Dictionary, ruin: String, floor_number: int) -> b
 
 ## How many of the Pale Shelf's landmarks the player has stood at so far.
 func record_landmarks(found: int) -> void:
+	_landmarks_found = found
 	for quest in get_active():
 		if quest["objective"]["type"] == "landmarks":
 			_advance(quest, found - get_progress(quest["id"]))
@@ -140,6 +143,7 @@ func record_landmarks(found: int) -> void:
 
 ## Things that stay true once done count even when they happened before the quest.
 func _sync_states() -> void:
+	record_landmarks(_landmarks_found)
 	for quest in get_active():
 		var goal: Dictionary = quest["objective"]
 		var other: Dictionary = goal.get("or_guardian", {})

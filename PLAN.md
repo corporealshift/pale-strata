@@ -86,8 +86,18 @@ All art is generated programmatically / by AI agents using a hybrid 3D workflow:
 - [ ] **Floor 1 Scout Run & Ruin Secrets (`data/secrets.json`):** Entering a newly discovered ruin triggers a solo Floor 1 scout run; uncovering hidden Floor 1 secrets (Resonance Conduit, Alchemical Basin, Structural Ledger, Ossuary Slab) unlocks the Delve Camp and selects which **Archivist Guild Specialists** join the Expedition Lead, Field Smith, and Merchant.
 - [ ] **Dynamic Delve Crew, Guild Tasks & Quest Tracker:** Each specialist brings contextual Floors 2–4 tasks, field services, and rewards; completing a delve advances the 3-Act Guild mystery (*Dry Aqueducts → Subsidence → Ancients' Fate*) and opens new overworld leads (`rho`-ready JSON schema!).
 
+### M3.8: Campaign Depth & Elites — **DONE (awaiting on-device playtest)**
+- [x] **Camp services:** tempering, affix reforging, survey charts, camp blessings and the field still.
+- [x] **Chalkhead story quests** (`town_quests.json`), act briefings and act-aware townsfolk.
+- [x] **Named elites & bosses** (`encounters.json`): five modifiers and three distinct Guardian fights.
+- [x] **Cursed reliquaries & strata anomalies.**
+- [x] **Nine new skills** (three per class), found as tablets or learned at levels 3, 5 and 8.
+- [x] **Feat trees** (`perks.json`): five branches and about forty feats per class. Confluence feats join two branches, some feats change one skill, and fusions reward using two skills back to back. Orin resets them for gold.
+- [x] **The outer Pale Shelf** (`pale_shelf.json`): sixteen more valleys, landmarks, waystones.
+- [ ] Balance pass on a real phone: feat numbers, outer valley difficulty, frame rate on the Pale Shelf.
+
 ### M4: Region 1 Full Content, Classes & Stratum II (Copper Root)
 - [ ] **All 3 v1 Classes Playable:** Full class selection in Start Menu (`Delver`, `Resonant`, `Surveyor`) with class-specific visual kits and optional **Hardcore** toggle.
 - [ ] **Stratum II — Copper Root (Floors 5–8):** Oxidized copper aqueducts, phosphor-green lighting, and rigged 3D models from `docs/concept/monsters/` (`stratum_guardian_ref.jpg`, `verdigris_dredger_ref.jpg`, `ossuary_crawler_ref.jpg`).
-- [ ] **Elite / Champion Monster Packs & Cursed Events:** Modifier-tagged champion packs (*Quartz-Shelled*, *Frenzied*, *Vampiric*) and ambush vaults.
+- [x] **Elite / Champion Monster Packs & Cursed Events:** Modifier-tagged champion packs (*Quartz-Shelled*, *Frenzied*, *Vampiric*) and ambush vaults.
 - [ ] **`rho` Dynamic Narrative Hook:** Optional LAN/API integration generating contextual Guild crew field notes, dynamic rumors, and side bounties from the `game/data/` JSON schemas.

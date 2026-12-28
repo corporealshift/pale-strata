@@ -96,6 +96,44 @@
       },
       "thanks": "That's them all turned round to look. Good. Sit down before somebody makes a speech.",
       "reward": { "gold": 500, "shards": 15, "feat_points": 1, "gear": "unique" }
+    },
+    {
+      "id": "the_map_is_wrong",
+      "npc": "orin",
+      "name": "The Map Is Wrong",
+      "brief": "The company's map of the Pale Shelf stops where its surveyors stopped being paid. There is a good deal more out there, east past the terraces, west past the canyon. Walk it for me. Stand at whatever looks as if it has a name and I will find out what the name was.",
+      "objective": {
+        "type": "landmarks",
+        "count": 6,
+        "text": "Find landmarks on the Pale Shelf"
+      },
+      "thanks": "Six. And not one where the company drew it. I am beginning to think the map was right when they made it.",
+      "reward": {
+        "gold": 160,
+        "shards": 6,
+        "feat_points": 1
+      }
+    },
+    {
+      "id": "every_stone_named",
+      "npc": "orin",
+      "name": "Every Stone Named",
+      "brief": "You have the legs for it, so I will ask. All of it, out to the edge. My predecessor got as far as eighteen, and then he wrote that the nineteenth had found him.",
+      "objective": {
+        "type": "landmarks",
+        "count": 18,
+        "text": "Find landmarks on the Pale Shelf"
+      },
+      "needs": {
+        "quest": "the_map_is_wrong"
+      },
+      "thanks": "Then it is a stair. All of it. We have been living on the top step and calling it a country.",
+      "reward": {
+        "gold": 400,
+        "shards": 14,
+        "gear": "unique",
+        "feat_points": 2
+      }
     }
   ]
 }

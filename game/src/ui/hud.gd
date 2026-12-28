@@ -23,6 +23,7 @@ var _en_bar: ProgressBar
 var _info_label: Label
 var _fps_label: Label
 var _toast_label: Label
+var _lore_card: PanelContainer
 var _hp_flask_btn: Button
 var _en_flask_btn: Button
 var _tonic_buttons: Dictionary = {}
@@ -885,6 +886,35 @@ func show_toast(message: String, accent: Color, priority: int = ToastPriority.CO
 	_toast_label.add_theme_color_override("font_color", accent)
 	_toast_label.modulate.a = 1.0
 	_toast_timer = 3.2
+
+
+## A small card with a line of story, clear of the buttons. It fades by itself and never
+## catches a touch.
+func show_lore(title: String, text: String) -> void:
+	if is_instance_valid(_lore_card):
+		_lore_card.queue_free()
+	_lore_card = PanelContainer.new()
+	_lore_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lore_card.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_lore_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_lore_card.offset_top = 128.0
+	var style := UiKit.box(Color(0.05, 0.06, 0.085, 0.86), Color(0.66, 0.54, 0.32, 0.9), 1, 8)
+	style.set_content_margin_all(14.0)
+	_lore_card.add_theme_stylebox_override("panel", style)
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lore_card.add_child(column)
+	for line: Array in [[title, 17, UiKit.GOLD], [text, 15, UiKit.TEXT]]:
+		var label := UiKit.label(line[0], line[1], line[2])
+		label.custom_minimum_size.x = 440.0
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		column.add_child(label)
+	_root.add_child(_lore_card)
+	var fade := _lore_card.create_tween()
+	fade.tween_interval(6.0)
+	fade.tween_property(_lore_card, "modulate:a", 0.0, 0.8)
+	fade.tween_callback(_lore_card.queue_free)
 
 
 ## Displays the Stratum I completion summary overlay when ascending out of Floor 4.

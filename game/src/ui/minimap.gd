@@ -3,15 +3,20 @@ class_name DungeonMinimap
 ## Translucent Diablo-style fog-of-war minimap. Tracks discovered rooms, bridges,
 ## Stratum Anchor, Descent Stairs, Shrines, Chests, and player facing chevron.
 
+const LOCAL_VIEW := Vector2(150.0, 106.0)
+
 var floor_map: StratumFloor
 var player: Node3D
 var expanded: bool = false
 
 var _update_accum: float = 0.0
 var _bounds := Rect2()
+## The part of the world being shown
+var _view := Rect2()
 
 
 func _ready() -> void:
+	clip_contents = true
 	custom_minimum_size = Vector2(178.0, 134.0)
 	size = Vector2(178.0, 134.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -31,7 +36,7 @@ func set_floor(new_floor: StratumFloor, p_player: Node3D) -> void:
 
 func toggle_expanded() -> void:
 	expanded = not expanded
-	var target := Vector2(300.0, 224.0) if expanded else Vector2(178.0, 134.0)
+	var target := (Vector2(420.0, 330.0) if floor_map != null and floor_map.floor_number == -1 else Vector2(300.0, 224.0)) if expanded else Vector2(178.0, 134.0)
 	custom_minimum_size = target
 	size = target
 	queue_redraw()
@@ -68,15 +73,24 @@ func _reveal_around_player() -> void:
 				floor_map.discovered_rooms[r_idx] = true
 
 
+## The Pale Shelf is far too big for the small map, so that shows what is around the player and
+## the enlarged one shows everything.
+func _update_view() -> void:
+	_view = _bounds
+	if floor_map.floor_number == -1 and not expanded and is_instance_valid(player):
+		var at := Vector2(player.global_position.x, player.global_position.z)
+		_view = Rect2(at - LOCAL_VIEW * 0.5, LOCAL_VIEW)
+
+
 func _world_to_map(wx: float, wz: float) -> Vector2:
-	if _bounds.size.x <= 0.1 or _bounds.size.y <= 0.1:
+	if _view.size.x <= 0.1 or _view.size.y <= 0.1:
 		return size * 0.5
 	var pad := 14.0
 	var avail := size - Vector2(pad * 2.0, pad * 2.0)
-	var scale_f := minf(avail.x / _bounds.size.x, avail.y / _bounds.size.y)
-	var draw_sz := _bounds.size * scale_f
+	var scale_f := minf(avail.x / _view.size.x, avail.y / _view.size.y)
+	var draw_sz := _view.size * scale_f
 	var origin := (size - draw_sz) * 0.5
-	return origin + Vector2(wx - _bounds.position.x, wz - _bounds.position.y) * scale_f
+	return origin + Vector2(wx - _view.position.x, wz - _view.position.y) * scale_f
 
 
 func _draw() -> void:
@@ -88,9 +102,10 @@ func _draw() -> void:
 	if floor_map == null or floor_map.rooms.is_empty():
 		return
 
+	_update_view()
 	var pad := 14.0
 	var avail := size - Vector2(pad * 2.0, pad * 2.0)
-	var scale_f := minf(avail.x / maxf(1.0, _bounds.size.x), avail.y / maxf(1.0, _bounds.size.y))
+	var scale_f := minf(avail.x / maxf(1.0, _view.size.x), avail.y / maxf(1.0, _view.size.y))
 
 	var is_overworld := floor_map.floor_number == -1
 
@@ -129,6 +144,9 @@ func _draw() -> void:
 
 	# On the Overworld, draw discovered ruin entrances & Town Gate clearly!
 	if is_overworld:
+		for landmark: Dictionary in DataLoader.landmarks:
+			if GameState.found_landmarks.has(landmark["id"]):
+				draw_circle(_world_to_map(landmark["pos"][0], landmark["pos"][1]), 2.6, Color(1.0, 0.90, 0.62, 0.95))
 		for ex in floor_map.extra_interactables:
 			if ex is CampStation3D:
 				var cs := ex as CampStation3D
@@ -138,6 +156,8 @@ func _draw() -> void:
 				var ep := _world_to_map(cs.global_position.x, cs.global_position.z)
 				if cs.station_id == "to_town":
 					draw_rect(Rect2(ep - Vector2(3.5, 3.5), Vector2(7.0, 7.0)), Color(0.98, 0.84, 0.44, 0.96), true)
+				elif cs.station_id == "waystone":
+					draw_arc(ep, 3.6, 0.0, TAU, 12, Color(0.66, 0.88, 1.0, 0.95), 1.6)
 				elif cs.station_id.begins_with("ruin_"):
 					var dpts := PackedVector2Array([ep + Vector2(0, -5.0), ep + Vector2(5.0, 0), ep + Vector2(0, 5.0), ep + Vector2(-5.0, 0)])
 					draw_colored_polygon(dpts, Color(0.36, 0.94, 1.0, 0.98))

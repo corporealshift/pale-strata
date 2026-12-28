@@ -15,6 +15,8 @@ const LANE_HALF_WIDTH: float = 0.9
 const AVOID_LOOKAHEAD: float = 3.0
 ## Room left between a prop's edge and a walking enemy's centre.
 const AVOID_CLEARANCE: float = 0.85
+## Wider than the lookahead plus the biggest prop
+const PROP_CELL: float = 8.0
 
 var floor_number: int = 1
 var item_level: int = 1
@@ -41,6 +43,8 @@ var sleep_enabled: bool = true
 ## Vector3(x, z, radius)
 var _props: Array[Vector3] = []
 var _lanes: Array[Vector3] = []
+## The same props by the cell they stand in, so walking enemies only look at the ones nearby
+var _prop_cells: Dictionary = {}
 # Areas are rooms first, then bridges. _next[a][b] is the area to enter next on the way to b.
 var _next: Array[PackedInt32Array] = []
 var _hops: Array[PackedInt32Array] = []
@@ -108,7 +112,13 @@ func get_interactable(pos: Vector3) -> FloorInteractable3D:
 # --- Free space -----------------------------------------------------------------------
 
 func add_prop(pos: Vector3, radius: float) -> void:
-	_props.append(Vector3(pos.x, pos.z, radius))
+	var prop := Vector3(pos.x, pos.z, radius)
+	_props.append(prop)
+	_prop_cells.get_or_add(_prop_cell(pos), []).append(prop)
+
+
+static func _prop_cell(pos: Vector3) -> Vector2i:
+	return Vector2i(floori(pos.x / PROP_CELL), floori(pos.z / PROP_CELL))
 
 
 ## Keeps props and spawns out of a walking lane without blocking loot from landing there.
@@ -217,13 +227,22 @@ func steer_dir(from: Vector3, to: Vector3) -> Vector3:
 	return _around_props(from, flat) if flat.length() > 0.05 else Vector3.ZERO
 
 
+func _get_props_near(pos: Vector3) -> Array[Vector3]:
+	var result: Array[Vector3] = []
+	var cell := _prop_cell(pos)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			result.append_array(_prop_cells.get(cell + Vector2i(dx, dz), []))
+	return result
+
+
 ## Bends a straight walk past the nearest pillar, anchor or stair opening in its way.
 func _around_props(from: Vector3, to_goal: Vector3) -> Vector3:
 	var distance := to_goal.length()
 	var dir := to_goal / distance
 	var nearest := minf(distance, AVOID_LOOKAHEAD)
 	var result := dir
-	for prop in _props:
+	for prop in _get_props_near(from):
 		var offset := Vector3(prop.x - from.x, 0.0, prop.y - from.z)
 		var ahead := offset.dot(dir)
 		var clearance := prop.z + AVOID_CLEARANCE

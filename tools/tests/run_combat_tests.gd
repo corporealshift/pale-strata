@@ -308,6 +308,66 @@ func _equal(actual: Variant, expected: Variant, what: String) -> void:
 	_check(actual == expected, "%s: expected %s, got %s" % [what, expected, actual])
 
 
+## Floods the Pale Shelf from the trailhead with a body the player's size: everything worth
+## walking to has to be reachable on foot.
+func _fight_overworld() -> void:
+	await _enter(1, "delver")
+	main._load_floor(-1, false)
+	await _seconds(0.2)
+	var floor_map: Node3D = main._floor
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.5
+	shape.height = 1.7
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.collision_mask = 9
+	var space := player.get_world_3d().direct_space_state
+	const STEP := 1.0
+	var seen: Dictionary = {}
+	var open: Array[Vector2i] = [Vector2i(0, 60)]
+	seen[open[0]] = true
+	while not open.is_empty():
+		var cell: Vector2i = open.pop_back()
+		for way: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next := cell + way
+			if seen.has(next):
+				continue
+			# High enough to clear the footbridge's deck
+			query.transform.origin = Vector3(next.x, 1.95, next.y) * Vector3(STEP, 1.0, STEP)
+			if space.intersect_shape(query, 1).is_empty():
+				seen[next] = true
+				open.append(next)
+	_check(seen.size() > 15000 and seen.size() < 60000, "%d m2 can be walked, and it is closed in" % seen.size())
+	var reach := func(at: Vector3, distance: float) -> bool:
+		for dz in range(-ceili(distance), ceili(distance) + 1):
+			for dx in range(-ceili(distance), ceili(distance) + 1):
+				if Vector2(dx, dz).length() <= distance and seen.has(Vector2i(roundi(at.x) + dx, roundi(at.z) + dz)):
+					return true
+		return false
+	for landmark: Dictionary in data.landmarks:
+		_check(reach.call(Vector3(landmark["pos"][0], 0.0, landmark["pos"][1]), 3.0), "%s can be walked to" % landmark["name"])
+	for thing: Node3D in floor_map.extra_interactables:
+		_check(reach.call(thing.interact_point if thing.interact_point != Vector3.ZERO else thing.position, thing.reach - 0.3), "%s at %s can be used" % [thing.get_prompt(), thing.position])
+	_check(floor_map.chests.size() >= 9, "%d chests" % floor_map.chests.size())
+	for chest: Node3D in floor_map.chests:
+		_check(chest.get_child_count() > 1, "the chest at %s can be seen" % chest.position)
+	for enemy: Node3D in floor_map.enemies:
+		_check(reach.call(enemy.position, 1.5), "%s stands on open ground" % enemy.name)
+	for zone in range(floor_map.rooms.size()):
+		_check(floor_map.hops_between(Vector3(0.0, 0.0, 60.0), floor_map.get_room_center(zone)) >= 0, "enemies know the way to valley %d" % zone)
+
+	var spot: Dictionary = data.get_landmark_def("shelfs_edge")
+	player.make_untouchable(60.0)
+	player.place_at(Vector3(spot["pos"][0], 0.08, spot["pos"][1]), Vector3.BACK)
+	await _seconds(0.6)
+	_check(state.found_landmarks.has("shelfs_edge"), "standing at a landmark finds it")
+	_check(state.explored_zones.has("shelfs_edge"), "and the valley is on the map")
+	_check(floor_map.enemies.filter(func(enemy: Node3D) -> bool: return enemy.process_mode != Node.PROCESS_MODE_DISABLED).size() < 12, "far enemies sleep")
+	main._walk_back()
+	await _seconds(1.5)
+	_check(player.global_position.distance_to(Vector3(0.0, 0.0, 60.0)) < 2.0 and not player.locked, "a waystone leads back to the trailhead")
+
+
 func _fight_every_enemy() -> void:
 	await _enter(2)
 	for kind: String in ["husk", "stalker", "spitter", "dredger", "acolyte", "colossus", "arbalest"]:

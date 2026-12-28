@@ -104,6 +104,8 @@ func _run() -> void:
 		"cursed chests": _test_cursed_chests,
 		"new skills": _test_new_skills,
 		"feat trees": _test_feat_trees,
+		"pale shelf": _test_pale_shelf,
+		"landmarks": _test_landmarks,
 		"feat page": _test_feat_page,
 		"feat respec": _test_feat_respec,
 	}
@@ -1394,4 +1396,67 @@ func _test_feat_respec() -> void:
 	_equal(state.unspent_perk_points, before + 2, "the first kill pays two feat points")
 	state.delve.record_guardian_killed(2)
 	_equal(state.unspent_perk_points, before + 2, "the second does not")
+	state.init_character("delver")
+
+
+# --- The Pale Shelf ----------------------------------------------------------------------------
+
+func _test_pale_shelf() -> void:
+	var builder: GDScript = load("res://src/world/overworld_builder.gd")
+	var zones: Array = builder.get_zones()
+	_check(zones.size() >= 25, "%d valleys" % zones.size())
+	var area := 0.0
+	var ids: Dictionary = {}
+	for zone: Dictionary in zones:
+		area += zone["rect"].get_area()
+		ids[zone["id"]] = true
+	_equal(ids.size(), zones.size(), "each valley has its own id")
+	_check(area > 11264.0 * 3.0, "three times the ground there was (%d m2)" % area)
+	var kits: Dictionary = {}
+	for kit: Array in [["wild", "wilderness_kit"], ["ow", "overworld_kit"], ["s1", "stratum1_kit"], ["npc", "npc_kit"]]:
+		kits[kit[0]] = load("res://assets/models/%s.glb" % kit[1]).instantiate()
+	var tracker: GDScript = load("res://src/core/delve_tracker.gd")
+	for zone: Dictionary in zones:
+		_check(builder.BOUNDS.grow(-24.0).encloses(zone["rect"]), "%s is well inside the terrain" % zone["id"])
+		if not zone.has("wild"):
+			continue
+		_check(not zone["wild"]["landmarks"].is_empty(), "%s has something to find" % zone["id"])
+		for prop: Array in zone["wild"]["props"]:
+			var kit: Node = kits[prop[0].get_slice(":", 0)]
+			_check(kit.find_child(prop[0].get_slice(":", 1), true, false) != null, "%s exists" % prop[0])
+		for pack: Dictionary in zone["wild"]["packs"]:
+			for kind: String in pack["kinds"]:
+				_check(tracker.ENEMY_KINDS.has(kind), "%s is an enemy" % kind)
+	for kit: Node in kits.values():
+		kit.free()
+
+
+func _test_landmarks() -> void:
+	state.init_character("delver")
+	_check(data.landmarks.size() >= 20, "%d landmarks" % data.landmarks.size())
+	var quest: Dictionary = state.town_quests.get_quest_def("the_map_is_wrong")
+	var first: Dictionary = data.landmarks[0]
+	var gold: int = state.gold
+	_check(state.find_landmark(first["id"]), "a landmark is found")
+	_equal(state.gold, gold + int(first["gold"]), "and pays")
+	_check(not state.find_landmark(first["id"]), "once")
+	_equal(state.gold, gold + int(first["gold"]), "only")
+	_check(not state.find_landmark("atlantis"), "not one that does not exist")
+	_check(state.town_quests.accept(quest["id"]), "Orin's map quest is offered")
+	_equal(state.town_quests.get_progress(quest["id"]), 1, "landmarks found earlier count")
+	for i in range(1, 6):
+		state.find_landmark(data.landmarks[i]["id"])
+	_equal(state.town_quests.get_state(quest), "turnin", "six finish it")
+	state.explore_zone("moonwell")
+	var saved: Dictionary = _through_json(state.to_save_dict())
+	state.init_character("delver")
+	_equal(state.found_landmarks.size(), 0, "a new character has found nothing")
+	saved["found_landmarks"].append("atlantis")
+	state.load_save_dict(saved)
+	_equal(state.found_landmarks.size(), 6, "landmarks are saved, unknown ones dropped")
+	_check(state.explored_zones.has("moonwell"), "so are valleys")
+	saved.erase("found_landmarks")
+	saved.erase("explored_zones")
+	state.load_save_dict(saved)
+	_equal(state.found_landmarks.size(), 0, "old saves load without them")
 	state.init_character("delver")

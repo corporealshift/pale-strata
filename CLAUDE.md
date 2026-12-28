@@ -43,6 +43,8 @@ Read `DESIGN.md` for full game design pillars and `PLAN.md` for the current mile
 - **Pausing with held touches:** paused nodes never see the finger lift. Call `cancel_touch()` on the joystick and skill buttons before pausing.
 - **Hitstop** changes `Engine.time_scale`, so time it with `Time.get_ticks_msec()`, not delta.
 - **Modifiers (perks, items, affixes):** a new `key` must be added to `DataLoader.MODIFIER_KEYS` and `ItemText` and read somewhere in gameplay code.
+- **Skills & feats:** a skill beyond a basic swing has an `effect` block run by `SkillEffects.perform()`. All hits go through `SkillEffects.strike()`, so feats see them. Feats are data: `modifiers` (may name one `skill`), `triggers` and `fusions`; new events or effect types go in `skill_effects.gd`. Feat hits are marked `proc` and must not cause hit or cast triggers.
+- **Pale Shelf:** new valleys go in `data/pale_shelf.json`. Never loop over all zones per point; use `OverworldBuilder._near()`. The `overworld` combat test floods the map to prove everything can be reached.
 - **Collision layers:** 1 = stone (stops characters and quartz bolts), 2 = player, 4 = enemies, 8 = invisible chasm rails (stop characters only). Characters use `StratumFloor.CHARACTER_MASK`.
 - **Enemy movement:** walk along `floor_map.steer_dir()`, never straight at the player, or enemies jam against chasm rails and pillars. New enemies go in `FloorPopulation.spawn_kind()` and need `target_player`, `floor_map`, `hp_mult` and `damage_mult`. Difficulty and drop rates are tuned in `strata.json` → `dungeon`.
 - **Mobile light limit:** at most 8 OmniLights affect one mesh, so floors are built from 4.5 m tiles with world-space triplanar UVs.
@@ -57,6 +59,12 @@ Read `DESIGN.md` for full game design pillars and `PLAN.md` for the current mile
   ```bash
   godot --headless --path game --import --quit
   godot --headless --path game --quit-after 10
+  ```
+- **Tests** (logic, floor smoke test, and real-time fights by group):
+  ```bash
+  godot --headless --path game -s ../tools/tests/run_logic_tests.gd -- --require-wiring
+  godot --headless --path game -- --smoke-floors
+  godot --headless --path game --fixed-fps 60 -s ../tools/tests/run_combat_tests.gd -- --only=overworld
   ```
 - **Run locally on Linux desktop:**
   ```bash
