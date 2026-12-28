@@ -9,6 +9,7 @@ signal title_menu_requested
 signal camera_orbit_changed(dir: float)
 signal camera_step_requested(deg: float)
 signal camera_reset_requested
+signal npc_quest_state_changed
 
 var player: Node
 
@@ -45,6 +46,7 @@ var _last_bag_count: int = 0
 var _modal: CharacterModal
 var _anchor_panel: AnchorPanel
 var _quest_tracker: QuestTracker
+var _dialogue_modal: NpcDialogueModal
 var _interact_btn: Button
 var _boss_box: VBoxContainer
 var _boss_name: Label
@@ -358,6 +360,11 @@ func _build_ui() -> void:
 	_modal.title_menu_requested.connect(title_menu_requested.emit)
 	add_child(_modal)
 
+	_dialogue_modal = NpcDialogueModal.new()
+	_dialogue_modal.name = "NpcDialogueModal"
+	_dialogue_modal.quest_state_changed.connect(npc_quest_state_changed.emit)
+	add_child(_dialogue_modal)
+
 
 func _create_skill_button(skill_id: String, is_primary: bool) -> SkillButton:
 	var btn := SkillButton.new()
@@ -419,17 +426,67 @@ func _make_flask_button(text_label: String, tint: Color) -> Button:
 
 
 func open_modal(tab: CharacterModal.Tab) -> void:
-	if _modal.visible or _anchor_panel.visible:
+	if _modal.visible or _anchor_panel.visible or (_dialogue_modal != null and _dialogue_modal.visible):
 		return
 	_release_touches()
 	_modal.open(tab)
 
 
 func open_anchor_panel() -> void:
-	if _modal.visible or _anchor_panel.visible:
+	if _modal.visible or _anchor_panel.visible or (_dialogue_modal != null and _dialogue_modal.visible):
 		return
 	_release_touches()
 	_anchor_panel.open()
+
+
+func open_crew_dialogue(
+	member: Dictionary,
+	story_line: String = "",
+	service_label: String = "",
+	service_cb: Callable = Callable()
+) -> void:
+	if _modal.visible or _anchor_panel.visible or (_dialogue_modal != null and _dialogue_modal.visible):
+		return
+	_release_touches()
+	_dialogue_modal.open_crew_member(member, GameState.delve, story_line, service_label, service_cb)
+
+
+func open_story_dialogue(
+	speaker: String,
+	role: String,
+	accent: Color,
+	dialogue_lines: Array[String],
+	lead_card: Dictionary = {},
+	service_label: String = "",
+	service_cb: Callable = Callable(),
+	secondary_label: String = "",
+	secondary_cb: Callable = Callable()
+) -> void:
+	if _modal.visible or _anchor_panel.visible or (_dialogue_modal != null and _dialogue_modal.visible):
+		return
+	_release_touches()
+	_dialogue_modal.open_story_npc(
+		speaker, role, accent, dialogue_lines, lead_card, service_label, service_cb, secondary_label, secondary_cb
+	)
+
+
+func open_tutorial_briefing(
+	title: String,
+	subtitle: String,
+	accent: Color,
+	sections: Array[Dictionary],
+	button_label: String = "UNDERSTOOD",
+	on_close: Callable = Callable()
+) -> void:
+	if _dialogue_modal == null:
+		return
+	_release_touches()
+	_dialogue_modal.open_tutorial_briefing(title, subtitle, accent, sections, button_label, on_close)
+
+
+func close_dialogue() -> void:
+	if is_instance_valid(_dialogue_modal):
+		_dialogue_modal.close_modal()
 
 
 func set_floor_map(floor_map: StratumFloor) -> void:

@@ -32,9 +32,10 @@ static var _deepest_built_floor: int = 0
 var current_ruin_id: String = ""
 ## Floor the player is on. 0 and below are the camp, the overworld and the town.
 var current_floor: int = 0
+var seen_tutorials: Array[String] = []
 
 # ruin_id -> { discovered, scouted: bool, deepest_floor: int, guardians: { "floor": kills },
-#              secrets: Array[String], tasks: { task_id: { progress: int, claimed: bool } } }
+#              secrets: Array[String], tasks: { task_id: { progress: int, claimed: bool, accepted: bool } } }
 var _ruins: Dictionary = {}
 
 
@@ -43,6 +44,7 @@ var _ruins: Dictionary = {}
 ## before DataLoader has loaded anything.
 func reset() -> void:
 	_ruins.clear()
+	seen_tutorials.clear()
 	for ruin: Dictionary in get_ruins():
 		_ruins[ruin["id"]] = _new_ruin_state()
 	current_ruin_id = String(get_ruins()[0]["id"]) if not get_ruins().is_empty() else ""
@@ -372,9 +374,26 @@ func _sync_tasks() -> void:
 func _set_progress(
 	task: Dictionary, member: Dictionary, progress: int, ruin_id: String = current_ruin_id
 ) -> void:
-	_ruins[ruin_id]["tasks"][task["id"]] = {"progress": mini(progress, get_target(task)), "claimed": false}
+	var prev: Dictionary = _ruins[ruin_id]["tasks"].get(task["id"], {})
+	var was_accepted := bool(prev.get("accepted", false)) or progress > 0
+	_ruins[ruin_id]["tasks"][task["id"]] = {
+		"progress": mini(progress, get_target(task)),
+		"claimed": false,
+		"accepted": was_accepted,
+	}
 	if progress >= get_target(task):
 		task_completed.emit(task, member)
+
+
+func has_seen_tutorial(tutorial_id: String) -> bool:
+	return seen_tutorials.has(tutorial_id)
+
+
+func mark_tutorial_seen(tutorial_id: String) -> void:
+	if tutorial_id.is_empty() or seen_tutorials.has(tutorial_id):
+		return
+	seen_tutorials.append(tutorial_id)
+	changed.emit()
 
 
 ## Reports the lead that was just finished, and any after it that were already met.
@@ -476,7 +495,7 @@ func is_deployed(member_id: String) -> bool:
 
 # --- Tasks -----------------------------------------------------------------------------
 
-## { task, member, progress, claimed } for every task the deployed crew has.
+## { task, member, progress, claimed, accepted } for every task the deployed crew has.
 func get_tasks(ruin_id: String = current_ruin_id) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	for member in get_deployed_crew(ruin_id):
@@ -487,8 +506,62 @@ func get_tasks(ruin_id: String = current_ruin_id) -> Array[Dictionary]:
 					"member": member,
 					"progress": get_progress(ruin_id, task["id"]),
 					"claimed": is_claimed(ruin_id, task["id"]),
+					"accepted": is_task_accepted(ruin_id, task["id"]),
 				})
 	return entries
+
+
+func get_tasks_for_member(member_id: String, ruin_id: String = current_ruin_id) -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	for entry in get_tasks(ruin_id):
+		if String(entry["member"].get("id", "")) == member_id:
+			entries.append(entry)
+	return entries
+
+
+## Returns "turnin" (gold ?), "offer" (gold !), "active" (silver ?), or "" for an NPC's marker.
+func get_member_quest_state(member_id: String, ruin_id: String = current_ruin_id) -> String:
+	var has_offer := false
+	var has_active := false
+	for entry in get_tasks_for_member(member_id, ruin_id):
+		if entry["claimed"]:
+			continue
+		var target := get_target(entry["task"])
+		if int(entry["progress"]) >= target:
+			return "turnin"
+		if bool(entry["accepted"]):
+			has_active = true
+		else:
+			has_offer = true
+	if has_offer:
+		return "offer"
+	if has_active:
+		return "active"
+	return ""
+
+
+func is_task_accepted(ruin_id: String, task_id: String) -> bool:
+	if not _ruins.has(ruin_id):
+		return false
+	var rec: Dictionary = _ruins[ruin_id]["tasks"].get(task_id, {})
+	if rec.is_empty():
+		return false
+	return bool(rec.get("accepted", false)) or int(rec.get("progress", 0)) > 0 or bool(rec.get("claimed", false))
+
+
+func accept_task(ruin_id: String, task_id: String) -> bool:
+	if not _ruins.has(ruin_id):
+		return false
+	for entry in get_tasks(ruin_id):
+		if String(entry["task"]["id"]) == task_id:
+			var rec: Dictionary = _ruins[ruin_id]["tasks"].get(task_id, {"progress": 0, "claimed": false})
+			if bool(rec.get("accepted", false)):
+				return false
+			rec["accepted"] = true
+			_ruins[ruin_id]["tasks"][task_id] = rec
+			changed.emit()
+			return true
+	return false
 
 
 ## A ruin has no use for tasks set below its last floor or meant for another ruin, and tasks
@@ -680,7 +753,12 @@ func get_lead_progress(lead: Dictionary) -> String:
 # --- Saves -------------------------------------------------------------------------------
 
 func to_dict() -> Dictionary:
-	return {"version": 2, "current_ruin_id": current_ruin_id, "ruins": _ruins.duplicate(true)}
+	return {
+		"version": 2,
+		"current_ruin_id": current_ruin_id,
+		"ruins": _ruins.duplicate(true),
+		"seen_tutorials": seen_tutorials.duplicate(),
+	}
 
 
 ## Restores a save. Ruins, secrets and tasks that no longer exist in the data are dropped.
@@ -694,6 +772,12 @@ func from_dict(data: Dictionary) -> void:
 	var saved_current := String(data.get("current_ruin_id", ""))
 	if _ruins.has(saved_current):
 		current_ruin_id = saved_current
+	var saved_tuts: Variant = data.get("seen_tutorials", [])
+	if saved_tuts is Array:
+		for t: Variant in saved_tuts:
+			var s := str(t)
+			if not s.is_empty() and not seen_tutorials.has(s):
+				seen_tutorials.append(s)
 	changed.emit()
 
 
@@ -721,9 +805,12 @@ static func _restore_ruin(state: Dictionary, saved: Dictionary, last_floor: int)
 		for task: Dictionary in member["tasks"]:
 			var entry: Variant = saved_tasks.get(task["id"])
 			if entry is Dictionary:
+				var prog := clampi(int(entry.get("progress", 0)), 0, get_target(task))
+				var clm := bool(entry.get("claimed", false))
 				state["tasks"][task["id"]] = {
-					"progress": clampi(int(entry.get("progress", 0)), 0, get_target(task)),
-					"claimed": bool(entry.get("claimed", false)),
+					"progress": prog,
+					"claimed": clm,
+					"accepted": bool(entry.get("accepted", prog > 0 or clm)),
 				}
 
 

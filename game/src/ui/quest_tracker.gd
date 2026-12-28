@@ -152,7 +152,11 @@ func _get_task_lines() -> Array[Dictionary]:
 		})
 	var here: Array[Dictionary] = []
 	var elsewhere: Array[Dictionary] = []
+	var unaccepted_count := 0
 	for entry in _tracker.get_open_tasks():
+		if not bool(entry.get("accepted", false)):
+			unaccepted_count += 1
+			continue
 		var floors: Array = entry["task"]["objective"]["floors"]
 		var is_here := _tracker.current_floor >= int(floors[0]) and _tracker.current_floor <= int(floors[1])
 		(here if is_here else elsewhere).append(entry)
@@ -160,6 +164,11 @@ func _get_task_lines() -> Array[Dictionary]:
 	var shown := here if _tracker.current_floor > 0 else elsewhere
 	for entry in shown.slice(0, MAX_TASK_LINES):
 		lines.append({"text": _get_objective_text(entry), "color": Color(String(entry["member"]["color_hex"]))})
+	if lines.is_empty() and unaccepted_count > 0 and _tracker.current_floor <= 0:
+		lines.append({
+			"text": "%d crew quest%s available at Camp (!)" % [unaccepted_count, "" if unaccepted_count == 1 else "s"],
+			"color": UiKit.GOLD,
+		})
 	var hidden := shown.size() - MAX_TASK_LINES
 	if hidden > 0 and lines.size() < _task_lines.size():
 		lines.append({"text": "+%d more" % hidden, "color": UiKit.DIM})
@@ -470,6 +479,15 @@ func _add_task_row(card: VBoxContainer, entry: Dictionary) -> void:
 		UiKit.set_highlight(claim, true)
 		claim.pressed.connect(_claim.bind(String(task["id"])))
 		row.add_child(claim)
+	elif not bool(entry.get("accepted", false)):
+		var accept := UiKit.button("ACCEPT", Vector2(120.0, 52.0), 15)
+		accept.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		UiKit.set_highlight(accept, true)
+		accept.pressed.connect(func() -> void:
+			if _tracker.accept_task(_tracker.current_ruin_id, String(task["id"])):
+				AudioManager.play_sfx("skill_guard", 0.05, -4.5)
+		)
+		row.add_child(accept)
 
 
 func _claim(task_id: String) -> void:

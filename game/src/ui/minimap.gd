@@ -157,21 +157,19 @@ func _draw() -> void:
 				var p := _world_to_map(ch.global_position.x, ch.global_position.z)
 				draw_rect(Rect2(p - Vector2(2.5, 2.5), Vector2(5.0, 5.0)), Color(1.0, 0.80, 0.30, 0.95), true)
 
-	# Draw uninspected Floor 1 Relics & Delve Task Objects clearly in cyan-gold!
+	# Draw spotted Floor 1 Relics & discovered Delve Task Objects in cyan-gold (never spoil unspotted secrets!)
 	for ex in floor_map.extra_interactables:
 		if ex is RuinSecret3D and is_instance_valid(ex):
 			var rs := ex as RuinSecret3D
 			if rs.get_prompt().is_empty():
 				continue
 			var r_idx := floor_map.area_at(rs.global_position)
-			# On an un-scouted Floor 1 survey, show relics as subtle cyan beacons once their room is discovered (or dim sonar hint!)
 			var is_disc: bool = floor_map.discovered_rooms.get(r_idx, false)
-			var is_survey_hint := (floor_map.floor_number == 1 and not GameState.delve.is_scouted(GameState.delve.current_ruin_id))
-			if is_disc or is_survey_hint:
+			var show_pin := (is_disc and rs.is_task_object) or (not rs.is_task_object and rs.discovered)
+			if show_pin:
 				var rp := _world_to_map(rs.global_position.x, rs.global_position.z)
-				var alpha := 0.98 if is_disc else 0.45
 				var rpts := PackedVector2Array([rp + Vector2(0, -4.0), rp + Vector2(4.0, 0), rp + Vector2(0, 4.0), rp + Vector2(-4.0, 0)])
-				draw_colored_polygon(rpts, Color(0.42, 0.96, 1.0, alpha))
+				draw_colored_polygon(rpts, Color(0.42, 0.96, 1.0, 0.98))
 
 	if floor_map.anchor != null and floor_map.discovered_rooms.get(floor_map.anchor_room, false):
 		var ap := _world_to_map(floor_map.anchor.global_position.x, floor_map.anchor.global_position.z)

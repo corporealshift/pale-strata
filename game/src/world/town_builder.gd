@@ -257,12 +257,31 @@ static func build() -> StratumFloor:
 
 	var orin_st := CampStation3D.new()
 	orin_st.position = Vector3(-13.2, 0.0, -9.2)
-	orin_st.setup("archivist", "Archivist Orin · Guild Hall", "SPEAK / REST", Color(0.95, 0.86, 0.60), 2.3, 3.1)
+	orin_st.setup("archivist", "Archivist Orin · Guild Hall", "SPEAK / STORY", Color(0.95, 0.86, 0.60), 2.3, 3.1)
 	floor_map.add_child(orin_st)
 	floor_map.extra_interactables.append(orin_st)
-	_place_npc(floor_map, npc_kit, "NPC_ArchivistOrin", Vector3(-13.2, 0.0, -10.0), 20.0, "archivist", 0.2)
-	_place_npc(floor_map, npc_kit, "NPC_Scholar", Vector3(-17.4, 0.0, -9.6), 36.0, "archivist", 1.3)
-	_place_npc(floor_map, npc_kit, "NPC_Scholar", Vector3(-10.8, 0.0, -11.4), -12.0, "idle", 2.5)
+	var orin_npc := _place_npc(floor_map, npc_kit, "NPC_ArchivistOrin", Vector3(-13.2, 0.0, -10.0), 20.0, "archivist", 0.2)
+	if orin_npc != null:
+		orin_st.linked_npc = orin_npc
+		orin_npc.set_ambient_lines([
+			"The well gave chalk again this morning. Come speak with me.",
+			"Follow the broken aqueduct north — the Guild needs eyes underground.",
+			"Check the Survey Board whenever you lose the thread.",
+		], "Archivist Orin", "orin")
+		if not GameState.delve.is_scouted("chalk_foundations"):
+			orin_npc.set_quest_marker("offer")
+	var sch1 := _place_npc(floor_map, npc_kit, "NPC_Scholar", Vector3(-17.4, 0.0, -9.6), 36.0, "archivist", 1.3)
+	if sch1 != null:
+		sch1.set_ambient_lines([
+			"Three cistern maps, and none of them agree on Floor 1.",
+			"Every ruin hides old Guild-worth relics in its dark corners.",
+		])
+	var sch2 := _place_npc(floor_map, npc_kit, "NPC_Scholar", Vector3(-10.8, 0.0, -11.4), -12.0, "idle", 2.5)
+	if sch2 != null:
+		sch2.set_ambient_lines([
+			"Orin hasn't slept since the town well started humming.",
+			"If the Shelf settles another inch, the cellar steps won't meet.",
+		])
 
 	# North-East: Archivist Sanctuary Chapel & Guild Waystone
 	var way_pos := Vector3(7.6, 0.0, -19.2)
@@ -303,11 +322,23 @@ static func build() -> StratumFloor:
 	floor_map.add_child(f_smoke)
 	var ench_st := CampStation3D.new()
 	ench_st.position = smithy_pos + Vector3(4.6, 0.0, 0.4)
-	ench_st.setup("enchanter", "Sera's Smithy · Forge & Tonics", "ENCHANT / TONICS", Color(1.0, 0.68, 0.34), 2.6, 3.4)
+	ench_st.setup("enchanter", "Sera's Smithy · Forge & Tonics", "SPEAK / FORGE", Color(1.0, 0.68, 0.34), 2.6, 3.4)
 	floor_map.add_child(ench_st)
 	floor_map.extra_interactables.append(ench_st)
-	_place_npc(floor_map, npc_kit, "NPC_SeraSmith", smithy_pos + Vector3(2.45, 0.0, 1.05), 90.0, "smith", 0.7)
-	_place_npc(floor_map, npc_kit, "NPC_Miner", smithy_pos + Vector3(4.5, 0.0, -2.7), 115.0, "idle", 1.8)
+	var sera_npc := _place_npc(floor_map, npc_kit, "NPC_SeraSmith", smithy_pos + Vector3(2.45, 0.0, 1.05), 90.0, "smith", 0.7)
+	if sera_npc != null:
+		ench_st.linked_npc = sera_npc
+		sera_npc.set_ambient_lines([
+			"Hold your blade up to your ear. Stone speaks if you listen.",
+			"Salvage junk gear for Strata Shards — I'll etch real glyphs into it.",
+			"Husks crack low and spitters crack high.",
+		], "Sera", "sera")
+	var miner1 := _place_npc(floor_map, npc_kit, "NPC_Miner", smithy_pos + Vector3(4.5, 0.0, -2.7), 115.0, "idle", 1.8)
+	if miner1 != null:
+		miner1.set_ambient_lines([
+			"Sera's forge rings straight through the chalk.",
+			"Smash old crates down in the ruins — people hid good brass behind 'em.",
+		])
 	# Rich Smithy Courtyard clutter: hero anvil aligned at exact 0.78m hammer-strike distance right in front of Sera!
 	if clutter_kit != null:
 		for sclut in [
@@ -382,13 +413,30 @@ static func build() -> StratumFloor:
 		# Market Quartermaster Bram presiding at the Covered Market Pavilion!
 		var merch_st := CampStation3D.new()
 		merch_st.position = Vector3(19.2, 0.0, 1.2)
-		merch_st.setup("enchanter", "Quartermaster Bram · Market Hall", "BUY TONICS / IMBUE", Color(1.0, 0.82, 0.42), 2.5, 3.2)
+		merch_st.setup("merchant_town", "Quartermaster Bram · Market Hall", "SPEAK / TONICS", Color(1.0, 0.82, 0.42), 2.5, 3.2)
 		floor_map.add_child(merch_st)
 		floor_map.extra_interactables.append(merch_st)
-		_place_npc(floor_map, npc_kit, "NPC_QuartermasterBram", Vector3(19.8, 0.0, 0.3), -88.0, "idle", 1.8)
+		var bram_npc := _place_npc(floor_map, npc_kit, "NPC_QuartermasterBram", Vector3(19.8, 0.0, 0.3), -88.0, "idle", 1.8)
+		if bram_npc != null:
+			merch_st.linked_npc = bram_npc
+			bram_npc.set_ambient_lines([
+				"Tonics, flasks, rope! The rope's not for sale, it holds up the stall.",
+				"Water's dearer than ale now. Drink a tonic before the fight!",
+				"Everything here's been underground at least once.",
+			], "Quartermaster Bram", "bram")
 		# Market shoppers browsing the stalls!
-		_place_npc(floor_map, npc_kit, "NPC_Townsman", Vector3(15.2, 0.0, -2.6), -165.0, "idle", 0.4)
-		_place_npc(floor_map, npc_kit, "NPC_Townswoman", Vector3(16.8, 0.0, 4.6), 12.0, "idle", 2.1)
+		var shop1 := _place_npc(floor_map, npc_kit, "NPC_Townsman", Vector3(15.2, 0.0, -2.6), -165.0, "idle", 0.4)
+		if shop1 != null:
+			shop1.set_ambient_lines([
+				"Prices climb every day the aqueduct stays bone-dry.",
+				"Heard the Guild's hiring delvers to survey the Chalk Foundations.",
+			])
+		var shop2 := _place_npc(floor_map, npc_kit, "NPC_Townswoman", Vector3(16.8, 0.0, 4.6), 12.0, "idle", 2.1)
+		if shop2 != null:
+			shop2.set_ambient_lines([
+				"Fresh figs from the lower terrace — while the wells still hold!",
+				"Don't step near the northern gate without a flask or two.",
+			])
 		# Bustling Market Quarter clutter: spoked handcarts, tiered produce, Greek pottery, draped cloth rack & planters!
 		if clutter_kit != null:
 			for mclut in [
@@ -438,12 +486,19 @@ static func build() -> StratumFloor:
 		var t_smoke := WorldParticles.create_chimney_smoke()
 		t_smoke.position = tav_pos + Vector3(-1.4, 7.6, -3.0)
 		floor_map.add_child(t_smoke)
-		_place_npc(floor_map, npc_kit, "NPC_Innkeeper", tav_pos + Vector3(3.7, 0.0, -0.3), 86.0, "idle", 0.5)
+		var inn_npc := _place_npc(floor_map, npc_kit, "NPC_Innkeeper", tav_pos + Vector3(3.7, 0.0, -0.3), 86.0, "idle", 0.5)
 		var inn_st := CampStation3D.new()
 		inn_st.position = tav_pos + Vector3(4.4, 0.0, -0.3)
 		inn_st.setup("innkeeper", "The Sunken Flask · Innkeeper", "REST & HEAR NEWS", Color(1.0, 0.78, 0.40), 2.5, 3.2)
+		inn_st.linked_npc = inn_npc
 		floor_map.add_child(inn_st)
 		floor_map.extra_interactables.append(inn_st)
+		if inn_npc != null:
+			inn_npc.set_ambient_lines([
+				"Warm hearth, dry benches — come refill your flasks!",
+				"Folks say the ground under Chalkhead hums like a bell at midnight.",
+				"Archivist Orin's looking for someone brave enough to head north.",
+			], "Innkeeper", "innkeeper")
 
 		# Mira's Apothecary Shop & Herbalist — facing SOUTH-EAST (+Z) directly toward the camera!
 		var apoth_pos := Vector3(11.4, 0.0, 12.0)
@@ -453,12 +508,18 @@ static func build() -> StratumFloor:
 		var a_smoke := WorldParticles.create_chimney_smoke()
 		a_smoke.position = apoth_pos + Vector3(-1.6, 5.0, -1.2)
 		floor_map.add_child(a_smoke)
-		_place_npc(floor_map, npc_kit, "NPC_Herbalist", apoth_pos + Vector3(0.6, 0.0, 3.4), 16.0, "archivist", 1.4)
+		var mira_npc := _place_npc(floor_map, npc_kit, "NPC_Herbalist", apoth_pos + Vector3(0.6, 0.0, 3.4), 16.0, "archivist", 1.4)
 		var herb_st := CampStation3D.new()
 		herb_st.position = apoth_pos + Vector3(0.6, 0.0, 4.0)
-		herb_st.setup("enchanter", "Mira · Apothecary", "BUY TONICS / IMBUE", Color(0.46, 0.94, 0.84), 2.4, 3.1)
+		herb_st.setup("apothecary_town", "Mira · Apothecary", "SPEAK / TONICS", Color(0.46, 0.94, 0.84), 2.4, 3.1)
+		herb_st.linked_npc = mira_npc
 		floor_map.add_child(herb_st)
 		floor_map.extra_interactables.append(herb_st)
+		if mira_npc != null:
+			mira_npc.set_ambient_lines([
+				"Sage, chalk-root, and brightwater — tonics keep delvers walking.",
+				"Drink Stone Skin before a Guardian chamber, not after!",
+			], "Mira · Apothecary", "mira")
 
 		# FRONTIER RESIDENTIAL HOMES QUARTER — 6 Distinct Inhabited Town Homes!
 		var homes: Array[Array] = [
@@ -510,26 +571,56 @@ static func build() -> StratumFloor:
 	# =========================================================================
 	# 6. LIVING STROLLING TOWNSFOLK (6 villagers walking across all districts!)
 	# =========================================================================
-	_place_strolling_npc(floor_map, npc_kit, "NPC_Townswoman", [
+	var walk1 := _place_strolling_npc(floor_map, npc_kit, "NPC_Townswoman", [
 		Vector3(-4.2, 0.0, 3.8), Vector3(4.6, 0.0, 3.8), Vector3(4.6, 0.0, -2.6), Vector3(-4.2, 0.0, -2.6)
 	], 1.35, 0.4)
-	_place_strolling_npc(floor_map, npc_kit, "NPC_Townsman", [
+	if walk1 != null:
+		walk1.set_ambient_lines([
+			"Did you hear the well humming again? Gives me chills.",
+			"Archivist Orin's up by the Guild Hall if you're taking contracts.",
+		])
+	var walk2 := _place_strolling_npc(floor_map, npc_kit, "NPC_Townsman", [
 		Vector3(2.8, 0.0, 13.5), Vector3(2.8, 0.0, -14.0), Vector3(-2.6, 0.0, -14.0), Vector3(-2.6, 0.0, 13.5)
 	], 1.50, 1.8)
-	_place_strolling_npc(floor_map, npc_kit, "NPC_Miner", [
+	if walk2 != null:
+		walk2.set_ambient_lines([
+			"The dry aqueduct leads straight north into the old Chalk Foundations.",
+			"Watch your footing outside the gate — stalkers prowl the ridge.",
+		])
+	var walk3 := _place_strolling_npc(floor_map, npc_kit, "NPC_Miner", [
 		Vector3(-12.5, 0.0, 1.2), Vector3(-4.5, 0.0, 1.2), Vector3(-4.5, 0.0, 9.2), Vector3(-10.5, 0.0, 9.2)
 	], 1.25, 2.7)
-	_place_strolling_npc(floor_map, npc_kit, "NPC_Scholar", [
+	if walk3 != null:
+		walk3.set_ambient_lines([
+			"Pick's sharp, pack's light — only way to come back up.",
+			"Sera can fuse duplicate gear at the Lithic Crucible.",
+		])
+	var walk4 := _place_strolling_npc(floor_map, npc_kit, "NPC_Scholar", [
 		Vector3(-9.5, 0.0, -5.0), Vector3(8.5, 0.0, -5.0), Vector3(11.0, 0.0, -10.5), Vector3(-9.5, 0.0, -10.5)
 	], 1.20, 3.5)
+	if walk4 != null:
+		walk4.set_ambient_lines([
+			"Every secret uncovered on Floor 1 convinces another specialist to join camp!",
+			"The Ancients sealed their chambers behind old rubble and crates.",
+		])
 	# Market Quarter shoppers strolling between the Pavilion & Market Stalls!
-	_place_strolling_npc(floor_map, npc_kit, "NPC_Townswoman", [
+	var walk5 := _place_strolling_npc(floor_map, npc_kit, "NPC_Townswoman", [
 		Vector3(11.5, 0.0, -1.5), Vector3(17.8, 0.0, -1.5), Vector3(17.8, 0.0, 4.4), Vector3(11.5, 0.0, 4.4)
 	], 1.20, 1.1)
+	if walk5 != null:
+		walk5.set_ambient_lines([
+			"Bram's selling tonics at the pavilion, and Mira brews down south.",
+			"Have you seen the Town Stash? Keeps your spare relics safe.",
+		])
 	# South Homes Lane neighbor walking past Tavern, Homes & Apothecary!
-	_place_strolling_npc(floor_map, npc_kit, "NPC_Townsman", [
+	var walk6 := _place_strolling_npc(floor_map, npc_kit, "NPC_Townsman", [
 		Vector3(-11.0, 0.0, 18.2), Vector3(10.5, 0.0, 18.2), Vector3(10.5, 0.0, 16.0), Vector3(-11.0, 0.0, 16.0)
 	], 1.30, 2.2)
+	if walk6 != null:
+		walk6.set_ambient_lines([
+			"Evening at The Sunken Flask beats another night watching the ridge.",
+			"Three chimneys cracked last week when the Shelf shifted.",
+		])
 
 	# Village garden timber fences, wildflowers, shade trees, wagons & sunlit pollen!
 	for fspec in [
@@ -661,28 +752,30 @@ static func build() -> StratumFloor:
 	return floor_map
 
 
-static func _place_npc(floor_map: StratumFloor, kit: Node3D, prop: String, pos: Vector3, yaw: float, style: String, phase: float) -> void:
+static func _place_npc(floor_map: StratumFloor, kit: Node3D, prop: String, pos: Vector3, yaw: float, style: String, phase: float) -> TownNpc3D:
 	var model := TownNpc3D.instantiate_npc_model(prop, kit)
 	if model == null:
-		return
+		return null
 	var npc := TownNpc3D.new()
 	npc.position = pos
 	npc.setup(model, yaw, style, phase)
 	floor_map.add_child(npc)
 	_add_post(floor_map, pos, 0.45)
+	return npc
 
 
-static func _place_strolling_npc(floor_map: StratumFloor, kit: Node3D, prop: String, waypoints: Array[Vector3], speed: float, phase: float) -> void:
+static func _place_strolling_npc(floor_map: StratumFloor, kit: Node3D, prop: String, waypoints: Array[Vector3], speed: float, phase: float) -> TownNpc3D:
 	if waypoints.is_empty():
-		return
+		return null
 	var model := TownNpc3D.instantiate_npc_model(prop, kit)
 	if model == null:
-		return
+		return null
 	var npc := TownNpc3D.new()
 	npc.position = waypoints[0]
 	npc.setup(model, 0.0, "idle", phase)
 	npc.set_patrol_points(waypoints, speed)
 	floor_map.add_child(npc)
+	return npc
 
 
 static func _make_steppe_ground(stem: String, tint: Color, uv_scale: float) -> StandardMaterial3D:

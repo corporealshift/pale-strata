@@ -4,6 +4,7 @@ class_name CampStation3D
 
 var station_id: String = ""
 var prompt_text: String = "INTERACT"
+var linked_npc: TownNpc3D = null
 
 
 func setup(p_id: String, title: String, prompt: String, color: Color, label_y: float = 2.4, p_reach: float = 2.9) -> void:

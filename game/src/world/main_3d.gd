@@ -91,6 +91,7 @@ func _ready() -> void:
 		if not _in_title_menu:
 			_hud.show_toast("Codex  ·  %s" % entry["title"], UiKit.GOLD, MobileHUD.ToastPriority.PICKUP)
 	)
+	_hud.npc_quest_state_changed.connect(_refresh_npc_quest_markers)
 
 	# Added after the HUD so it sees taps first and can keep them from the joystick
 	_loot = GroundLoot.new()
@@ -299,11 +300,13 @@ func _change_floor(floor_number: int, at_anchor: bool) -> void:
 	await get_tree().process_frame
 	_player.locked = false
 	if floor_number == 1 and not GameState.delve.is_scouted(GameState.delve.current_ruin_id):
-		_hud.show_toast("Floor 1 Survey · Inspect a glowing Relic & activate the Survey Anchor to deploy Camp!", Color(0.46, 0.92, 1.0), MobileHUD.ToastPriority.LEVEL)
+		_hud.show_toast("Floor 1 Survey · Search dark corners & smash crates to uncover hidden Relics!", Color(0.46, 0.92, 1.0), MobileHUD.ToastPriority.LEVEL)
 	else:
 		_hud.show_toast(GameState.current_stratum_name, Color(0.84, 0.90, 0.96), MobileHUD.ToastPriority.LEVEL)
 	await _hud.fade_to(0.0, FADE_SECONDS)
 	_changing_floor = false
+	if floor_number == 1 and not GameState.delve.is_scouted(GameState.delve.current_ruin_id):
+		_maybe_show_floor1_survey_tutorial()
 
 
 func _get_anchor_spawn() -> Vector3:
@@ -337,7 +340,10 @@ func _on_interact_requested() -> void:
 			_hud.show_toast(String(res["text"]), res["color"], MobileHUD.ToastPriority.PICKUP)
 			SaveManager.auto_save()
 	elif target is RuinSecret3D:
-		var res := (target as RuinSecret3D).inspect(self)
+		var secret_node := target as RuinSecret3D
+		var was_secret := not secret_node.is_task_object
+		var secret_id := secret_node.relic_id
+		var res := secret_node.inspect(self)
 		if not res.is_empty():
 			var toast_text := String(res["text"])
 			if _floor.floor_number == 1 and _floor.anchor != null and _floor.anchor.survey_mode:
@@ -346,6 +352,8 @@ func _on_interact_requested() -> void:
 				if found_n == 1:
 					toast_text += "  ·  Survey Beacon Ready at Anchor!"
 			_hud.show_toast(toast_text, res["color"], MobileHUD.ToastPriority.LEVEL)
+			if was_secret:
+				_maybe_show_first_secret_tutorial(secret_id)
 			SaveManager.auto_save()
 	elif target is CampStation3D:
 		_use_camp_station(target as CampStation3D)
@@ -375,14 +383,82 @@ func _use_camp_station(station: CampStation3D) -> void:
 			_hud.open_survey_board()
 		"expedition_lead":
 			AudioManager.play_sfx("skill_guard", 0.03, -6.0)
-			_hud.open_guild_crew()
+			var maren := DelveTracker.get_crew_def("expedition_lead")
+			var act_id := String(GameState.delve.get_current_act().get("id", "act_1"))
+			var m_said := DataLoader.get_dialogue("maren", act_id, "camp")
+			if station.linked_npc != null:
+				station.linked_npc.say(m_said if not m_said.is_empty() else String(maren.get("greeting", "")), 5.0)
+			if not maren.is_empty() and GameState.delve.is_deployed("expedition_lead"):
+				_hud.open_crew_dialogue(maren, m_said, "FULL SURVEY BOARD", _hud.open_guild_crew)
+			else:
+				_hud.open_guild_crew()
 		"camp_descent":
 			if GameState.current_floor == -2 or GameState.attuned_floors.size() > 0:
 				_hud.open_anchor_panel()
 			else:
 				_change_floor(1, false)
 		"enchanter":
-			_hud.open_modal(CharacterModal.Tab.ENCHANT)
+			AudioManager.play_sfx("skill_guard", 0.03, -6.0)
+			var act_id := String(GameState.delve.get_current_act().get("id", "act_1"))
+			var zone := "town" if GameState.current_floor == -2 else "camp"
+			var sera_said := DataLoader.get_dialogue("sera", act_id, zone)
+			if station.linked_npc != null and not sera_said.is_empty():
+				station.linked_npc.say(sera_said, 5.0, Color(0.68, 0.94, 1.0))
+			if zone == "camp" and GameState.delve.is_deployed("lithic_enchanter"):
+				var sera_def := DelveTracker.get_crew_def("lithic_enchanter")
+				_hud.open_crew_dialogue(
+					sera_def,
+					sera_said,
+					"FORGE & TONICS",
+					func() -> void: _hud.open_modal(CharacterModal.Tab.ENCHANT)
+				)
+			else:
+				_hud.open_story_dialogue(
+					"Sera",
+					"Master Lithic Smith & Enchanter",
+					Color(1.0, 0.72, 0.36),
+					[
+						sera_said if not sera_said.is_empty() else "Hold your weapon up to your ear. Stone remembers every strike.",
+						"Salvage spare gear into Strata Shards and I can etch resonance glyphs into your blades — or brew combat tonics for the descent.",
+					],
+					{},
+					"OPEN FORGE & TONICS",
+					func() -> void: _hud.open_modal(CharacterModal.Tab.ENCHANT)
+				)
+		"merchant_town":
+			AudioManager.play_sfx("skill_guard", 0.03, -6.0)
+			var act_id := String(GameState.delve.get_current_act().get("id", "act_1"))
+			var bram_said := DataLoader.get_dialogue("bram", act_id, "town")
+			if station.linked_npc != null and not bram_said.is_empty():
+				station.linked_npc.say(bram_said, 5.0, Color(1.0, 0.88, 0.56))
+			_hud.open_story_dialogue(
+				"Quartermaster Bram",
+				"Chalkhead Market Hall",
+				Color(1.0, 0.82, 0.42),
+				[
+					bram_said if not bram_said.is_empty() else "Tonics, flasks, rope! The rope isn't for sale, it holds up the stall.",
+					"Stock up on Tonics before heading north across the Shelf. Drink Stone Skin before a Guardian chamber, never after.",
+				],
+				{},
+				"BUY TONICS / IMBUE",
+				func() -> void: _hud.open_modal(CharacterModal.Tab.ENCHANT)
+			)
+		"apothecary_town":
+			AudioManager.play_sfx("skill_guard", 0.03, -6.0)
+			if station.linked_npc != null:
+				station.linked_npc.say("Chalk-root and brightwater — tonics keep delvers breathing!", 5.0, Color(0.56, 0.96, 0.88))
+			_hud.open_story_dialogue(
+				"Mira",
+				"Chalkhead Apothecary",
+				Color(0.46, 0.94, 0.84),
+				[
+					"Fresh distillations, bottled before dawn. The chalk-dust below ruins a lung faster than a husk ruins armor.",
+					"If you uncover an ancient Alchemical Basin hidden on Floor 1 of the ruins, my colleague Ibbet will haul a field still straight to your Delve Camp.",
+				],
+				{},
+				"BUY TONICS / IMBUE",
+				func() -> void: _hud.open_modal(CharacterModal.Tab.ENCHANT)
+			)
 		"crucible":
 			_hud.open_modal(CharacterModal.Tab.CRUCIBLE)
 		"stash":
@@ -401,17 +477,77 @@ func _use_camp_station(station: CampStation3D) -> void:
 			GameState.rest()
 			SaveManager.auto_save()
 			var inn_said := DataLoader.get_dialogue("bram", GameState.delve.get_current_act()["id"], "town")
-			var inn_line := "Rested at The Sunken Flask. Flasks refilled!" if inn_said.is_empty() else "Innkeeper: \"%s\" (Rested & flasks refilled!)" % inn_said
+			var quote := inn_said if not inn_said.is_empty() else "Warm hearth, dry benches — catch your breath before the road north."
+			if station.linked_npc != null:
+				station.linked_npc.say(quote, 5.0, Color(1.0, 0.86, 0.54))
 			AudioManager.play_sfx("skill_guard", 0.03, -6.0)
-			_hud.show_toast(inn_line, Color(1.0, 0.80, 0.44), MobileHUD.ToastPriority.LEVEL)
+			_hud.open_story_dialogue(
+				"Innkeeper",
+				"The Sunken Flask · Rested & Flasks Refilled",
+				Color(1.0, 0.80, 0.44),
+				[
+					quote,
+					"Your Health and Energy flasks are topped off. Folks say Archivist Orin up at the Guild Hall is paying good coin for anyone willing to chart the dry aqueduct.",
+				],
+				{},
+				"OPEN SURVEY BOARD",
+				_hud.open_survey_board
+			)
 		"archivist":
 			GameState.rest()
 			SaveManager.auto_save()
 			var zone := "town" if GameState.current_floor == -2 else "camp"
-			var said := DataLoader.get_dialogue("orin", GameState.delve.get_current_act()["id"], zone)
-			var line := "Rested & restored." if said.is_empty() else "Orin: \"%s\"" % said
+			var act := GameState.delve.get_current_act()
+			var said := DataLoader.get_dialogue("orin", String(act.get("id", "act_1")), zone)
+			var quote := said if not said.is_empty() else "The well gave chalk again this morning. Follow the dry aqueduct north."
+			if station.linked_npc != null:
+				station.linked_npc.say(quote, 5.0, Color(0.96, 0.88, 0.64))
 			AudioManager.play_sfx("skill_guard", 0.03, -6.0)
-			_hud.show_toast(line, Color(0.95, 0.86, 0.60), MobileHUD.ToastPriority.LEVEL)
+			var lead := GameState.delve.get_current_lead()
+			var lead_card: Dictionary = {}
+			if not lead.is_empty():
+				var prog := GameState.delve.get_lead_progress(lead)
+				var obj_str := String(lead["objective"]["text"])
+				if not prog.is_empty():
+					obj_str += "  (%s)" % prog
+				lead_card = {
+					"tag": String(act.get("name", "CURRENT GUILD LEAD")),
+					"title": String(lead.get("name", "")),
+					"brief": String(lead.get("brief", "")),
+					"objective": obj_str,
+				}
+			var follow_up := (
+				"Rested & flasks refilled. When you enter Floor 1 of a ruin, search dark corners and smash crate piles for hidden relics — each one convinces a Guild specialist to join your Delve Camp."
+				if zone == "town"
+				else "Rested & flasks refilled. Speak with Maren and every specialist in Camp — look for the gold ! marks over their heads to accept Delve quests."
+			)
+			_hud.open_story_dialogue(
+				"Archivist Orin",
+				"Archivist Guild · Rested & Flasks Refilled",
+				Color(0.95, 0.86, 0.60),
+				[quote, follow_up],
+				lead_card,
+				"OPEN SURVEY BOARD",
+				_hud.open_survey_board
+			)
+		_:
+			if station.station_id.begins_with("crew_"):
+				var mid := station.station_id.substr(5)
+				var member := DelveTracker.get_crew_def(mid)
+				if not member.is_empty():
+					AudioManager.play_sfx("skill_guard", 0.03, -6.0)
+					var greet := String(member.get("greeting", ""))
+					if station.linked_npc != null and not greet.is_empty():
+						station.linked_npc.say(greet, 5.0, Color(String(member.get("color_hex", "#f2dc98"))))
+					var svc_label := ""
+					var svc_cb := Callable()
+					if mid == "field_smith" or mid == "metallurgist":
+						svc_label = "OPEN CRUCIBLE"
+						svc_cb = func() -> void: _hud.open_modal(CharacterModal.Tab.CRUCIBLE)
+					elif mid == "merchant" or mid == "tonic_brewer":
+						svc_label = "BUY TONICS / IMBUE"
+						svc_cb = func() -> void: _hud.open_modal(CharacterModal.Tab.ENCHANT)
+					_hud.open_crew_dialogue(member, "", svc_label, svc_cb)
 
 
 func _use_anchor() -> void:
@@ -427,7 +563,7 @@ func _use_anchor() -> void:
 			AudioManager.play_sfx("skill_cast_crystal", 0.04, -5.0)
 			CombatVFX3D.spawn_self_pulse(self, _floor.anchor.position, 5.2, StratumAnchor3D.SURVEY_WAIT_COLOR)
 			_hud.show_toast(
-				"Survey incomplete · Inspect at least 1 glowing Floor 1 Relic (marked in cyan on minimap) first!",
+				"Survey incomplete · Search dark side corners & smash crate piles to uncover a hidden Floor 1 Relic first!",
 				StratumAnchor3D.SURVEY_WAIT_COLOR,
 				MobileHUD.ToastPriority.LEVEL
 			)
@@ -479,9 +615,104 @@ func _complete_floor1_survey() -> void:
 	await get_tree().physics_frame
 	await get_tree().process_frame
 	_player.locked = false
-	_hud.show_toast("Delve Camp Established · Speak with your Guild Crew & take on Delve Tasks!", Color(1.0, 0.86, 0.50), MobileHUD.ToastPriority.LEVEL)
+	_hud.show_toast("Delve Camp Established · Talk to Maren & your specialists (!) to accept Delve Quests!", Color(1.0, 0.86, 0.50), MobileHUD.ToastPriority.LEVEL)
 	await _hud.fade_to(0.0, FADE_SECONDS)
 	_changing_floor = false
+	# Have Maren warmly greet the player overhead on arrival at Camp!
+	if _floor != null:
+		for ex in _floor.extra_interactables:
+			if ex is CampStation3D and (ex as CampStation3D).station_id == "expedition_lead":
+				var m_npc := (ex as CampStation3D).linked_npc
+				if m_npc != null:
+					m_npc.say("Camp's up! Talk to me and your new specialists — look for the gold ! marks!", 6.5, Color(1.0, 0.88, 0.52))
+				break
+
+
+func _refresh_npc_quest_markers() -> void:
+	if _floor == null:
+		return
+	for ex in _floor.extra_interactables:
+		if ex is CampStation3D:
+			var cs := ex as CampStation3D
+			var npc := cs.linked_npc
+			if npc == null or not is_instance_valid(npc):
+				continue
+			if npc.npc_id == "orin" and _floor.floor_number == -2:
+				npc.set_quest_marker("" if GameState.delve.is_scouted("chalk_foundations") else "offer")
+			elif not npc.npc_id.is_empty() and not DelveTracker.get_crew_def(npc.npc_id).is_empty():
+				npc.set_quest_marker(GameState.delve.get_member_quest_state(npc.npc_id))
+
+
+func _maybe_show_floor1_survey_tutorial() -> void:
+	if _inspect_mode or _has_flag("--smoke-floors") or _in_title_menu:
+		return
+	if GameState.delve.has_seen_tutorial("floor1_survey_intro"):
+		return
+	GameState.delve.mark_tutorial_seen("floor1_survey_intro")
+	SaveManager.auto_save()
+	var ruin_name := String(DelveTracker.get_ruin_def(GameState.delve.current_ruin_id).get("name", "The Ruin"))
+	_hud.open_tutorial_briefing(
+		"FLOOR 1 SURVEY  ·  %s" % ruin_name.to_upper(),
+		"Archivist Guild Field Briefing",
+		Color(0.46, 0.92, 1.0),
+		[
+			{
+				"heading": "1. HUNT HIDDEN RELICS IN SIDE CORNERS",
+				"body": "Ancient Guild relics are tucked into dead-end corners behind smashable crates and barrels. They stay hidden from your minimap until you spot them up close — watch for a faint pale shimmer in dark corners and smash debris to reach them.",
+				"color_hex": "#6fe8ff",
+			},
+			{
+				"heading": "2. RELICS RECRUIT CAMP SPECIALISTS",
+				"body": "Every hidden relic you inspect convinces a Guild specialist (Enchanter, Brewer, Mason, Bone-Reader, Metallurgist, Cartographer, or Hydrologist) to deploy to your Delve Camp with story quests, Gold, Strata Shards, and Rare gear.",
+				"color_hex": "#f2cb68",
+			},
+			{
+				"heading": "3. ACTIVATE THE SURVEY ANCHOR TO DEPLOY CAMP",
+				"body": "The stairs down to Floor 2 stay sealed until Floor 1 is charted. Uncover at least 1 hidden relic — or search every side room to recruit more crew — then activate the Survey Anchor to establish your Delve Camp!",
+				"color_hex": "#7ee8a8",
+			},
+		],
+		"BEGIN SURVEY"
+	)
+
+
+func _maybe_show_first_secret_tutorial(secret_id: String) -> void:
+	if _inspect_mode or _has_flag("--smoke-floors") or _in_title_menu:
+		return
+	if GameState.delve.has_seen_tutorial("first_secret_found"):
+		return
+	GameState.delve.mark_tutorial_seen("first_secret_found")
+	var secret := DelveTracker.get_secret_def(secret_id)
+	var member := DelveTracker.get_crew_def(String(secret.get("summons", "")))
+	if secret.is_empty() or member.is_empty():
+		return
+	var col_hex := String(secret.get("color_hex", "#6fe8ff"))
+	_hud.open_tutorial_briefing(
+		"HIDDEN RELIC UNCOVERED!",
+		"%s  ·  Specialist Recruited" % String(secret["name"]),
+		Color(col_hex),
+		[
+			{
+				"heading": String(secret["name"]),
+				"body": String(secret["lore"]),
+				"color_hex": col_hex,
+			},
+			{
+				"heading": "%s  ·  %s" % [String(member["name"]), String(member["role"])],
+				"body": "\"%s\"\n\nOnce you activate the Survey Anchor, %s will set up at your Delve Camp with unique story quests rewarding Gold, Strata Shards, and Rare gear." % [
+					String(member["greeting"]),
+					String(member["name"]),
+				],
+				"color_hex": String(member.get("color_hex", "#f2cb68")),
+			},
+			{
+				"heading": "WHAT NEXT?",
+				"body": "The Survey Beacon is now ready at the Floor 1 Anchor! You can return there right away to deploy Camp — or keep exploring dark side rooms and smashing crates to recruit more specialists before leaving.",
+				"color_hex": "#7ee8a8",
+			},
+		],
+		"CONTINUE SURVEY"
+	)
 
 
 ## Death penalty: lose all equipped gear & carried backpack, then wake back in Chalkhead Town.
@@ -570,23 +801,23 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 	GameState.unspent_stat_points = 3
 	GameState.unspent_perk_points = 1
 
-	# Visual QA verifying Sera anvil strike contact, Walk knee bend, default-camera Tavern & Apothecary + HUD camera buttons!
+	# Visual QA verifying NPC chat bubbles, !/? quest markers, deployed Camp crew, Quest Dialogue modal, and hidden Floor 1 secrets behind crates!
 	var shots: Array[Dictionary] = [
 		{
-			"name": "01_sera_anvil_strike.png", "floor": -2, "mode": "qa_sera_hit",
-			"cam": Vector3(5.2, 3.8, 4.2), "look": Vector3(-0.3, 1.05, 0.0),
+			"name": "01_town_bubbles_marker.png", "floor": -2, "mode": "qa_town_bubbles",
+			"cam": CAM_BASE_OFFSET * 0.85, "look": Vector3(0.0, 1.3, 0.0),
 		},
 		{
-			"name": "02_walk_knee_bend_side.png", "floor": -2, "mode": "qa_walk_knee",
-			"cam": Vector3(4.8, 2.2, 1.4), "look": Vector3(0.0, 0.88, 0.0),
+			"name": "02_camp_deployed_crew.png", "floor": 0, "mode": "qa_camp_crew",
+			"cam": CAM_BASE_OFFSET * 0.92, "look": Vector3(0.0, 1.1, 0.0),
 		},
 		{
-			"name": "03_tavern_default_camera.png", "floor": -2, "mode": "qa_tavern_def",
-			"cam": CAM_BASE_OFFSET, "look": Vector3(0.0, 0.9, 0.0),
+			"name": "03_npc_quest_modal.png", "floor": 0, "mode": "qa_quest_modal",
+			"cam": CAM_BASE_OFFSET, "look": Vector3(0.0, 1.0, 0.0),
 		},
 		{
-			"name": "04_apothecary_default_camera.png", "floor": -2, "mode": "qa_apoth_def",
-			"cam": CAM_BASE_OFFSET, "look": Vector3(0.0, 0.9, 0.0),
+			"name": "04_floor1_hidden_secret_crates.png", "floor": 1, "mode": "qa_hidden_secret",
+			"cam": CAM_BASE_OFFSET * 0.72, "look": Vector3(0.0, 0.9, 0.0),
 		},
 	]
 
@@ -595,8 +826,18 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 			continue
 		var s := shots[idx]
 		_hud._modal.close()
+		_hud.close_dialogue()
 		_start_menu.close()
 		_in_title_menu = false
+		var mode := String(s["mode"])
+		if mode == "qa_camp_crew" or mode == "qa_quest_modal":
+			GameState.delve.reset()
+			GameState.delve.discover_ruin("chalk_foundations")
+			GameState.delve.record_secret("resonance_conduit")
+			GameState.delve.record_secret("alchemical_basin")
+			GameState.delve.record_scout_complete()
+		elif mode == "qa_hidden_secret" or mode == "qa_town_bubbles":
+			GameState.delve.reset()
 		_load_floor(int(s["floor"]), false)
 		_player.set_physics_process(false)
 		for e in _floor.enemies:
@@ -631,8 +872,42 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 				GameState.inventory.equip(int(fake_item["uid"]))
 
 		_hud.visible = true
-		var mode := String(s["mode"])
-		if mode == "qa_sera_hit":
+		if mode == "qa_town_bubbles":
+			_player.place_at(Vector3(-12.2, 0.08, -7.8), Vector3(-0.3, 0.0, -0.9).normalized())
+			_camera_pivot.position = Vector3(-13.8, 0.0, -9.2)
+			for ch in _floor.get_children():
+				if ch is TownNpc3D:
+					var tn := ch as TownNpc3D
+					if tn.npc_id == "orin":
+						tn.set_quest_marker("offer")
+					elif tn.position.distance_to(Vector3(-17.4, 0.0, -9.6)) < 1.5:
+						tn.say("Three cistern maps, and none of them agree on Floor 1.", 8.0)
+					elif tn.position.distance_to(Vector3(-10.8, 0.0, -11.4)) < 1.5:
+						tn.say("Orin hasn't slept since the town well started humming.", 8.0)
+		elif mode == "qa_camp_crew":
+			_player.place_at(Vector3(0.2, 0.08, 3.8), Vector3.FORWARD)
+			_camera_pivot.position = Vector3(0.0, 0.0, -0.2)
+			for ex in _floor.extra_interactables:
+				if ex is CampStation3D and (ex as CampStation3D).station_id == "expedition_lead":
+					var m_npc := (ex as CampStation3D).linked_npc
+					if m_npc != null:
+						m_npc.say("Camp's up! Talk to me and your new specialists — look for the gold ! marks!", 8.0, Color(1.0, 0.88, 0.52))
+		elif mode == "qa_quest_modal":
+			_player.place_at(Vector3(-2.0, 0.08, 3.2), Vector3.FORWARD)
+			_camera_pivot.position = Vector3(-1.5, 0.0, 1.5)
+			var maren := DelveTracker.get_crew_def("expedition_lead")
+			_hud.open_crew_dialogue(maren, "You find it, we haul it. That's the arrangement.", "FULL SURVEY BOARD", _hud.open_guild_crew)
+		elif mode == "qa_hidden_secret":
+			var found_rs: RuinSecret3D = null
+			for ex in _floor.extra_interactables:
+				if ex is RuinSecret3D:
+					found_rs = ex as RuinSecret3D
+					break
+			if found_rs != null:
+				_player.place_at(found_rs.global_position + Vector3(0.0, 0.08, 3.6), Vector3.FORWARD)
+				_camera_pivot.position = found_rs.global_position
+				found_rs.reveal_secret(false)
+		elif mode == "qa_sera_hit":
 			_player.place_at(Vector3(-8.0, 0.0, 8.0), Vector3(0.0, 0.0, -1.0))
 			_camera_pivot.position = Vector3(-15.35, 0.0, 2.25)
 			for ch in _floor.get_children():

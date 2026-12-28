@@ -4,15 +4,19 @@ class_name RuinSecret3D
 ## secrets that calls a specialist to camp; on deeper floors it is something a delve task
 ## asks for (crystal cores, sluice vents, survey plates). Each kind has its own silhouette.
 
+const KIT_PATH := "res://assets/models/stratum1_kit.glb"
 const SPENT_COLOR := Color(0.55, 0.58, 0.64)
 const LABEL_HEIGHT: float = 2.75
 ## Free radius needed around a relic, and the radius of its collider.
 const CLEARANCE: float = 1.3
 const SOLID_RADIUS: float = 0.8
+## Distance at which a hidden Floor 1 relic shimmers into view and reveals its nameplate/minimap pin.
+const DISCOVER_RADIUS: float = 5.2
 
 ## Id in the "secrets" or "objects" list of delve_crew.json.
 var relic_id: String = ""
 var is_task_object: bool = false
+var discovered: bool = false
 var tracker: DelveTracker
 
 var _def: Dictionary = {}
@@ -20,9 +24,12 @@ var _color: Color = Color.WHITE
 var _floor_number: int = 1
 var _spent: bool = false
 var _time: float = 0.0
+var _reveal_blend: float = 0.0
+var _player: Node3D
 var _light: OmniLight3D
 # Meshes that glow until the relic is spent, and the one that floats
 var _glowing: Array[MeshInstance3D] = []
+var _glow_base_energies: Array[float] = []
 var _floating: MeshInstance3D
 var _float_height: float = 0.0
 
@@ -44,13 +51,25 @@ static func populate_floor(floor_map: StratumFloor, delve: DelveTracker, run_see
 				wanted.append(object_id)
 	else:
 		wanted = DelveTracker.roll_secrets(delve.current_ruin_id, run_seed)
+	var kit: Node3D = null
+	if not for_tasks and ResourceLoader.exists(KIT_PATH):
+		var packed := load(KIT_PATH) as PackedScene
+		if packed != null:
+			kit = packed.instantiate() as Node3D
+
 	for i in range(wanted.size()):
 		# Fall through to the other rooms when the first choice is too crowded.
 		for attempt in range(rooms.size()):
-			var spot := _find_spot(floor_map, rooms[(i + attempt) % rooms.size()], rng)
+			var room_idx := rooms[(i + attempt) % rooms.size()]
+			var spot := _find_spot(floor_map, room_idx, rng, not for_tasks)
 			if spot != Vector3.INF:
 				_place(floor_map, delve, wanted[i], for_tasks, spot)
+				if not for_tasks and kit != null:
+					_conceal_with_debris(floor_map, kit, room_idx, spot, rng)
 				break
+
+	if kit != null:
+		kit.free()
 
 
 ## Side rooms first, then the rooms along the way. Never the entrance or the last room.
@@ -71,23 +90,99 @@ static func _pick_rooms(floor_map: StratumFloor, rng: RandomNumberGenerator) -> 
 	return side + main
 
 
-## The free spot closest to a wall, or Vector3.INF.
-static func _find_spot(floor_map: StratumFloor, room: int, rng: RandomNumberGenerator) -> Vector3:
+## Finds a free spot tucked deep in a corner away from room doorways, or Vector3.INF.
+static func _find_spot(
+	floor_map: StratumFloor, room: int, rng: RandomNumberGenerator, deep_corner: bool = false
+) -> Vector3:
 	var rect: Rect2 = floor_map.rooms[room]["rect"]
-	var inner := rect.grow(-1.9)
+	var margin := 1.45 if deep_corner else 1.9
+	var inner := rect.grow(-margin)
+	if inner.size.x < 0.8 or inner.size.y < 0.8:
+		inner = rect.grow(-1.2)
+
+	# Collect bridge doorway points touching this room so hidden secrets stay far from entrances!
+	var doors: Array[Vector3] = []
+	for b in floor_map.bridges:
+		var ends: Dictionary = b["ends"]
+		if ends.has(room):
+			doors.append(ends[room] as Vector3)
+
 	var best := Vector3.INF
-	var best_distance := INF
-	for attempt in range(60):
-		var spot := Vector3(
+	var best_score := -INF
+	# Try the 4 tucked corners first when hiding Floor 1 secrets, then random candidates
+	var candidates: Array[Vector3] = []
+	if deep_corner:
+		for cx in [inner.position.x, inner.end.x]:
+			for cz in [inner.position.y, inner.end.y]:
+				candidates.append(Vector3(cx, 0.0, cz))
+				candidates.append(Vector3(
+					clampf(cx + rng.randf_range(-0.65, 0.65), inner.position.x, inner.end.x),
+					0.0,
+					clampf(cz + rng.randf_range(-0.65, 0.65), inner.position.y, inner.end.y)
+				))
+	for _attempt in range(60):
+		candidates.append(Vector3(
 			rng.randf_range(inner.position.x, inner.end.x), 0.0, rng.randf_range(inner.position.y, inner.end.y)
-		)
-		var to_wall := minf(
-			minf(spot.x - rect.position.x, rect.end.x - spot.x), minf(spot.z - rect.position.y, rect.end.y - spot.z)
-		)
-		if to_wall < best_distance and floor_map.is_clear_for_spawn(spot, CLEARANCE):
+		))
+
+	for spot in candidates:
+		if not floor_map.is_clear_for_spawn(spot, CLEARANCE):
+			continue
+		var dx := minf(spot.x - rect.position.x, rect.end.x - spot.x)
+		var dz := minf(spot.z - rect.position.y, rect.end.y - spot.z)
+		var score := -(dx + dz) if deep_corner else -minf(dx, dz)
+		if deep_corner and not doors.is_empty():
+			var min_door := INF
+			for dpos in doors:
+				min_door = minf(min_door, spot.distance_to(dpos))
+			score += minf(min_door, 12.0) * 0.65
+		if score > best_score:
 			best = spot
-			best_distance = to_wall
+			best_score = score
 	return best
+
+
+## Screens a hidden Floor 1 relic behind 2-3 smashable crates & barrels facing into the room.
+static func _conceal_with_debris(
+	floor_map: StratumFloor, kit: Node3D, room: int, spot: Vector3, rng: RandomNumberGenerator
+) -> void:
+	var rect: Rect2 = floor_map.rooms[room]["rect"]
+	var center := Vector3(rect.position.x + rect.size.x * 0.5, 0.0, rect.position.y + rect.size.y * 0.5)
+	var inward := center - spot
+	inward.y = 0.0
+	if inward.length() < 0.2:
+		inward = Vector3.BACK
+	else:
+		inward = inward.normalized()
+	var side := Vector3(-inward.z, 0.0, inward.x)
+
+	var offsets: Array[Vector3] = [
+		inward * 1.25 - side * 0.68,
+		inward * 1.32 + side * 0.56,
+		inward * 1.18 + side * 1.30,
+		inward * 1.12 - side * 1.32,
+	]
+	var placed := 0
+	for off in offsets:
+		var cpos := spot + off
+		if not rect.grow(-0.75).has_point(Vector2(cpos.x, cpos.z)):
+			continue
+		if not floor_map.is_clear_for_spawn(cpos, 0.42):
+			continue
+		var is_barrel := (placed % 2 == 1) if rng.randf() < 0.65 else (rng.randf() < 0.45)
+		var src := kit.find_child("BreakableBarrel" if is_barrel else "BreakableCrate", true, false) as Node3D
+		if src == null:
+			continue
+		var vis := src.duplicate() as Node3D
+		vis.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+		var bp := BreakableProp3D.new()
+		bp.position = cpos
+		bp.setup(vis, "barrel" if is_barrel else "crate")
+		floor_map.add_child(bp)
+		floor_map.add_prop(cpos, 0.50)
+		placed += 1
+		if placed >= 3:
+			break
 
 
 static func _place(floor_map: StratumFloor, delve: DelveTracker, id: String, for_task: bool, spot: Vector3) -> void:
@@ -143,7 +238,20 @@ func _ready() -> void:
 	add_child(_light)
 	_add_label(String(_def.get("name", relic_id)), _color, LABEL_HEIGHT)
 	if not is_task_object and tracker.has_secret(tracker.current_ruin_id, relic_id):
+		discovered = true
+		_reveal_blend = 1.0
 		_set_spent()
+	elif is_task_object:
+		discovered = true
+		_reveal_blend = 1.0
+	else:
+		# Hidden Floor 1 secret: conceal its nameplate & dim its light until the player explores close!
+		discovered = false
+		_reveal_blend = 0.0
+		_label.visible = false
+		_light.omni_range = 2.6
+		_light.light_energy = 0.22
+		_apply_glow_scale(0.24)
 
 
 func get_prompt() -> String:
@@ -174,6 +282,10 @@ func inspect(world_parent: Node) -> Dictionary:
 
 func _set_spent() -> void:
 	_spent = true
+	discovered = true
+	_reveal_blend = 1.0
+	if _label != null:
+		_label.visible = true
 	var dull := glow_material(_color.darkened(0.55), 0.18)
 	for part in _glowing:
 		part.material_override = dull
@@ -183,13 +295,45 @@ func _set_spent() -> void:
 	_set_label("%s%s" % [_def.get("name", relic_id), "" if is_task_object else " (Surveyed)"], SPENT_COLOR)
 
 
+func reveal_secret(play_chime: bool = true) -> void:
+	if discovered:
+		return
+	discovered = true
+	if _label != null:
+		_label.visible = true
+	if play_chime and not _spent:
+		AudioManager.play_sfx("skill_cast_crystal", 0.08, -10.5, 450)
+
+
+func _apply_glow_scale(scale_f: float) -> void:
+	for i in range(mini(_glowing.size(), _glow_base_energies.size())):
+		var mat := _glowing[i].material_override as StandardMaterial3D
+		if mat != null:
+			mat.emission_energy_multiplier = _glow_base_energies[i] * scale_f
+
+
 func _process(delta: float) -> void:
 	if _spent:
 		return
 	_time += delta
-	_light.light_energy = 2.2 + sin(_time * 2.4) * 0.5
+	if not discovered:
+		if _player == null or not is_instance_valid(_player):
+			var tree := get_tree()
+			if tree != null and tree.current_scene != null:
+				_player = tree.current_scene.find_child("Player3D", true, false) as Node3D
+		if _player != null and is_instance_valid(_player):
+			var d := Vector2(_player.global_position.x - global_position.x, _player.global_position.z - global_position.z).length()
+			if d <= DISCOVER_RADIUS:
+				reveal_secret(true)
+	var target_blend := 1.0 if discovered else 0.0
+	_reveal_blend = move_toward(_reveal_blend, target_blend, delta * 2.4)
+	_light.omni_range = lerpf(2.6, 5.5, _reveal_blend)
+	var subtle_pulse := 0.22 + sin(_time * 2.1) * 0.08
+	var full_pulse := 2.2 + sin(_time * 2.4) * 0.5
+	_light.light_energy = lerpf(subtle_pulse, full_pulse, _reveal_blend)
+	_apply_glow_scale(lerpf(0.24, 1.0, _reveal_blend))
 	if _floating != null:
-		_floating.rotation.y += delta * 0.7
+		_floating.rotation.y += delta * (0.7 if discovered else 0.35)
 		_floating.position.y = _float_height + sin(_time * 1.7) * 0.07
 
 
@@ -270,6 +414,7 @@ func _stone(mesh: Mesh, pos: Vector3, material: Material) -> MeshInstance3D:
 func _glow(mesh: Mesh, pos: Vector3, energy: float) -> MeshInstance3D:
 	var part := _add_mesh(mesh, pos, glow_material(_color, energy))
 	_glowing.append(part)
+	_glow_base_energies.append(energy)
 	return part
 
 

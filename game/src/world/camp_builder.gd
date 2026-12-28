@@ -119,18 +119,33 @@ static func build() -> StratumFloor:
 	floor_map.add_child(fire_light)
 	var archivist := CampStation3D.new()
 	archivist.position = Vector3(1.6, 0.0, 1.6)
-	archivist.setup("archivist", "Archivist Orin", "LISTEN / REST", Color(0.95, 0.84, 0.58), 2.1, 3.0)
+	archivist.setup("archivist", "Archivist Orin", "SPEAK / REST", Color(0.95, 0.84, 0.58), 2.1, 3.0)
 	floor_map.add_child(archivist)
 	floor_map.extra_interactables.append(archivist)
-	_place_npc(floor_map, npc_kit, "NPC_ArchivistOrin", Vector3(2.2, 0.0, 1.1), -42.0, "archivist", 0.3)
+	var orin_npc := _place_npc(floor_map, npc_kit, "NPC_ArchivistOrin", Vector3(2.2, 0.0, 1.1), -42.0, "archivist", 0.3)
+	if orin_npc != null:
+		archivist.linked_npc = orin_npc
+		orin_npc.set_ambient_lines([
+			"Look twice at dark corners on Floor 1. The builders hid their notes.",
+			"Rest by the fire. The stairs will still be there.",
+			"Bring every secret you find to light — the Guild needs specialists here.",
+		], "Archivist Orin", "orin")
 
 	# Expedition Lead — Maren Tolliver (manages deployed Archivist Guild specialists & delve tasks!)
 	var lead_st := CampStation3D.new()
 	lead_st.position = Vector3(-2.6, 0.0, 2.6)
-	lead_st.setup("expedition_lead", "Maren · Expedition Lead", "GUILD CREW & TASKS", Color(0.95, 0.84, 0.58), 2.2, 3.0)
+	lead_st.setup("expedition_lead", "Maren · Expedition Lead", "SPEAK · QUESTS", Color(0.95, 0.84, 0.58), 2.2, 3.0)
 	floor_map.add_child(lead_st)
 	floor_map.extra_interactables.append(lead_st)
-	_place_npc(floor_map, npc_kit, "NPC_MarenLead", Vector3(-3.1, 0.0, 2.1), 35.0, "idle", 1.4)
+	var maren_npc := _place_npc(floor_map, npc_kit, "NPC_MarenLead", Vector3(-3.1, 0.0, 2.1), 35.0, "idle", 1.4)
+	if maren_npc != null:
+		lead_st.linked_npc = maren_npc
+		maren_npc.set_ambient_lines([
+			"Anchor first. Heroics after, if there's time.",
+			"You find it, we haul it. That's the arrangement.",
+			"Talk to everyone at camp before you descend — we've got work for you.",
+		], "Maren Tolliver", "expedition_lead")
+		maren_npc.set_quest_marker(GameState.delve.get_member_quest_state("expedition_lead"))
 	var fire_sparks := WorldParticles.create_forge_sparks(Color(1.0, 0.60, 0.20))
 	fire_sparks.position = fire_pos + Vector3(0.0, 0.8, 0.0)
 	floor_map.add_child(fire_sparks)
@@ -175,10 +190,18 @@ static func build() -> StratumFloor:
 	floor_map.add_child(ench_light)
 	var enchanter := CampStation3D.new()
 	enchanter.position = anvil_pos
-	enchanter.setup("enchanter", "Sera · Enchanter & Tonics", "ENCHANT / TONICS", Color(0.46, 0.90, 1.0), 2.2, 3.0)
+	enchanter.setup("enchanter", "Sera · Enchanter & Tonics", "SPEAK / ENCHANT", Color(0.46, 0.90, 1.0), 2.2, 3.0)
 	floor_map.add_child(enchanter)
 	floor_map.extra_interactables.append(enchanter)
-	_place_npc(floor_map, npc_kit, "NPC_SeraSmith", anvil_pos + Vector3(-1.1, 0.0, -0.5), 62.0, "smith", 0.9)
+	var sera_npc := _place_npc(floor_map, npc_kit, "NPC_SeraSmith", anvil_pos + Vector3(-1.1, 0.0, -0.5), 62.0, "smith", 0.9)
+	if sera_npc != null:
+		enchanter.linked_npc = sera_npc
+		sera_npc.set_ambient_lines([
+			"The conduit is louder at night. Stone remembers everything.",
+			"A glyph is only a groove the stone agrees to remember.",
+			"Bring me shards from salvaged gear — I'll wake the stone in it.",
+		], "Sera", "lithic_enchanter")
+		sera_npc.set_quest_marker(GameState.delve.get_member_quest_state("lithic_enchanter"))
 
 	# 3b. Lithic Crucible Basin — Combine, Fuse & Ascend gear between delves!
 	var cruc_pos := Vector3(-3.8, 0.0, -3.0)
@@ -239,21 +262,87 @@ static func build() -> StratumFloor:
 	_place_kit(floor_map, kit, "CliffsideOutcrop", Vector3(-13.5, -0.5, 2.0), 90.0)
 	_place_kit(floor_map, kit, "CliffsideOutcrop", Vector3(0.0, -0.6, -12.5), 10.0)
 
+	# 5. Physically spawn ALL other deployed Archivist Guild crew & unlocked specialists!
+	_spawn_deployed_specialists(floor_map, npc_kit)
+
 	# Leave abyss open below the cliffside camp so the painted citadel chasm vista shines through!
 	kit.free()
 	npc_kit.free()
 	return floor_map
 
 
-static func _place_npc(floor_map: StratumFloor, kit: Node3D, prop: String, pos: Vector3, yaw: float, style: String, phase: float) -> void:
+static func _spawn_deployed_specialists(floor_map: StratumFloor, npc_kit: Node3D) -> void:
+	var model_for_member := {
+		"field_smith": "NPC_Miner",
+		"merchant": "NPC_QuartermasterBram",
+		"tonic_brewer": "NPC_Herbalist",
+		"master_mason": "NPC_Miner",
+		"bone_reader": "NPC_Scholar",
+		"metallurgist": "NPC_SeraSmith",
+		"cartographer": "NPC_Townsman",
+		"hydrologist": "NPC_Scholar",
+	}
+	var spot_overrides := {
+		"field_smith": Vector3(-3.8, 0.0, 5.6),
+		"merchant": Vector3(3.8, 0.0, -2.2),
+		"tonic_brewer": Vector3(6.8, 0.0, -0.2),
+		"master_mason": Vector3(-7.6, 0.0, 6.2),
+		"bone_reader": Vector3(7.6, 0.0, 5.2),
+		"metallurgist": Vector3(-7.2, 0.0, -6.2),
+		"cartographer": Vector3(7.6, 0.0, -6.2),
+		"hydrologist": Vector3(2.8, 0.0, 6.4),
+	}
+	var idx := 0
+	for member: Dictionary in GameState.delve.get_deployed_crew():
+		var mid := String(member.get("id", ""))
+		if mid == "expedition_lead" or mid == "lithic_enchanter" or mid.is_empty():
+			continue
+		var pos: Vector3 = spot_overrides.get(mid, Vector3.ZERO)
+		if pos == Vector3.ZERO:
+			var raw_spot: Array = member.get("camp_spot", [0.0, 0.0])
+			pos = Vector3(clampf(float(raw_spot[0]), -8.5, 8.5), 0.0, clampf(float(raw_spot[1]), -6.5, 6.8))
+		var to_fire := Vector3(0.0, 0.0, 0.4) - pos
+		var yaw_deg := rad_to_deg(atan2(to_fire.x, to_fire.z))
+		var model_name := String(model_for_member.get(mid, "NPC_Scholar"))
+		var style := "archivist" if (mid == "bone_reader" or mid == "hydrologist" or mid == "tonic_brewer") else "idle"
+		var npc := _place_npc(floor_map, npc_kit, model_name, pos, yaw_deg, style, 0.7 + float(idx) * 1.1)
+		var col := Color(String(member.get("color_hex", "#e8c474")))
+		var full_name := String(member.get("name", mid))
+		var short_name := full_name.split(" ")[0] if full_name.contains(" ") and not full_name.begins_with("Old ") else full_name
+		var st := CampStation3D.new()
+		st.position = pos + to_fire.normalized() * 0.75
+		st.setup(
+			"crew_" + mid,
+			"%s · %s" % [short_name, String(member.get("role", "Specialist"))],
+			"SPEAK · QUESTS",
+			col,
+			2.12,
+			2.9
+		)
+		st.linked_npc = npc
+		floor_map.add_child(st)
+		floor_map.extra_interactables.append(st)
+		if npc != null:
+			var greet := String(member.get("greeting", ""))
+			var barks: Array[String] = []
+			if not greet.is_empty():
+				barks.append(greet)
+			barks.append("Got a moment? I could use a delver down in the strata.")
+			npc.set_ambient_lines(barks, String(member.get("name", mid)), mid)
+			npc.set_quest_marker(GameState.delve.get_member_quest_state(mid))
+		idx += 1
+
+
+static func _place_npc(floor_map: StratumFloor, kit: Node3D, prop: String, pos: Vector3, yaw: float, style: String, phase: float) -> TownNpc3D:
 	var model := TownNpc3D.instantiate_npc_model(prop, kit)
 	if model == null:
-		return
+		return null
 	var npc := TownNpc3D.new()
 	npc.position = pos
 	npc.setup(model, yaw, style, phase)
 	floor_map.add_child(npc)
 	_add_post(floor_map, pos, 0.42)
+	return npc
 
 
 static func _make_stone(stem: String, normal_scale: float, roughness: float, uv_scale: float, tint: Color) -> StandardMaterial3D:
