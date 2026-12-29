@@ -110,7 +110,7 @@ func _generate(floor_number: int, run_seed: int) -> StratumFloor:
 	_floor = StratumFloor.new()
 	_floor.name = "StratumFloor_%d" % floor_number
 	_floor.floor_number = floor_number
-	_floor.item_level = int(_config["item_level_base"]) + int(_config["item_level_per_floor"]) * (floor_number - 1)
+	_floor.item_level = ItemGenerator.level_for_floor(floor_number)
 
 	while not _plan_layout():
 		pass

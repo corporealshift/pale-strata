@@ -110,6 +110,7 @@ func _run() -> void:
 		"feat respec": _test_feat_respec,
 		"skill runes": _test_skill_runes,
 		"act 1 dungeons and ecology": _test_act1_dungeons,
+		"balance": _test_balance,
 	}
 	_group = "scripts"
 	_check(_log.messages.is_empty(), "every script loads: %s" % "; ".join(_log.messages))
@@ -1165,6 +1166,72 @@ func _test_bosses() -> void:
 	_equal(Guardian.get_boss("collapsed_cistern", 2)["scale"], 0.88, "a smaller Warden")
 	_equal(Guardian.get_boss("chalk_foundations", 8)["scale"], 1.18, "a larger Sovereign")
 	_equal(Guardian.get_boss("chalk_foundations", 8)["summons"].map(func(w: Dictionary) -> float: return w["at"]), [0.6, 0.3], "waves at 60% and 30%")
+	# The four sculpted bosses each carry their signature mechanic, and the side-dungeon
+	# stand-ins for two of them carry the sluice torrent too.
+	var signatures := {
+		"verdigris_leviathan": "sluice_surge", "sluice_breaker": "sluice_surge", "cistern_warden": "sluice_surge",
+		"ossuary_choir_warden": "choir_totems", "spillway_cantor": "choir_totems",
+		"furnace_houndmaster": "slag_fissures", "kiln_forged_warden": "slag_fissures",
+		"bedrock_architect": "calcify_pulse", "first_seal_sovereign": "calcify_pulse",
+	}
+	for boss_id: String in signatures:
+		var attack: String = signatures[boss_id]
+		_check(Guardian.ATTACKS.has(attack), "%s is defined" % attack)
+		var entry: Dictionary = {}
+		for candidate: Dictionary in data.encounters["bosses"]:
+			if candidate["id"] == boss_id:
+				entry = candidate
+		_check(not entry.is_empty() and (entry["attacks"] as Dictionary).has(attack), "%s carries %s" % [boss_id, attack])
+	_equal(Guardian.CHOIR_WARD_MULT, 0.55, "the choir ward takes 45% off damage")
+	_equal(Guardian.SLAG_POOL_RADIUS, 2.2, "slag pools are 2.2 m across the radius")
+	_check(Guardian.SLUICE_LANE_LENGTH >= 10.0 and Guardian.SLUICE_LANE_WIDTH >= 3.0, "the torrent lane is wide and long")
+	_check(Guardian.CALCIFY_OUTER > Guardian.CALCIFY_INNER and Guardian.CALCIFY_DELAY > 0.0, "the pulse has an inner blast and a waiting outer ring")
+	# Deep-floor drops stay inside the level range the affix tables were tested for.
+	_equal(Generator.MAX_ITEM_LEVEL, MAX_ITEM_LEVEL, "the game's drop cap matches the tested range")
+	_check(Generator.level_for_floor(15) <= MAX_ITEM_LEVEL, "Floor 15 drops clamp to level %d" % MAX_ITEM_LEVEL)
+	_check(Generator.level_for_floor(1) == 1 and Generator.level_for_floor(8) == 15, "early floors keep their own level curve")
+
+
+# --- Floors 1-15 combat pacing ------------------------------------------------------------------
+
+## A properly leveled character must kill a representative enemy in a fair fight at every
+## audited floor, and deep-floor hits must never one-shot them. Floors 1-4 keep their punch.
+func _test_balance() -> void:
+	var Population: GDScript = load("res://src/world/floor_population.gd")
+	var Math: GDScript = load("res://src/combat/combat_math.gd")
+	var husk_hp: float = 112.0
+	var husk_hit: float = 18.0
+	var levels := {1: 2, 4: 5, 8: 9, 12: 13, 15: 16}
+	for class_id: String in ["delver", "surveyor", "resonant"]:
+		for floor_number: int in levels:
+			state.init_character(class_id)
+			var level: int = levels[floor_number]
+			var xp := 0
+			for lvl in range(1, level):
+				xp += Math.character_xp_needed(lvl)
+			state.grant_character_xp(xp)
+			# A properly leveled delver spends points; grit stands in for the tankiest sane build.
+			while state.unspent_stat_points > 0:
+				state.spend_stat_point("grit")
+			_equal(state.character_level, level, "%s Lv.%d on Floor %d" % [class_id, level, floor_number])
+			var ehp: float = state.max_health
+			var dmg: float = state.get_skill_damage(state.primary_skill_id)
+			var cooldown := maxf(state.get_skill_cooldown(state.primary_skill_id), state.get_skill_energy_cost(state.primary_skill_id) / maxf(1.0, state.energy_regen_per_sec))
+			var dps: float = dmg / cooldown
+			var enemy_hp: float = husk_hp * Population.get_hp_multiplier(floor_number)
+			var enemy_hit: float = husk_hit * Population.get_damage_multiplier(floor_number)
+			var ttk: float = enemy_hp / dps
+			_check(ttk > 1.0 and ttk < 40.0, "%s Floor %d: a husk dies in %.1fs — quick but never instant, never a sponge" % [class_id, floor_number, ttk])
+			_check(enemy_hit <= ehp * 0.85, "%s Floor %d: a %d hit does not one-shot %d EHP" % [class_id, floor_number, roundi(enemy_hit), roundi(ehp)])
+			if floor_number >= 9:
+				_check(enemy_hit <= ehp * 0.75, "%s Floor %d: deep hits stay under three quarters of EHP" % [class_id, floor_number])
+			# Damage must keep climbing with depth even while item levels clamp at 16.
+			if floor_number > 1:
+				_check(enemy_hit > husk_hit * Population.get_damage_multiplier(floor_number - 1), "Floor %d hits harder than Floor %d" % [floor_number, floor_number - 1])
+	state.init_character("delver")
+	# The enemy HP curve must stay below a 40 s sponge even for the tankiest standard enemy.
+	var colossus_hp: float = 235.0
+	_check(colossus_hp * Population.get_hp_multiplier(15) < 2600.0, "a Floor 15 colossus stays under 2600 HP")
 
 
 # --- Anomalies and cursed chests -------------------------------------------------------------

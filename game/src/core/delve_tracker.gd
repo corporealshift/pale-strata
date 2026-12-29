@@ -839,7 +839,7 @@ static func _get_reward_level(task: Dictionary, ruin_id: String = "") -> int:
 	var config := StratumGenerator.get_config()
 	var floors := resolve_task_floors(ruin_id, task) if not ruin_id.is_empty() else [int(task["objective"]["floors"][0]), int(task["objective"]["floors"][1])]
 	var last_floor := mini(MAX_BUILT_FLOOR, int(floors[1]))
-	return int(config["item_level_base"]) + int(config["item_level_per_floor"]) * maxi(0, last_floor - 1)
+	return clampi(int(config["item_level_base"]) + int(config["item_level_per_floor"]) * maxi(0, last_floor - 1), 1, ItemGenerator.MAX_ITEM_LEVEL)
 
 
 ## "120g · 4 Shards · Rare gear · +1 Feat"

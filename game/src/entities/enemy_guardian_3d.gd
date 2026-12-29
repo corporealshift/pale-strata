@@ -9,6 +9,9 @@ class_name StratumGuardian3D
 ##            in for the ring             cone     three in a row, each turned a little on
 ##   nova     stand in one of the gaps
 ## The last of three phases is faster. Never leaves its hall, and mends if the player stays away.
+## The four sculpted Act I bosses carry a signature mechanic on top (sluice_surge, choir_totems,
+## slag_fissures, calcify_pulse); every one of them telegraphs, and every one cleans up after
+## itself when the boss resets or dies.
 
 signal killed(enemy: Node3D)
 signal health_changed(ratio: float)
@@ -50,6 +53,24 @@ const SWEEP_HALF_ANGLE: float = 0.95
 const SWEEP_BOLTS: int = 11
 const SWEEP_INTERVAL: float = 0.085
 const NOVA_BOLTS: int = 14
+## Signature-mechanic tuning.
+const SLUICE_LANE_WIDTH: float = 3.6
+const SLUICE_LANE_LENGTH: float = 11.0
+const SLUICE_BOLTS: int = 4
+const SLUICE_PUSH_SECONDS: float = 0.30
+const SLUICE_PUSH_SPEED: float = 13.0
+## The harmonic ward takes 45% off everything while a totem stands.
+const CHOIR_WARD_MULT: float = 0.55
+const SLAG_POOLS_PHASE1: int = 3
+const SLAG_POOLS_PHASE2: int = 4
+const SLAG_POOL_RADIUS: float = 2.2
+const SLAG_TELEGRAPH_SECONDS: float = 0.9
+const SLAG_LIVE_SECONDS: float = 6.5
+const SLAG_TICK_SECONDS: float = 0.5
+const SLAG_TICK_DAMAGE: float = 9.0
+const CALCIFY_INNER: float = 4.5
+const CALCIFY_OUTER: float = 9.5
+const CALCIFY_DELAY: float = 0.85
 const ATTACKS: Dictionary = {
 	"cleave": {"windup": 0.78, "recover": 0.65, "cooldown": 0.0, "damage": 26.0, "min_dist": 0.0, "max_dist": 4.1},
 	"slam": {"windup": 1.05, "recover": 0.85, "cooldown": 4.8, "damage": 38.0, "min_dist": 0.0, "max_dist": 4.8},
@@ -59,6 +80,11 @@ const ATTACKS: Dictionary = {
 	"nova": {"windup": 1.00, "recover": 0.90, "cooldown": 6.0, "damage": 18.0, "min_dist": 0.0, "max_dist": 14.0},
 	# Never chosen, only chained from a slam or the exposed core
 	"ring": {"windup": 0.80, "recover": 0.88, "cooldown": 0.0, "damage": 34.0, "min_dist": 0.0, "max_dist": 0.0},
+	# Signature mechanics of the four sculpted Act I bosses
+	"sluice_surge": {"windup": 0.95, "recover": 0.95, "cooldown": 5.5, "damage": 24.0, "min_dist": 2.5, "max_dist": 13.0},
+	"choir_totems": {"windup": 1.10, "recover": 1.00, "cooldown": 14.0, "damage": 0.0, "min_dist": 0.0, "max_dist": 30.0},
+	"slag_fissures": {"windup": 1.05, "recover": 0.95, "cooldown": 8.0, "damage": 30.0, "min_dist": 0.0, "max_dist": 12.0},
+	"calcify_pulse": {"windup": 1.15, "recover": 1.10, "cooldown": 8.5, "damage": 26.0, "min_dist": 0.0, "max_dist": 11.0},
 }
 
 var target_player: Player3D
@@ -93,6 +119,16 @@ var _accent: Color = Color(0.28, 0.92, 1.0)
 var _absent_timer: float = 0.0
 var _home_room: int = 0
 var _current_anim: String = ""
+
+## Signature-mechanic state: choir totems, slag pools, the calcify outer ring, the sluice push.
+var _totems: Array[Node3D] = []
+var _pools: Array[Dictionary] = []
+var _pulse_left: float = 0.0
+var _push_left: float = 0.0
+var _push_speed: float = 0.0
+var _push_dir: Vector3 = Vector3.ZERO
+var _ward_ring: MeshInstance3D
+var _ward_pulse: float = 0.0
 
 var _model_root: Node3D
 var _anim_player: AnimationPlayer
@@ -213,6 +249,10 @@ func _physics_process(delta: float) -> void:
 	if _state == State.DEAD or not is_instance_valid(target_player):
 		return
 	_update_core(delta)
+	_update_pools(delta)
+	_update_pulse(delta)
+	_update_push(delta)
+	_update_ward_ring(delta)
 	delta *= status.get_tempo()
 	for attack: String in _cooldowns:
 		_cooldowns[attack] = maxf(0.0, _cooldowns[attack] - delta)
@@ -287,6 +327,10 @@ func _track_presence(delta: float) -> void:
 
 func _reset() -> void:
 	_clear_telegraph()
+	_clear_totems()
+	_clear_pools()
+	_pulse_left = 0.0
+	_push_left = 0.0
 	_state = State.DORMANT
 	_hp = _max_hp
 	_phase = 1
@@ -414,6 +458,14 @@ func _strike() -> void:
 			_cones_left -= 1
 			if _cones_left > 0:
 				_begin_attack("cone", _attack_dir.rotated(Vector3.UP, CONE_TURN * _sweep_side))
+		"sluice_surge":
+			_sluice_surge(origin, damage)
+		"choir_totems":
+			_raise_choir_totems()
+		"slag_fissures":
+			_slag_fissures(origin)
+		"calcify_pulse":
+			_calcify_pulse(origin, damage)
 
 
 func _fire_bolt(dir: Vector3, damage: float, lit: bool) -> void:
@@ -469,13 +521,277 @@ func _volley_angles() -> Array[float]:
 	return angles
 
 
+# --- Signature arena mechanics ---------------------------------------------------------------
+
+## The Drowned Regulator's torrent: a wide lane of pressurized water that damages and shoves.
+func _sluice_surge(origin: Vector3, damage: float) -> void:
+	CombatVFX3D.spawn_line_surge(get_parent(), origin, _attack_dir, SLUICE_LANE_LENGTH, _accent, true)
+	CombatVFX3D.spawn_cleave_arc(get_parent(), origin, _attack_dir, SLUICE_LANE_LENGTH * 0.75, _accent, 0.9)
+	AudioManager.play_sfx("seismic_slam", 0.05, 0.5, 100)
+	AudioManager.play_sfx("spitter_fire", 0.06, -5.0, 100)
+	shake_requested.emit(0.32)
+	var side := _attack_dir.cross(Vector3.UP).normalized()
+	for i in range(SLUICE_BOLTS):
+		var lateral := lerpf(-SLUICE_LANE_WIDTH * 0.35, SLUICE_LANE_WIDTH * 0.35, float(i) / maxf(1.0, float(SLUICE_BOLTS - 1)))
+		var bolt := QuartzBolt3D.new()
+		bolt.dir = _attack_dir
+		bolt.position = origin + Vector3(0.0, 1.15, 0.0) + side * lateral + _attack_dir * 1.2
+		bolt.target_player = target_player
+		bolt.shooter = status
+		bolt.damage = damage * 0.5
+		bolt.lit = false
+		get_parent().add_child(bolt)
+	var to_player := target_player.global_position - origin
+	to_player.y = 0.0
+	var along := to_player.dot(_attack_dir)
+	if along >= -0.5 and along <= SLUICE_LANE_LENGTH and absf(to_player.dot(side)) <= SLUICE_LANE_WIDTH * 0.5 + 0.4:
+		_hit_player(true, damage)
+		_push_player(_attack_dir, SLUICE_PUSH_SPEED, SLUICE_PUSH_SECONDS)
+
+
+## The shove rides on the player's position, clamped to the floor so it never leaves the hall.
+func _push_player(dir: Vector3, speed: float, seconds: float) -> void:
+	_push_dir = dir
+	_push_speed = speed
+	_push_left = seconds
+
+
+func _update_push(delta: float) -> void:
+	if _push_left <= 0.0:
+		return
+	_push_left -= delta
+	if not is_instance_valid(target_player) or target_player.is_dashing():
+		return
+	var step := _push_dir * _push_speed * delta
+	if floor_map != null:
+		target_player.global_position = floor_map.clamp_to_floor(target_player.global_position + step, 0.6)
+	else:
+		target_player.global_position += step
+
+
+## The Choir Sovereign's totems: breakable crystals that keep the boss's ward up.
+func _raise_choir_totems() -> void:
+	var count := 3 if _phase == 3 else 2
+	_clear_totems()
+	var rect: Rect2 = floor_map.rooms[_home_room]["rect"] if floor_map != null else Rect2(global_position.x - 8.0, global_position.z - 8.0, 16.0, 16.0)
+	var radius := minf(rect.size.x, rect.size.y) * 0.34
+	var start := randf() * TAU
+	for i in range(count):
+		var spot := global_position + Vector3.RIGHT.rotated(Vector3.UP, start + TAU * i / count) * radius
+		if floor_map != null:
+			spot = floor_map.clamp_to_floor(spot, 1.6)
+		var totem := ChoirTotem3D.new()
+		totem.floor_map = floor_map
+		totem.position = spot + Vector3(0.0, 0.08, 0.0)
+		totem.shattered.connect(_on_totem_shattered)
+		get_parent().add_child(totem)
+		_totems.append(totem)
+		CombatVFX3D.spawn_self_pulse(get_parent(), spot, 2.2, ChoirTotem3D.WARD_COLOR)
+	_shown_ward_ring(true)
+	AudioManager.play_sfx("skill_cast_crystal", 0.04, 0.0, 100)
+	announced.emit("A harmonic ward rises — shatter the choir totems!")
+
+
+func _ward_active() -> bool:
+	for totem in _totems:
+		if is_instance_valid(totem) and totem.is_alive():
+			return true
+	return false
+
+
+func _on_totem_shattered(_totem: Node3D) -> void:
+	var alive: Array[Node3D] = []
+	for totem in _totems:
+		if is_instance_valid(totem) and totem.is_alive():
+			alive.append(totem)
+	_totems = alive
+	if _totems.is_empty():
+		_shown_ward_ring(false)
+		announced.emit("The ward collapses — the choir falls silent!")
+
+
+func _clear_totems() -> void:
+	for totem in _totems:
+		if is_instance_valid(totem):
+			if floor_map != null:
+				floor_map.enemies.erase(totem)
+			totem.queue_free()
+	_totems.clear()
+	_shown_ward_ring(false)
+
+
+## The Slag Colossus cracks the floor open: molten pools ignite around the player and the lanes.
+func _slag_fissures(origin: Vector3) -> void:
+	_slam_vfx(origin)
+	var count := SLAG_POOLS_PHASE2 if _phase >= 2 else SLAG_POOLS_PHASE1
+	for i in range(count):
+		var center := origin
+		if i > 0:
+			center = origin + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf_range(2.5, 6.5)
+		elif is_instance_valid(target_player):
+			center = target_player.global_position
+		if floor_map != null:
+			center = floor_map.clamp_to_floor(center, SLAG_POOL_RADIUS * 0.5)
+		_spawn_slag_pool(center)
+
+
+func _spawn_slag_pool(center: Vector3) -> void:
+	var node := Node3D.new()
+	node.position = center + Vector3(0.0, 0.06, 0.0)
+	var disc := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = SLAG_POOL_RADIUS
+	cyl.bottom_radius = SLAG_POOL_RADIUS
+	cyl.height = 0.05
+	cyl.radial_segments = 24
+	disc.mesh = cyl
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(1.0, 0.42, 0.10, 0.15)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.36, 0.08)
+	mat.emission_energy_multiplier = 0.6
+	disc.material_override = mat
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.add_child(disc)
+	get_parent().add_child(node)
+	_pools.append({"node": node, "disc": disc, "mat": mat, "age": 0.0, "tick": SLAG_TICK_SECONDS})
+
+
+func _update_pools(delta: float) -> void:
+	for i in range(_pools.size() - 1, -1, -1):
+		var pool: Dictionary = _pools[i]
+		pool["age"] = float(pool["age"]) + delta
+		var age := float(pool["age"])
+		var mat: StandardMaterial3D = pool["mat"]
+		var disc: MeshInstance3D = pool["disc"]
+		if age < SLAG_TELEGRAPH_SECONDS:
+			# The orange-red fill swells for 0.9 s before the pool ignites.
+			var t := age / SLAG_TELEGRAPH_SECONDS
+			disc.scale = Vector3(maxf(0.05, t), 1.0, maxf(0.05, t))
+			mat.albedo_color.a = lerpf(0.15, 0.5, t)
+			mat.emission_energy_multiplier = lerpf(0.6, 2.4, t)
+			continue
+		if age - SLAG_TELEGRAPH_SECONDS >= SLAG_LIVE_SECONDS:
+			pool["node"].queue_free()
+			_pools.remove_at(i)
+			continue
+		disc.scale = Vector3.ONE
+		mat.albedo_color.a = 0.55 + sin(age * 9.0) * 0.12
+		pool["tick"] = float(pool["tick"]) - delta
+		if pool["tick"] > 0.0:
+			continue
+		# A grace tick between burns, so stepping out and back stays a real option.
+		pool["tick"] = SLAG_TICK_SECONDS
+		var flat: Vector3 = target_player.global_position - (pool["node"] as Node3D).global_position
+		flat.y = 0.0
+		if flat.length() <= SLAG_POOL_RADIUS:
+			CombatVFX3D.spawn_hit_burst(get_parent(), target_player.global_position + Vector3(0.0, 0.6, 0.0), Color(1.0, 0.45, 0.12), false)
+			status.strike(target_player, SLAG_TICK_DAMAGE * damage_mult)
+
+
+func _clear_pools() -> void:
+	for pool in _pools:
+		(pool["node"] as Node).queue_free()
+	_pools.clear()
+
+
+## The Arch-Calcinator's two-stage shockwave: dodge out of the inner blast, then the outer ring
+## answers 0.85 s later — punishing anyone who stays outside too long.
+func _calcify_pulse(origin: Vector3, damage: float) -> void:
+	AudioManager.play_sfx("skill_cast_crystal", 0.04, 0.5, 100)
+	CombatVFX3D.spawn_self_pulse(get_parent(), origin, CALCIFY_INNER, _accent)
+	shake_requested.emit(0.30)
+	var offset := target_player.global_position - origin
+	offset.y = 0.0
+	var dist := offset.length()
+	_hit_player(dist <= CALCIFY_INNER, damage)
+	if dist > CALCIFY_INNER:
+		announced.emit("The outer crystal ring follows — step back in to punish!")
+	_pulse_left = CALCIFY_DELAY
+
+
+func _update_pulse(delta: float) -> void:
+	if _pulse_left <= 0.0:
+		return
+	_pulse_left -= delta
+	if _pulse_left > 0.0:
+		return
+	var offset := target_player.global_position - global_position
+	offset.y = 0.0
+	var dist := offset.length()
+	for i in range(12):
+		var around := Vector3.BACK.rotated(Vector3.UP, TAU * i / 12.0) * (CALCIFY_INNER + CALCIFY_OUTER) * 0.5
+		CombatVFX3D.spawn_hit_burst(get_parent(), global_position + around + Vector3(0.0, 0.35, 0.0), _accent, false)
+	AudioManager.play_sfx("seismic_slam", 0.05, -1.0, 100)
+	shake_requested.emit(0.38)
+	_hit_player(dist > CALCIFY_INNER and dist <= CALCIFY_OUTER, float(ATTACKS["calcify_pulse"]["damage"]) * damage_mult)
+
+
+## The lavender ward ring pulses under the boss while a totem stands.
+func _shown_ward_ring(on: bool) -> void:
+	if on and _ward_ring == null:
+		_ward_ring = MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = 2.4
+		torus.outer_radius = 2.75
+		torus.rings = 48
+		torus.ring_segments = 8
+		_ward_ring.mesh = torus
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = Color(ChoirTotem3D.WARD_COLOR, 0.4)
+		mat.emission_enabled = true
+		mat.emission = ChoirTotem3D.WARD_COLOR
+		mat.emission_energy_multiplier = 2.0
+		_ward_ring.material_override = mat
+		_ward_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_ward_ring.position.y = 0.1
+		add_child(_ward_ring)
+	elif not on and _ward_ring != null:
+		_ward_ring.queue_free()
+		_ward_ring = null
+
+
+func _update_ward_ring(delta: float) -> void:
+	if _ward_ring == null:
+		return
+	_ward_pulse += delta
+	var s := 1.0 + sin(_ward_pulse * 3.2) * 0.06
+	_ward_ring.scale = Vector3(s, 1.0, s)
+	(_ward_ring.material_override as StandardMaterial3D).albedo_color.a = 0.34 + sin(_ward_pulse * 3.2) * 0.14
+
+
+## Flat rectangle lane on the ground, running along +Z from the telegraph origin.
+func _add_lane(parent: Node3D, length: float, width: float, mat: Material) -> MeshInstance3D:
+	var vertices := PackedVector3Array([
+		Vector3(-width * 0.5, 0.0, 0.6), Vector3(width * 0.5, 0.0, 0.6), Vector3(width * 0.5, 0.0, length),
+		Vector3(-width * 0.5, 0.0, 0.6), Vector3(width * 0.5, 0.0, length), Vector3(-width * 0.5, 0.0, length),
+	])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var inst := MeshInstance3D.new()
+	inst.mesh = mesh
+	inst.material_override = mat
+	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(inst)
+	return inst
+
+
 # --- Damage -------------------------------------------------------------------------------
 
 ## Too heavy to stagger or push, so interrupt and knockback are ignored.
 func take_damage(amount: float, _knockback: Vector3, _accent: Color, _interrupt: bool = false) -> void:
 	if _state == State.DEAD:
 		return
-	_hp = maxf(0.0, _hp - status.take_hit(amount, false))
+	# A standing choir totem wraps the boss in a harmonic ward.
+	var dealt := amount * (CHOIR_WARD_MULT if _ward_active() else 1.0)
+	_hp = maxf(0.0, _hp - status.take_hit(dealt, false))
 	_flash_timer = 0.12
 	_set_flash(true)
 	health_changed.emit(get_health_ratio())
@@ -566,6 +882,10 @@ func _enter_phase(phase: int) -> void:
 func _die() -> void:
 	_state = State.DEAD
 	_clear_telegraph()
+	_clear_totems()
+	_clear_pools()
+	_pulse_left = 0.0
+	_push_left = 0.0
 	_glow_light.visible = false
 	collision_layer = 0
 	_play_anim("Death")
@@ -609,6 +929,17 @@ func _show_telegraph(attack: String) -> void:
 			for angle in _volley_angles():
 				var reach := _distance_to_hall_edge(_attack_dir.rotated(Vector3.UP, angle))
 				_add_sector(_telegraph, 1.0, reach, 0.028, _fill_mat).rotation.y = angle
+		"sluice_surge":
+			_add_lane(_telegraph, SLUICE_LANE_LENGTH, SLUICE_LANE_WIDTH, _telegraph_mat)
+			_telegraph_fill = _add_lane(_telegraph, SLUICE_LANE_LENGTH, SLUICE_LANE_WIDTH, _fill_mat)
+		"slag_fissures":
+			_add_sector(_telegraph, 0.0, 6.0, PI, _telegraph_mat)
+			_telegraph_fill = _add_sector(_telegraph, 0.0, 6.0, PI, _fill_mat)
+		"calcify_pulse":
+			_add_sector(_telegraph, 0.0, CALCIFY_INNER, PI, _telegraph_mat)
+			_telegraph_fill = _add_sector(_telegraph, 0.0, CALCIFY_INNER, PI, _fill_mat)
+			# The outer ring waits as a pale promise of a second blast.
+			_add_sector(_telegraph, CALCIFY_INNER, CALCIFY_OUTER, PI, _telegraph_mat)
 	_update_telegraph(0.0)
 
 

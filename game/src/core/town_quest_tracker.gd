@@ -285,7 +285,7 @@ func _get_reward_level() -> int:
 	for ruin: Dictionary in DelveTracker.get_ruins():
 		deepest = maxi(deepest, _delve.get_deepest_floor(ruin["id"]))
 	var config := StratumGenerator.get_config()
-	return int(config["item_level_base"]) + int(config["item_level_per_floor"]) * (deepest - 1)
+	return clampi(int(config["item_level_base"]) + int(config["item_level_per_floor"]) * (deepest - 1), 1, ItemGenerator.MAX_ITEM_LEVEL)
 
 
 # --- Saves ----------------------------------------------------------------------------------

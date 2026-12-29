@@ -35,7 +35,7 @@
       "model_path": "res://assets/models/drowned_regulator.glb", "rim_strength": 0.25,
       "color_hex": "#3fd9b0",
       "scale": 0.88, "hp_mult": 0.8, "damage_mult": 0.92, "speed": 1.35, "xp_mult": 0.8,
-      "attacks": { "cleave": 1, "sweep": 1, "volley": 2 },
+      "attacks": { "cleave": 1, "sweep": 1, "volley": 2, "sluice_surge": 2 },
       "summons": [{ "at": 0.5, "kinds": ["stalker", "stalker"], "text": "The Warden calls the drowned hunters" }]
     },
     {
@@ -58,7 +58,7 @@
       "model_path": "res://assets/models/arch_calcinator.glb", "rim_strength": 0.0,
       "color_hex": "#4eeeff",
       "scale": 1.24, "hp_mult": 1.28, "damage_mult": 1.08, "speed": 1.05, "xp_mult": 2.0,
-      "attacks": { "cleave": 1, "slam": 1, "cone": 2, "nova": 2 },
+      "attacks": { "cleave": 1, "slam": 1, "cone": 2, "nova": 2, "calcify_pulse": 2 },
       "ring_from_phase": 1,
       "core": { "at": 0.45, "seconds": 8.0, "type": "harmonic", "mult": 1.5, "text": "Foundation core exposed  ·  Crack it with Harmonic strikes" },
       "summons": [{ "at": 0.55, "kinds": ["cantor", "hound"], "text": "The Architect wakes its furnace guard" }]
@@ -70,7 +70,7 @@
       "model_path": "res://assets/models/drowned_regulator.glb", "rim_strength": 0.35,
       "color_hex": "#45d8c8",
       "scale": 1.02, "hp_mult": 1.05, "damage_mult": 1.0, "speed": 1.15, "xp_mult": 1.1,
-      "attacks": { "cleave": 1, "sweep": 1, "slam": 2 },
+      "attacks": { "cleave": 1, "sweep": 1, "slam": 2, "sluice_surge": 2 },
       "summons": [{ "at": 0.5, "kinds": ["wraith", "wraith"], "text": "The sluice gates spill cold runoff" }]
     },
     {
@@ -91,7 +91,7 @@
       "model_path": "res://assets/models/drowned_regulator.glb", "rim_strength": 0.0,
       "color_hex": "#3de8d8",
       "scale": 1.26, "hp_mult": 1.32, "damage_mult": 1.12, "speed": 1.05, "xp_mult": 2.2,
-      "attacks": { "cleave": 1, "sweep": 1, "cone": 2, "nova": 2 },
+      "attacks": { "cleave": 1, "sweep": 1, "cone": 2, "nova": 2, "sluice_surge": 1 },
       "ring_from_phase": 2,
       "summons": [
         { "at": 0.65, "kinds": ["dredger", "cantor"], "text": "Pressurized valves burst open" },
@@ -105,7 +105,7 @@
       "model_path": "res://assets/models/choir_sovereign.glb", "rim_strength": 0.30,
       "color_hex": "#b788ff",
       "scale": 1.06, "hp_mult": 1.08, "damage_mult": 1.04, "speed": 1.12, "xp_mult": 1.25,
-      "attacks": { "volley": 1, "nova": 1, "cone": 2 },
+      "attacks": { "volley": 1, "nova": 1, "cone": 2, "choir_totems": 2 },
       "summons": [{ "at": 0.55, "kinds": ["cantor", "wraith"], "text": "The Spillway Choir takes up the note" }]
     },
     {
@@ -115,7 +115,7 @@
       "model_path": "res://assets/models/slag_colossus.glb", "rim_strength": 0.25,
       "color_hex": "#ff8438",
       "scale": 1.18, "hp_mult": 1.22, "damage_mult": 1.10, "speed": 1.15, "xp_mult": 1.7,
-      "attacks": { "cleave": 1, "slam": 1, "cone": 1, "nova": 2 },
+      "attacks": { "cleave": 1, "slam": 1, "cone": 1, "nova": 2, "slag_fissures": 2 },
       "ring_from_phase": 1,
       "summons": [{ "at": 0.5, "kinds": ["hound", "hound"], "text": "The furnace grates swing wide" }]
     },
@@ -126,7 +126,7 @@
       "model_path": "res://assets/models/arch_calcinator.glb", "rim_strength": 0.32,
       "color_hex": "#ffd45e",
       "scale": 1.30, "hp_mult": 1.38, "damage_mult": 1.15, "speed": 1.08, "xp_mult": 2.5,
-      "attacks": { "cleave": 1, "slam": 1, "cone": 1, "nova": 2, "sweep": 2 },
+      "attacks": { "cleave": 1, "slam": 1, "cone": 1, "nova": 2, "sweep": 2, "calcify_pulse": 2 },
       "ring_from_phase": 1,
       "core": { "at": 0.45, "seconds": 8.0, "type": "harmonic", "mult": 1.5, "text": "The First Seal cracks  ·  Strike with Harmonic power" },
       "summons": [
@@ -141,7 +141,7 @@
       "model_path": "res://assets/models/choir_sovereign.glb", "rim_strength": 0.0,
       "color_hex": "#c896ff",
       "scale": 1.05, "hp_mult": 1.02, "damage_mult": 1.02, "speed": 1.18, "xp_mult": 1.4,
-      "attacks": { "volley": 1, "nova": 1, "sweep": 2 },
+      "attacks": { "volley": 1, "nova": 1, "sweep": 2, "choir_totems": 2 },
       "summons": [{ "at": 0.5, "kinds": ["cantor", "arbalest"], "text": "The ossuary chimes wake the choir" }]
     },
     {
@@ -151,7 +151,7 @@
       "model_path": "res://assets/models/slag_colossus.glb", "rim_strength": 0.0,
       "color_hex": "#ff8838",
       "scale": 1.12, "hp_mult": 1.08, "damage_mult": 1.06, "speed": 1.22, "xp_mult": 1.45,
-      "attacks": { "cleave": 1, "slam": 1, "cone": 2 },
+      "attacks": { "cleave": 1, "slam": 1, "cone": 2, "slag_fissures": 1 },
       "ring_from_phase": 2,
       "summons": [{ "at": 0.5, "kinds": ["hound", "skitterer", "skitterer"], "text": "The Houndmaster looses the kennel" }]
     }

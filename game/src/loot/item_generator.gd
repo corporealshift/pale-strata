@@ -11,6 +11,9 @@ extends RefCounted
 
 ## Item-level scaling: base/unique flat stats scale strongly with ilvl (+30%/lvl + gentle curve);
 ## affixes already climb through higher tiers so they scale more gently (+12%/lvl) to avoid double-dipping.
+## The affix tiers and base tables are tuned and tested for levels 1..16, so drops from deep
+## floors clamp here instead of running past the range anyone validated.
+const MAX_ITEM_LEVEL: int = 16
 const BASE_FLAT_GROWTH: float = 0.30
 const BASE_FLAT_QUAD: float = 0.02
 const AFFIX_FLAT_GROWTH: float = 0.12
@@ -25,6 +28,13 @@ const SCALED_PCT_KEYS: Array[String] = [
 	"crit_chance", "crit_damage", "move_speed_pct",
 	"cooldown_pct", "light_radius_pct",
 ]
+
+
+## The item level a floor's drops roll at: the strata curve, capped at MAX_ITEM_LEVEL.
+static func level_for_floor(floor_number: int) -> int:
+	var config := StratumGenerator.get_config()
+	var level := int(config["item_level_base"]) + int(config["item_level_per_floor"]) * maxi(0, floor_number - 1)
+	return clampi(level, 1, MAX_ITEM_LEVEL)
 
 
 static func make_starter_pick() -> Dictionary:
