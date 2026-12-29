@@ -7,6 +7,7 @@ signal quest_state_changed
 signal closed
 
 var _frame: PanelContainer
+var _portrait_host: Control
 var _speaker_name: Label
 var _speaker_role: Label
 var _accent_bar: ColorRect
@@ -45,42 +46,49 @@ func _build_ui() -> void:
 	_frame.anchor_right = 0.5
 	_frame.anchor_top = 0.5
 	_frame.anchor_bottom = 0.5
-	_frame.offset_left = -450.0
-	_frame.offset_right = 450.0
-	_frame.offset_top = -310.0
-	_frame.offset_bottom = 310.0
-	var style := UiKit.box(Color(0.07, 0.08, 0.105, 0.98), Color(0.54, 0.46, 0.30), 2, 12)
-	style.set_content_margin_all(22.0)
-	_frame.add_theme_stylebox_override("panel", style)
+	_frame.offset_left = -460.0
+	_frame.offset_right = 460.0
+	_frame.offset_top = -315.0
+	_frame.offset_bottom = 315.0
+	_frame.add_theme_stylebox_override("panel", UiKit.panel_ornate(24.0))
 	add_child(_frame)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 12)
+	col.add_theme_constant_override("separation", 10)
 	_frame.add_child(col)
 
-	# Header bar with speaker title, role badge & close X
+	# Header bar with painted NPC portrait, carved speaker title, role badge & close button
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 12)
+	top.add_theme_constant_override("separation", 14)
 	col.add_child(top)
+
+	_portrait_host = CenterContainer.new()
+	_portrait_host.custom_minimum_size = Vector2(76.0, 76.0)
+	_portrait_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(_portrait_host)
 
 	var title_box := VBoxContainer.new()
 	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	title_box.add_theme_constant_override("separation", 2)
 	top.add_child(title_box)
 
-	_speaker_name = UiKit.label("", 22, UiKit.GOLD)
+	_speaker_name = UiKit.heading("", 25, UiKit.GOLD)
 	title_box.add_child(_speaker_name)
 	_speaker_role = UiKit.label("", 13, UiKit.DIM)
 	title_box.add_child(_speaker_role)
 
-	var close_btn := UiKit.button("CLOSE", Vector2(104.0, 48.0), 15)
+	var close_btn := UiKit.button("CLOSE", Vector2(104.0, 48.0), 14)
+	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_btn.pressed.connect(close_modal)
 	top.add_child(close_btn)
 
 	_accent_bar = ColorRect.new()
 	_accent_bar.custom_minimum_size = Vector2(0.0, 2.0)
 	_accent_bar.color = UiKit.GOLD
+	_accent_bar.visible = false
 	col.add_child(_accent_bar)
+	col.add_child(UiKit.divider())
 
 	_notice_label = UiKit.label("", 14, UiKit.GOOD)
 	_notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -146,7 +154,10 @@ func open_story_npc(
 		var txt := dialogue_lines[i]
 		if txt.is_empty():
 			continue
-		_add_text(speech_card, "\"%s\"" % txt if i == 0 else txt, 16 if i == 0 else 14, UiKit.TEXT if i == 0 else UiKit.DIM)
+		if i == 0:
+			_add_prose(speech_card, "\"%s\"" % txt, 16, UiKit.TEXT)
+		else:
+			_add_text(speech_card, txt, 14, UiKit.DIM)
 
 	if not lead_card.is_empty():
 		var lc := _add_card(UiKit.GOLD, Color(0.125, 0.115, 0.095))
@@ -236,9 +247,9 @@ func _rebuild_crew_view() -> void:
 	var speech := _add_card(Color(accent.r, accent.g, accent.b, 0.55), Color(0.10, 0.115, 0.145))
 	var greet := String(_active_member.get("greeting", ""))
 	if not greet.is_empty():
-		_add_text(speech, "\"%s\"" % greet, 16, UiKit.TEXT)
+		_add_prose(speech, "\"%s\"" % greet, 16, UiKit.TEXT)
 	if not _active_story_line.is_empty() and _active_story_line != greet:
-		_add_text(speech, "\"%s\"" % _active_story_line, 14, Color(0.84, 0.80, 0.72))
+		_add_prose(speech, "\"%s\"" % _active_story_line, 14, Color(0.84, 0.80, 0.72))
 
 	# Quests offered / active / ready to turn in
 	var entries := _active_tracker.get_tasks_for_member(member_id)
@@ -461,11 +472,33 @@ func close_modal() -> void:
 		cb.call()
 
 
+func _resolve_portrait_id(title: String) -> String:
+	var low := title.to_lower()
+	if "orin" in low:
+		return "orin"
+	if "mira" in low:
+		return "mira"
+	if "maren" in low:
+		return "maren"
+	if "innkeeper" in low or "sunken flask" in low:
+		return "innkeeper"
+	if "sera" in low:
+		return "sera"
+	if "bram" in low:
+		return "bram"
+	return ""
+
+
 func _set_header(title: String, role: String, accent: Color) -> void:
 	_speaker_name.text = title
 	_speaker_name.add_theme_color_override("font_color", accent)
 	_speaker_role.text = role
 	_accent_bar.color = Color(accent.r, accent.g, accent.b, 0.72)
+	if _portrait_host != null:
+		for c in _portrait_host.get_children():
+			c.queue_free()
+		var pid := _resolve_portrait_id(title)
+		_portrait_host.add_child(UiKit.make_portrait_badge(pid, title, 74.0, accent))
 
 
 func _clear_body_and_footer() -> void:
@@ -486,14 +519,20 @@ func _add_card(border: Color = Color(0.24, 0.27, 0.33), bg: Color = Color(0.105,
 func _make_card(border: Color, bg: Color) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
-	var style := UiKit.box(bg, border, 1, 9)
-	style.set_content_margin_all(14.0)
-	card.add_theme_stylebox_override("panel", style)
+	var tint := Color(1.0, 0.98, 0.94, 1.0) if border == UiKit.GOLD else Color.WHITE
+	card.add_theme_stylebox_override("panel", UiKit.card_recessed(14.0, tint))
 	var box := VBoxContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_PASS
 	box.add_theme_constant_override("separation", 6)
 	card.add_child(box)
 	return card
+
+
+func _add_prose(parent: Control, text: String, font_size: int, color: Color) -> void:
+	var lbl := UiKit.prose(text, font_size, color)
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(lbl)
 
 
 func _add_text(parent: Control, text: String, font_size: int, color: Color) -> void:

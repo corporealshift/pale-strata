@@ -16,8 +16,8 @@ const MAX_TASK_LINES: int = 3
 const NOTICE_SECONDS: float = 6.0
 const TASK_COLOR := Color(0.80, 0.82, 0.86)
 
-## Top-left corner of the strip. The default sits below the HUD's tonic buttons.
-var strip_position: Vector2 = Vector2(24.0, 204.0)
+## Top-left corner of the strip. Sits cleanly below the HUD vitals plate (& tonic row when shown).
+var strip_position: Vector2 = Vector2(20.0, 128.0)
 
 var _tracker: DelveTracker
 var _expanded: bool = true
@@ -69,23 +69,25 @@ func _ready() -> void:
 
 # --- Objective strip -----------------------------------------------------------------------
 
+func set_strip_y(y: float) -> void:
+	strip_position.y = y
+	if is_instance_valid(_strip):
+		_strip.position.y = y
+
+
 func _build_strip() -> void:
 	_strip = PanelContainer.new()
 	_strip.position = strip_position
 	_strip.custom_minimum_size.x = STRIP_WIDTH
 	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := UiKit.box(Color(0.05, 0.06, 0.08, 0.62), Color(0.42, 0.37, 0.28, 0.55), 1, 6)
-	style.content_margin_left = 10.0
-	style.content_margin_right = 10.0
-	style.content_margin_bottom = 6.0
-	_strip.add_theme_stylebox_override("panel", style)
+	_strip.add_theme_stylebox_override("panel", UiKit.hud_plate(12.0, 6.0))
 	add_child(_strip)
 
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override("separation", 3)
 	_strip.add_child(column)
-	_header = UiKit.label("", 13, UiKit.GOLD)
+	_header = UiKit.heading("", 13, UiKit.GOLD)
 	_header.custom_minimum_size.y = HEADER_HEIGHT
 	_header.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	column.add_child(_header)
@@ -269,28 +271,27 @@ func _build_panel() -> void:
 	frame.offset_right = 470.0
 	frame.offset_top = 28.0
 	frame.offset_bottom = -28.0
-	var style := UiKit.box(Color(0.075, 0.085, 0.11, 0.98), Color(0.42, 0.37, 0.28), 2, 10)
-	style.set_content_margin_all(22.0)
-	frame.add_theme_stylebox_override("panel", style)
+	frame.add_theme_stylebox_override("panel", UiKit.panel_ornate(22.0))
 	_panel.add_child(frame)
 
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
+	column.add_theme_constant_override("separation", 10)
 	frame.add_child(column)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
 	column.add_child(top)
-	_panel_title = UiKit.label("", 21, UiKit.GOLD)
+	_panel_title = UiKit.heading("", 23, UiKit.GOLD)
 	_panel_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_panel_title)
 	for page: Page in [Page.BOARD, Page.CREW]:
-		var tab := UiKit.button("SURVEY BOARD" if page == Page.BOARD else "GUILD CREW", Vector2(158.0, 54.0), 15)
+		var tab := UiKit.button("SURVEY BOARD" if page == Page.BOARD else "GUILD CREW", Vector2(158.0, 48.0), 14)
 		tab.pressed.connect(_show_page.bind(page))
 		top.add_child(tab)
 		_page_buttons[page] = tab
-	var close_button := UiKit.button("CLOSE", Vector2(110.0, 54.0), 15)
+	var close_button := UiKit.button("CLOSE", Vector2(106.0, 48.0), 14)
 	close_button.pressed.connect(close_panel)
 	top.add_child(close_button)
+	column.add_child(UiKit.divider())
 
 	_message = UiKit.label("", 15, UiKit.BAD)
 	_message.visible = false

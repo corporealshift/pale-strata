@@ -25,25 +25,24 @@ func _ready() -> void:
 
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(640.0, 0.0)
+	panel.custom_minimum_size = Vector2(660.0, 0.0)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var style := UiKit.box(Color(0.075, 0.085, 0.11, 0.98), Color(0.42, 0.37, 0.28), 2, 10)
-	style.set_content_margin_all(24.0)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.add_theme_stylebox_override("panel", UiKit.panel_ornate(24.0))
 	add_child(panel)
 
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
+	column.add_theme_constant_override("separation", 12)
 	panel.add_child(column)
 	var header := HBoxContainer.new()
 	column.add_child(header)
-	var title := UiKit.label("Stratum Fast Travel", 22, UiKit.GOLD)
+	var title := UiKit.heading("Stratum Fast Travel", 24, UiKit.GOLD)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	var close_btn := UiKit.button("CLOSE", Vector2(120.0, 56.0))
+	var close_btn := UiKit.button("CLOSE", Vector2(114.0, 48.0), 14)
 	close_btn.pressed.connect(close)
 	header.add_child(close_btn)
+	column.add_child(UiKit.divider())
 	_hint = UiKit.label("", 15, UiKit.DIM)
 	column.add_child(_hint)
 

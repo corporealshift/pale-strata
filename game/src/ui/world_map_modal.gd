@@ -30,30 +30,35 @@ func _build_ui() -> void:
 	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dim)
 
+	var frame := PanelContainer.new()
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame.offset_left = 22.0
+	frame.offset_right = -22.0
+	frame.offset_top = 18.0
+	frame.offset_bottom = -18.0
+	frame.add_theme_stylebox_override("panel", UiKit.panel_ornate(18.0))
+	add_child(frame)
+
 	var vbox := VBoxContainer.new()
-	vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vbox.add_theme_constant_override("separation", 8)
-	vbox.offset_left = 24.0
-	vbox.offset_right = -24.0
-	vbox.offset_top = 20.0
-	vbox.offset_bottom = -20.0
-	add_child(vbox)
+	frame.add_child(vbox)
 
 	# Header row
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 12)
 	vbox.add_child(header)
 
-	_title = UiKit.label("MAP", 26, UiKit.GOLD)
+	_title = UiKit.heading("MAP", 26, UiKit.GOLD)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title)
 
-	_close_btn = UiKit.button("CLOSE", Vector2(120.0, 44.0), 18)
+	_close_btn = UiKit.button("CLOSE", Vector2(114.0, 44.0), 15)
 	_close_btn.pressed.connect(close)
 	header.add_child(_close_btn)
 
-	_subtitle = UiKit.label("", 15, UiKit.DIM)
+	_subtitle = UiKit.label("", 14, UiKit.DIM)
 	vbox.add_child(_subtitle)
+	vbox.add_child(UiKit.divider())
 
 	# Map drawing area
 	_map_area = Control.new()

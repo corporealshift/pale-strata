@@ -63,30 +63,36 @@ func _build() -> void:
 	var panel := PanelContainer.new()
 	_panel = panel
 	panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
-	var style := UiKit.box(Color(0.06, 0.075, 0.10, 0.92), Color(0.56, 0.48, 0.34), 2, 12)
-	style.set_content_margin_all(28.0)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.add_theme_stylebox_override("panel", UiKit.panel_ornate(26.0))
 	center.add_child(panel)
 
 	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 14)
+	stack.add_theme_constant_override("separation", 12)
 	panel.add_child(stack)
 
 	_heading = VBoxContainer.new()
-	_heading.add_theme_constant_override("separation", 14)
+	_heading.add_theme_constant_override("separation", 6)
 	stack.add_child(_heading)
-	var title := UiKit.label("PALE STRATA", 40, Color(0.95, 0.88, 0.72))
+
+	var crest_tex := UiKit.icon_tex("res://assets/ui/title_crest.png")
+	if crest_tex != null:
+		var crest := TextureRect.new()
+		crest.texture = crest_tex
+		crest.custom_minimum_size = Vector2(0.0, 136.0)
+		crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_heading.add_child(crest)
+
+	var title := UiKit.heading("PALE STRATA", 42, Color(0.97, 0.90, 0.72))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_heading.add_child(title)
 
-	var sub := UiKit.label("DESCEND THE BURIED LAYERS  ·  STRATUM I", 14, Color(0.58, 0.76, 0.86))
+	var sub := UiKit.label("DESCEND THE BURIED LAYERS  ·  ACT I", 13, UiKit.CYAN)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_heading.add_child(sub)
 
-	var divider := ColorRect.new()
-	divider.custom_minimum_size = Vector2(0.0, 2.0)
-	divider.color = Color(0.46, 0.40, 0.30, 0.65)
-	_heading.add_child(divider)
+	_heading.add_child(UiKit.divider())
 
 	# Main menu buttons
 	_main_box = VBoxContainer.new()
@@ -126,7 +132,7 @@ func _build() -> void:
 	_slots_box.visible = false
 	stack.add_child(_slots_box)
 
-	_slots_title = UiKit.label("SELECT SAVE SLOT", 17, UiKit.GOLD)
+	_slots_title = UiKit.heading("SELECT SAVE SLOT", 20, UiKit.GOLD)
 	_slots_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_slots_box.add_child(_slots_title)
 
@@ -207,9 +213,10 @@ func _build_class_picker(stack: VBoxContainer) -> void:
 	_class_box.visible = false
 	stack.add_child(_class_box)
 
-	_class_title = UiKit.label("", 19, UiKit.GOLD)
+	_class_title = UiKit.heading("", 22, UiKit.GOLD)
 	_class_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_class_box.add_child(_class_title)
+	_class_box.add_child(UiKit.divider())
 
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", 14)
@@ -236,7 +243,7 @@ func _build_class_card(class_id: String) -> Button:
 	var accent := Color(String(def["accent_hex"]))
 	var card := Button.new()
 	card.focus_mode = Control.FOCUS_NONE
-	card.custom_minimum_size = Vector2(0.0, 440.0)
+	card.custom_minimum_size = Vector2(0.0, 470.0)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.pressed.connect(_select_class.bind(class_id))
 	_class_cards[class_id] = card
@@ -244,17 +251,29 @@ func _build_class_card(class_id: String) -> Button:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 18)
+		margin.add_theme_constant_override("margin_" + side, 16)
 	card.add_child(margin)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 7)
 	margin.add_child(column)
 
-	column.add_child(UiKit.label(String(def["name"]), 27, accent))
-	column.add_child(UiKit.label(String(def["epithet"]), 15, UiKit.DIM))
-	var identity := _add_wrapped(column, String(def.get("identity", def["description"])), 15, UiKit.TEXT)
+	var head_row := HBoxContainer.new()
+	head_row.add_theme_constant_override("separation", 12)
+	column.add_child(head_row)
+	head_row.add_child(UiKit.make_portrait_badge(class_id, String(def["name"]), 84.0, accent))
+	var head_text := VBoxContainer.new()
+	head_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head_text.add_theme_constant_override("separation", 2)
+	head_row.add_child(head_text)
+	head_text.add_child(UiKit.heading(String(def["name"]), 26, accent))
+	var ep := UiKit.prose(String(def["epithet"]), 13, UiKit.DIM)
+	ep.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head_text.add_child(ep)
+
+	var identity := _add_wrapped(column, String(def.get("identity", def["description"])), 14, UiKit.TEXT)
 	# Room for four lines, so the stat bars line up across the cards.
-	identity.custom_minimum_size.y = 100.0
+	identity.custom_minimum_size.y = 84.0
 	for stat: String in GameState.STAT_IDS:
 		column.add_child(_build_stat_row(stat, int(def["base_stats"][stat]), accent))
 
@@ -278,15 +297,11 @@ func _build_stat_row(stat: String, value: int, accent: Color) -> HBoxContainer:
 	var caption := UiKit.label(stat.capitalize(), 14, UiKit.DIM)
 	caption.custom_minimum_size.x = 86.0
 	row.add_child(caption)
-	var bar := ProgressBar.new()
-	bar.show_percentage = false
+	var bar := UiKit.make_bar(accent, Vector2(0.0, 11.0))
 	bar.max_value = STAT_BAR_MAX
 	bar.value = value
-	bar.custom_minimum_size = Vector2(0.0, 9.0)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.add_theme_stylebox_override("background", UiKit.box(Color(0.05, 0.06, 0.08), Color(0.05, 0.06, 0.08), 0, 4))
-	bar.add_theme_stylebox_override("fill", UiKit.box(accent.darkened(0.15), accent, 0, 4))
 	row.add_child(bar)
 	var number := UiKit.label(str(value), 15, UiKit.TEXT)
 	number.custom_minimum_size.x = 24.0

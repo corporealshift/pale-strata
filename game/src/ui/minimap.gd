@@ -94,10 +94,19 @@ func _world_to_map(wx: float, wz: float) -> Vector2:
 
 
 func _draw() -> void:
-	# Dark translucent slate frame
+	# Carved slate & tarnished-brass minimap bezel
 	var bg_rect := Rect2(Vector2.ZERO, size)
-	draw_rect(bg_rect, Color(0.04, 0.055, 0.08, 0.68), true)
-	draw_rect(bg_rect, Color(0.45, 0.40, 0.30, 0.72), false, 1.5)
+	draw_rect(bg_rect, Color(0.035, 0.048, 0.072, 0.78), true)
+	draw_rect(bg_rect.grow(-1.0), Color(0.10, 0.09, 0.07, 0.95), false, 2.0)
+	draw_rect(bg_rect.grow(-2.5), Color(0.68, 0.56, 0.34, 0.88), false, 1.8)
+	draw_rect(bg_rect.grow(-5.0), Color(0.36, 0.30, 0.20, 0.55), false, 1.0)
+	# Ornate brass corner ticks
+	var ccol := Color(0.88, 0.74, 0.46, 0.95)
+	for corner: Array in [[0.0, 0.0, 1.0, 1.0], [size.x, 0.0, -1.0, 1.0], [0.0, size.y, 1.0, -1.0], [size.x, size.y, -1.0, -1.0]]:
+		var cx := float(corner[0]) + float(corner[2]) * 2.0
+		var cy := float(corner[1]) + float(corner[3]) * 2.0
+		draw_line(Vector2(cx, cy), Vector2(cx + float(corner[2]) * 10.0, cy), ccol, 2.2)
+		draw_line(Vector2(cx, cy), Vector2(cx, cy + float(corner[3]) * 10.0), ccol, 2.2)
 
 	if floor_map == null or floor_map.rooms.is_empty():
 		return

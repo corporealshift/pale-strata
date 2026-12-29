@@ -36,6 +36,7 @@ var _codex_page: CodexPage
 
 var _xp_bar: ProgressBar
 var _xp_label: Label
+var _sheet_portrait: TextureRect
 var _points_label: Label
 var _stat_values: Dictionary = {}
 var _stat_buttons: Dictionary = {}
@@ -101,22 +102,20 @@ func _build() -> void:
 
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(1160.0, 668.0)
+	panel.custom_minimum_size = Vector2(1180.0, 672.0)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var panel_style := UiKit.box(Color(0.065, 0.078, 0.105, 0.98), Color(0.48, 0.42, 0.31), 2, 12)
-	panel_style.set_content_margin_all(18.0)
-	panel.add_theme_stylebox_override("panel", panel_style)
+	panel.add_theme_stylebox_override("panel", UiKit.panel_ornate(18.0))
 	add_child(panel)
 
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
+	column.add_theme_constant_override("separation", 10)
 	panel.add_child(column)
 
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 8)
+	header.add_theme_constant_override("separation", 6)
 	column.add_child(header)
-	_add_tab_button(header, Tab.CHARACTER, "CHARACTER")
+	_add_tab_button(header, Tab.CHARACTER, "HERO")
 	_add_tab_button(header, Tab.FEATS, "FEATS")
 	_add_tab_button(header, Tab.LOADOUT, "SKILLS")
 	_add_tab_button(header, Tab.GEAR, "GEAR")
@@ -125,12 +124,12 @@ func _build() -> void:
 	_add_tab_button(header, Tab.STASH, "STASH")
 	_add_tab_button(header, Tab.CODEX, "CODEX")
 
-	_title = UiKit.label("", 15, UiKit.GOLD)
+	_title = UiKit.heading("", 15, UiKit.GOLD)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	header.add_child(_title)
 
-	var menu_btn := UiKit.button("SAVE & MENU", Vector2(132.0, 50.0), 13)
+	var menu_btn := UiKit.button("MENU", Vector2(82.0, 44.0), 13)
 	menu_btn.pressed.connect(func() -> void:
 		SaveManager.auto_save()
 		close()
@@ -138,9 +137,11 @@ func _build() -> void:
 	)
 	header.add_child(menu_btn)
 
-	var close_btn := UiKit.button("CLOSE", Vector2(104.0, 50.0), 14)
+	var close_btn := UiKit.button("CLOSE", Vector2(84.0, 44.0), 13)
 	close_btn.pressed.connect(close)
 	header.add_child(close_btn)
+
+	column.add_child(UiKit.divider())
 
 	_character_page = _build_character_page()
 	column.add_child(_character_page)
@@ -163,7 +164,7 @@ func _build() -> void:
 
 
 func _add_tab_button(parent: Control, tab: Tab, text: String) -> void:
-	var btn := UiKit.button(text, Vector2(80.0, 50.0), 12)
+	var btn := UiKit.button(text, Vector2(74.0, 44.0), 12)
 	btn.pressed.connect(_show_tab.bind(tab))
 	parent.add_child(btn)
 	_tab_buttons[tab] = btn
@@ -183,12 +184,30 @@ func _build_character_page() -> Control:
 	page.add_child(col1)
 
 	var xp_box := _make_subpanel(Color(0.095, 0.11, 0.145), Color(0.32, 0.29, 0.22))
+	var xp_row := HBoxContainer.new()
+	xp_row.add_theme_constant_override("separation", 10)
+	xp_box.add_child(xp_row)
+
+	var p_frame := PanelContainer.new()
+	p_frame.custom_minimum_size = Vector2(58.0, 58.0)
+	p_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var psb := UiKit.box(Color(0.05, 0.06, 0.08), UiKit.BRASS, 2, 6)
+	psb.set_content_margin_all(2.0)
+	p_frame.add_theme_stylebox_override("panel", psb)
+	_sheet_portrait = TextureRect.new()
+	_sheet_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_sheet_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	p_frame.add_child(_sheet_portrait)
+	xp_row.add_child(p_frame)
+
 	var xp_v := VBoxContainer.new()
-	xp_v.add_theme_constant_override("separation", 4)
-	xp_box.add_child(xp_v)
-	_xp_label = UiKit.label("", 15, UiKit.GOLD)
+	xp_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	xp_v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	xp_v.add_theme_constant_override("separation", 5)
+	xp_row.add_child(xp_v)
+	_xp_label = UiKit.heading("", 15, UiKit.GOLD)
 	xp_v.add_child(_xp_label)
-	_xp_bar = _make_bar(Color(0.88, 0.68, 0.28), 10.0)
+	_xp_bar = _make_bar(Color(0.92, 0.72, 0.28), 12.0)
 	xp_v.add_child(_xp_bar)
 	col1.add_child(xp_box)
 
@@ -360,27 +379,14 @@ func _build_loadout_page() -> Control:
 	return page
 
 
-func _make_subpanel(bg: Color, border: Color) -> PanelContainer:
+func _make_subpanel(_bg: Color, _border: Color) -> PanelContainer:
 	var p := PanelContainer.new()
-	var st := UiKit.box(bg, border, 1, 8)
-	st.set_content_margin_all(10.0)
-	p.add_theme_stylebox_override("panel", st)
+	p.add_theme_stylebox_override("panel", UiKit.card_recessed(10.0))
 	return p
 
 
 func _make_bar(fill_col: Color, h: float) -> ProgressBar:
-	var bar := ProgressBar.new()
-	bar.custom_minimum_size = Vector2(0.0, h)
-	bar.show_percentage = false
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.06, 0.07, 0.10, 0.9)
-	bg.set_corner_radius_all(3)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = fill_col
-	fill.set_corner_radius_all(3)
-	bar.add_theme_stylebox_override("background", bg)
-	bar.add_theme_stylebox_override("fill", fill)
-	return bar
+	return UiKit.make_bar(fill_col, Vector2(0.0, h))
 
 
 func _scroll_list(parent: Control) -> VBoxContainer:
@@ -428,9 +434,7 @@ func _add_card(list: Control, action: Callable) -> Dictionary:
 func _add_skill_card(list: Control, action: Callable) -> Dictionary:
 	var card := PanelContainer.new()
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
-	var style := UiKit.box(Color(0.10, 0.115, 0.15), Color(0.22, 0.25, 0.31), 1, 8)
-	style.set_content_margin_all(10.0)
-	card.add_theme_stylebox_override("panel", style)
+	card.add_theme_stylebox_override("panel", UiKit.card_recessed(10.0))
 	list.add_child(card)
 
 	var row := HBoxContainer.new()
@@ -438,9 +442,24 @@ func _add_skill_card(list: Control, action: Callable) -> Dictionary:
 	row.add_theme_constant_override("separation", 12)
 	card.add_child(row)
 
+	var icon_frame := PanelContainer.new()
+	icon_frame.custom_minimum_size = Vector2(58.0, 58.0)
+	icon_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var if_sb := UiKit.box(Color(0.05, 0.06, 0.08), UiKit.BRASS, 2, 8)
+	if_sb.set_content_margin_all(2.0)
+	icon_frame.add_theme_stylebox_override("panel", if_sb)
+	var icon_rect := TextureRect.new()
+	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon_frame.add_child(icon_rect)
+	row.add_child(icon_frame)
+
 	var stripe := ColorRect.new()
-	stripe.custom_minimum_size = Vector2(5.0, 62.0)
+	stripe.custom_minimum_size = Vector2(3.0, 58.0)
 	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stripe.visible = false
 	row.add_child(stripe)
 
 	var texts := VBoxContainer.new()
@@ -483,7 +502,8 @@ func _add_skill_card(list: Control, action: Callable) -> Dictionary:
 	btn.pressed.connect(action)
 	row.add_child(btn)
 	return {
-		"card": card, "stripe": stripe, "name": name_label, "badge": type_badge,
+		"card": card, "stripe": stripe, "icon": icon_rect, "icon_frame": icon_frame,
+		"name": name_label, "badge": type_badge,
 		"detail": detail_label, "xp_bar": xp_bar, "rune_row": rune_row,
 		"rune_desc": rune_desc, "button": btn,
 	}
@@ -581,7 +601,9 @@ func _refresh() -> void:
 
 
 func _refresh_character() -> void:
-	_xp_label.text = "Level %d   ·   %d / %d XP" % [GameState.character_level, GameState.character_xp, GameState.character_xp_needed]
+	if is_instance_valid(_sheet_portrait):
+		_sheet_portrait.texture = UiKit.portrait_tex(GameState.active_class_id)
+	_xp_label.text = "Level %d  ·  %d/%d XP" % [GameState.character_level, GameState.character_xp, GameState.character_xp_needed]
 	_xp_bar.max_value = GameState.character_xp_needed
 	_xp_bar.value = GameState.character_xp
 
@@ -684,6 +706,12 @@ func _refresh_loadout() -> void:
 		var col := GameState.get_skill_color(skill_id)
 		var dtype := DamageAffinities.get_skill_damage_type(skill_id)
 		card["stripe"].color = col
+		if card.has("icon"):
+			(card["icon"] as TextureRect).texture = SkillButton._resolve_skill_icon(skill_id)
+		if card.has("icon_frame"):
+			var fsb := UiKit.box(Color(0.05, 0.06, 0.08), col.lerp(UiKit.BRASS, 0.35), 2, 8)
+			fsb.set_content_margin_all(2.0)
+			(card["icon_frame"] as PanelContainer).add_theme_stylebox_override("panel", fsb)
 		card["name"].text = "%s  ·  Rank %d%s" % [
 			_skill_name(skill_id), rank, " (+%d)" % bonus_ranks if bonus_ranks else ""
 		]

@@ -87,12 +87,19 @@ func _release() -> void:
 
 
 func _draw() -> void:
-	var base_alpha := 0.34 if _active else 0.18
-	var ring_alpha := 0.72 if _active else 0.38
-	draw_circle(_base_pos, max_radius, Color(0.11, 0.13, 0.16, base_alpha))
-	draw_arc(_base_pos, max_radius, 0.0, TAU, 36, Color(0.76, 0.72, 0.64, ring_alpha), 2.2, true)
-	draw_arc(_base_pos, max_radius * 0.48, 0.0, TAU, 24, Color(0.76, 0.72, 0.64, ring_alpha * 0.45), 1.2, true)
+	var base_alpha := 0.38 if _active else 0.22
+	var ring_alpha := 0.82 if _active else 0.44
+	var brass := Color(0.82, 0.68, 0.42, ring_alpha)
+	draw_circle(_base_pos, max_radius, Color(0.05, 0.065, 0.09, base_alpha))
+	draw_arc(_base_pos, max_radius, 0.0, TAU, 36, brass, 2.2, true)
+	draw_arc(_base_pos, max_radius - 3.5, 0.0, TAU, 36, Color(0.08, 0.08, 0.10, ring_alpha * 0.75), 1.4, true)
+	draw_arc(_base_pos, max_radius * 0.46, 0.0, TAU, 24, Color(0.76, 0.64, 0.42, ring_alpha * 0.40), 1.2, true)
+	# Subtle 4 cardinal compass ticks
+	for d: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		draw_line(_base_pos + d * (max_radius - 9.0), _base_pos + d * (max_radius - 2.0), brass, 2.0)
 
-	var knob_col := Color(0.92, 0.78, 0.52, 0.85) if _active else Color(0.72, 0.68, 0.60, 0.48)
-	draw_circle(_knob_pos, 26.0, knob_col)
-	draw_arc(_knob_pos, 26.0, 0.0, TAU, 24, Color(0.12, 0.11, 0.10, 0.85), 2.0, true)
+	var knob_r := 25.0
+	draw_circle(_knob_pos + Vector2(0.0, 2.0), knob_r, Color(0.02, 0.025, 0.04, 0.48 if _active else 0.28))
+	draw_circle(_knob_pos, knob_r, Color(0.16, 0.14, 0.11, 0.88 if _active else 0.56))
+	draw_circle(_knob_pos, knob_r - 5.0, Color(0.88, 0.74, 0.46, 0.72 if _active else 0.34))
+	draw_arc(_knob_pos, knob_r, 0.0, TAU, 24, Color(0.92, 0.78, 0.48, 0.92 if _active else 0.52), 2.2, true)

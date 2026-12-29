@@ -20,13 +20,22 @@ var _skill_buttons: Array[SkillButton] = []
 
 var _hp_bar: ProgressBar
 var _en_bar: ProgressBar
+var _hp_val_label: Label
+var _en_val_label: Label
+var _hero_portrait: TextureRect
+var _level_badge: Label
+var _last_portrait_class: String = ""
 var _info_label: Label
 var _fps_label: Label
 var _toast_label: Label
+var _toast_panel: PanelContainer
 var _lore_card: PanelContainer
 var _hp_flask_btn: Button
 var _en_flask_btn: Button
+var _hp_flask_badge: Label
+var _en_flask_badge: Label
 var _tonic_buttons: Dictionary = {}
+var _tonic_badges: Dictionary = {}
 var _buff_strip: Label
 var _minimap: DungeonMinimap
 var _toast_timer: float = 0.0
@@ -115,98 +124,166 @@ func _build_ui() -> void:
 	)
 	_root.add_child(_joystick)
 
-	# Top-left character & stratum status panel
-	var top_left := VBoxContainer.new()
-	top_left.position = Vector2(24.0, 18.0)
-	top_left.custom_minimum_size = Vector2(310.0, 96.0)
-	top_left.add_theme_constant_override("separation", 5)
-	_root.add_child(top_left)
+	# Top-left carved-stone Hero Vitals Plate (portrait + level crest + glossy HP/EN/XP bars)
+	var vitals_anchor := VBoxContainer.new()
+	vitals_anchor.position = Vector2(20.0, 14.0)
+	vitals_anchor.custom_minimum_size = Vector2(362.0, 0.0)
+	vitals_anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vitals_anchor.add_theme_constant_override("separation", 6)
+	_root.add_child(vitals_anchor)
 
-	_info_label = Label.new()
-	_info_label.add_theme_font_size_override("font_size", 14)
-	_info_label.add_theme_color_override("font_color", Color(0.96, 0.92, 0.82))
-	_info_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.88))
-	_info_label.add_theme_constant_override("shadow_offset_x", 1)
-	_info_label.add_theme_constant_override("shadow_offset_y", 1)
-	top_left.add_child(_info_label)
+	var vitals_plate := PanelContainer.new()
+	vitals_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vitals_plate.add_theme_stylebox_override("panel", UiKit.hud_plate(12.0, 10.0))
+	vitals_anchor.add_child(vitals_plate)
 
-	_hp_bar = _make_bar(Color(0.76, 0.22, 0.22), Color(0.14, 0.08, 0.09, 0.85))
-	top_left.add_child(_hp_bar)
+	var vitals_row := HBoxContainer.new()
+	vitals_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vitals_row.add_theme_constant_override("separation", 10)
+	vitals_plate.add_child(vitals_row)
 
-	_en_bar = _make_bar(Color(0.28, 0.68, 0.78), Color(0.08, 0.12, 0.16, 0.85))
-	top_left.add_child(_en_bar)
+	# Brass-framed hero class portrait with level crest
+	var port_wrap := PanelContainer.new()
+	port_wrap.custom_minimum_size = Vector2(72.0, 72.0)
+	port_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	port_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var p_sb := UiKit.box(Color(0.05, 0.06, 0.08, 0.96), UiKit.BRASS, 2, 8)
+	p_sb.set_content_margin_all(2.0)
+	port_wrap.add_theme_stylebox_override("panel", p_sb)
+	vitals_row.add_child(port_wrap)
 
-	_xp_bar = _make_bar(Color(0.86, 0.68, 0.30), Color(0.13, 0.11, 0.07, 0.85))
-	_xp_bar.custom_minimum_size.y = 7.0
-	top_left.add_child(_xp_bar)
+	var port_inner := Control.new()
+	port_inner.custom_minimum_size = Vector2(64.0, 64.0)
+	port_inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	port_wrap.add_child(port_inner)
 
-	_gold_label = UiKit.label("", 15, GroundGold3D.COLOR)
-	_gold_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.88))
-	_gold_label.add_theme_constant_override("shadow_offset_x", 1)
-	_gold_label.add_theme_constant_override("shadow_offset_y", 1)
-	top_left.add_child(_gold_label)
+	_hero_portrait = TextureRect.new()
+	_hero_portrait.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hero_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_hero_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_hero_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	port_inner.add_child(_hero_portrait)
 
-	_buff_strip = UiKit.label("", 13, Color(0.55, 0.92, 1.0))
-	top_left.add_child(_buff_strip)
+	var lv_pill := PanelContainer.new()
+	lv_pill.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	lv_pill.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	lv_pill.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	lv_pill.offset_left = -28.0
+	lv_pill.offset_top = -18.0
+	lv_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lv_sb := UiKit.box(Color(0.07, 0.06, 0.04, 0.94), UiKit.GOLD, 1, 5)
+	lv_sb.content_margin_left = 4.0
+	lv_sb.content_margin_right = 4.0
+	lv_sb.content_margin_top = 0.0
+	lv_sb.content_margin_bottom = 0.0
+	lv_pill.add_theme_stylebox_override("panel", lv_sb)
+	port_inner.add_child(lv_pill)
 
-	# Compact Strata Tonic quick-use pills right below top-left vitals
+	_level_badge = UiKit.label("1", 11, UiKit.GOLD)
+	_level_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lv_pill.add_child(_level_badge)
+
+	var bars_col := VBoxContainer.new()
+	bars_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bars_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bars_col.add_theme_constant_override("separation", 4)
+	vitals_row.add_child(bars_col)
+
+	_info_label = UiKit.heading("", 13, Color(0.96, 0.91, 0.80))
+	_info_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	bars_col.add_child(_info_label)
+
+	_hp_bar = _make_bar(Color(0.84, 0.22, 0.22), Color(0.14, 0.08, 0.09, 0.85))
+	_hp_bar.custom_minimum_size = Vector2(232.0, 17.0)
+	_hp_val_label = UiKit.label("", 11, Color(1.0, 0.96, 0.92))
+	_hp_val_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hp_val_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hp_val_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_hp_val_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hp_bar.add_child(_hp_val_label)
+	bars_col.add_child(_hp_bar)
+
+	_en_bar = _make_bar(Color(0.24, 0.72, 0.88), Color(0.08, 0.12, 0.16, 0.85))
+	_en_bar.custom_minimum_size = Vector2(232.0, 15.0)
+	_en_val_label = UiKit.label("", 10, Color(0.92, 0.98, 1.0))
+	_en_val_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_en_val_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_en_val_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_en_val_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_en_bar.add_child(_en_val_label)
+	bars_col.add_child(_en_bar)
+
+	_xp_bar = _make_bar(Color(0.92, 0.74, 0.30), Color(0.13, 0.11, 0.07, 0.85))
+	_xp_bar.custom_minimum_size = Vector2(232.0, 7.0)
+	bars_col.add_child(_xp_bar)
+
+	var meta_row := HBoxContainer.new()
+	meta_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	meta_row.add_theme_constant_override("separation", 10)
+	bars_col.add_child(meta_row)
+
+	_gold_label = UiKit.label("", 12, GroundGold3D.COLOR)
+	meta_row.add_child(_gold_label)
+
+	_buff_strip = UiKit.label("", 11, UiKit.CYAN)
+	_buff_strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_buff_strip.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	meta_row.add_child(_buff_strip)
+
+	# Compact painted Strata Tonic vials right below vitals plate
 	var tonic_row := HBoxContainer.new()
+	tonic_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tonic_row.add_theme_constant_override("separation", 6)
-	top_left.add_child(tonic_row)
+	vitals_anchor.add_child(tonic_row)
 	for tid: String in ["stone_skin", "resonance_surge", "piercing_sight", "grand_elixir"]:
 		var tdef := DataLoader.get_tonic_def(tid)
 		var col := Color(String(tdef.get("color_hex", "#d99a56")))
-		var tb := _make_flask_button(String(tdef.get("short_label", tid)), col)
-		tb.custom_minimum_size = Vector2(78.0, 34.0)
-		tb.add_theme_font_size_override("font_size", 11)
+		var tb := _make_vial_button("res://assets/icons/ui/tonic_%s.png" % tid, col, Vector2(46.0, 46.0))
 		tb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tonic_row.add_child(tb)
 		_tonic_buttons[tid] = tb
+		_tonic_badges[tid] = tb.get_meta("badge")
 
-	# Top-right diagnostics (FPS + touch/desktop hint) for M0 smoke test
-	_fps_label = Label.new()
+	# Diagnostics label hidden during normal play (enable with --show-fps)
+	_fps_label = UiKit.label("", 11, Color(0.68, 0.74, 0.78, 0.80))
 	_fps_label.anchor_left = 1.0
 	_fps_label.anchor_right = 1.0
-	_fps_label.offset_left = -300.0
+	_fps_label.offset_left = -220.0
 	_fps_label.offset_right = -24.0
-	_fps_label.offset_top = 18.0
-	_fps_label.offset_bottom = 66.0
+	_fps_label.offset_top = 4.0
+	_fps_label.offset_bottom = 22.0
 	_fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_fps_label.add_theme_font_size_override("font_size", 13)
-	_fps_label.add_theme_color_override("font_color", Color(0.68, 0.74, 0.78))
+	_fps_label.visible = OS.get_cmdline_user_args().has("--show-fps")
 	_root.add_child(_fps_label)
 
-	# Top-right menu buttons. Touches are read in _input(), not through Button.pressed,
+	# Top-right carved-stone menu buttons. Touches are read in _input(), not through Button.pressed,
 	# because Godot only emulates the mouse for the first finger and the left thumb
 	# usually owns that one.
 	var menu_box := HBoxContainer.new()
 	menu_box.anchor_left = 1.0
 	menu_box.anchor_right = 1.0
 	menu_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	menu_box.offset_left = -24.0
-	menu_box.offset_right = -24.0
-	menu_box.offset_top = 64.0
+	menu_box.offset_left = -20.0
+	menu_box.offset_right = -20.0
+	menu_box.offset_top = 16.0
 	menu_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	menu_box.add_theme_constant_override("separation", 10)
+	menu_box.add_theme_constant_override("separation", 8)
 	_root.add_child(menu_box)
 
-	_level_btn = _make_flask_button("LEVEL UP", Color(1.0, 0.82, 0.36))
-	_level_btn.custom_minimum_size = Vector2(138.0, 48.0)
+	_level_btn = UiKit.button("LEVEL UP", Vector2(126.0, 44.0), 13)
+	UiKit.set_highlight(_level_btn, true)
 	_level_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu_box.add_child(_level_btn)
 
-	_char_btn = _make_flask_button("CHAR", Color(0.76, 0.68, 0.52))
-	_char_btn.custom_minimum_size = Vector2(82.0, 48.0)
+	_char_btn = UiKit.button("HERO", Vector2(76.0, 44.0), 13)
 	_char_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu_box.add_child(_char_btn)
 
-	_menu_btn = _make_flask_button("SKILLS", Color(0.52, 0.72, 0.82))
-	_menu_btn.custom_minimum_size = Vector2(92.0, 48.0)
+	_menu_btn = UiKit.button("SKILLS", Vector2(82.0, 44.0), 13)
 	_menu_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu_box.add_child(_menu_btn)
 
-	_gear_btn = _make_flask_button("GEAR", Color(0.62, 0.66, 0.72))
-	_gear_btn.custom_minimum_size = Vector2(104.0, 48.0)
+	_gear_btn = UiKit.button("GEAR", Vector2(96.0, 44.0), 13)
 	_gear_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu_box.add_child(_gear_btn)
 
@@ -215,10 +292,10 @@ func _build_ui() -> void:
 	_minimap.anchor_left = 1.0
 	_minimap.anchor_right = 1.0
 	_minimap.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_minimap.offset_left = -202.0
-	_minimap.offset_right = -24.0
-	_minimap.offset_top = 122.0
-	_minimap.offset_bottom = 256.0
+	_minimap.offset_left = -198.0
+	_minimap.offset_right = -20.0
+	_minimap.offset_top = 68.0
+	_minimap.offset_bottom = 202.0
 	_root.add_child(_minimap)
 
 	# Sleek compact 360° camera-orbit buttons tucked right under the minimap!
@@ -226,41 +303,41 @@ func _build_ui() -> void:
 	cam_box.anchor_left = 1.0
 	cam_box.anchor_right = 1.0
 	cam_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	cam_box.offset_left = -202.0
-	cam_box.offset_right = -24.0
-	cam_box.offset_top = 262.0
-	cam_box.offset_bottom = 296.0
+	cam_box.offset_left = -198.0
+	cam_box.offset_right = -20.0
+	cam_box.offset_top = 208.0
+	cam_box.offset_bottom = 240.0
 	cam_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cam_box.add_theme_constant_override("separation", 6)
 	_root.add_child(cam_box)
 
-	_cam_left_btn = _make_flask_button("<", Color(0.68, 0.76, 0.84))
-	_cam_left_btn.custom_minimum_size = Vector2(54.0, 34.0)
+	_cam_left_btn = UiKit.button("<", Vector2(54.0, 32.0), 14)
 	_cam_left_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cam_box.add_child(_cam_left_btn)
 
-	_cam_reset_btn = _make_flask_button("CAM", Color(0.84, 0.76, 0.56))
-	_cam_reset_btn.custom_minimum_size = Vector2(58.0, 34.0)
-	_cam_reset_btn.add_theme_font_size_override("font_size", 11)
+	_cam_reset_btn = UiKit.button("CAM", Vector2(58.0, 32.0), 11)
 	_cam_reset_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cam_box.add_child(_cam_reset_btn)
 
-	_cam_right_btn = _make_flask_button(">", Color(0.68, 0.76, 0.84))
-	_cam_right_btn.custom_minimum_size = Vector2(54.0, 34.0)
+	_cam_right_btn = UiKit.button(">", Vector2(54.0, 32.0), 14)
 	_cam_right_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cam_box.add_child(_cam_right_btn)
 
-	# Top-center transient Skill XP / cast feedback toast
-	_toast_label = Label.new()
-	_toast_label.anchor_left = 0.34
-	_toast_label.anchor_right = 0.78
-	_toast_label.offset_top = 20.0
-	_toast_label.offset_bottom = 48.0
+	# Top-center transient Skill XP / cast feedback banner
+	_toast_panel = PanelContainer.new()
+	_toast_panel.anchor_left = 0.5
+	_toast_panel.anchor_right = 0.5
+	_toast_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_toast_panel.offset_top = 14.0
+	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_panel.add_theme_stylebox_override("panel", UiKit.card_recessed(8.0))
+	_toast_panel.modulate.a = 0.0
+	_root.add_child(_toast_panel)
+
+	_toast_label = UiKit.label("", 13, Color(0.92, 0.88, 0.78))
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_label.add_theme_font_size_override("font_size", 14)
-	_toast_label.text = "Left Stick / WASD to Move  ·  Tap or Drag Skills"
-	_toast_label.add_theme_color_override("font_color", Color(0.84, 0.82, 0.76, 0.85))
-	_root.add_child(_toast_label)
+	_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_panel.add_child(_toast_label)
 
 	# Bottom-right ergonomic two-thumb skill arc container
 	var skill_cluster := Control.new()
@@ -294,54 +371,59 @@ func _build_ui() -> void:
 		skill_cluster.add_child(btn)
 		_skill_buttons.append(btn)
 
-	# Refillable Flask pills tucked just left of skill cluster
+	# Painted Refillable Flask vials tucked just left of skill cluster
 	var flask_box := HBoxContainer.new()
-	flask_box.position = Vector2(-24.0, 212.0)
+	flask_box.position = Vector2(-30.0, 206.0)
 	flask_box.add_theme_constant_override("separation", 8)
 	skill_cluster.add_child(flask_box)
 
-	_hp_flask_btn = _make_flask_button("HP 3", Color(0.72, 0.24, 0.24))
+	_hp_flask_btn = _make_vial_button("res://assets/icons/ui/flask_hp.png", Color(0.86, 0.28, 0.28), Vector2(60.0, 62.0))
+	_hp_flask_badge = _hp_flask_btn.get_meta("badge")
 	_hp_flask_btn.pressed.connect(func() -> void:
 		if GameState.use_health_flask():
 			show_toast("Drank Health Flask", Color(0.92, 0.44, 0.40))
 	)
 	flask_box.add_child(_hp_flask_btn)
 
-	_en_flask_btn = _make_flask_button("EN 2", Color(0.26, 0.62, 0.74))
+	_en_flask_btn = _make_vial_button("res://assets/icons/ui/flask_en.png", Color(0.28, 0.78, 0.94), Vector2(60.0, 62.0))
+	_en_flask_badge = _en_flask_btn.get_meta("badge")
 	_en_flask_btn.pressed.connect(func() -> void:
 		if GameState.use_energy_flask():
 			show_toast("Drank Energy Flask", Color(0.44, 0.84, 0.94))
 	)
 	flask_box.add_child(_en_flask_btn)
 
-	# Context button for stairs and anchors, between the two thumbs
-	_interact_btn = _make_flask_button("", Color(1.0, 0.78, 0.38))
+	# Context button for stairs, NPCs, and anchors — highlighted tarnished-brass button
+	_interact_btn = UiKit.button("", Vector2(236.0, 58.0), 15)
+	UiKit.set_highlight(_interact_btn, true)
 	_interact_btn.anchor_left = 0.5
 	_interact_btn.anchor_right = 0.5
 	_interact_btn.anchor_top = 1.0
 	_interact_btn.anchor_bottom = 1.0
-	_interact_btn.offset_left = -110.0
-	_interact_btn.offset_right = 110.0
-	_interact_btn.offset_top = -168.0
-	_interact_btn.offset_bottom = -104.0
+	_interact_btn.offset_left = -118.0
+	_interact_btn.offset_right = 118.0
+	_interact_btn.offset_top = -156.0
+	_interact_btn.offset_bottom = -98.0
 	_interact_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_interact_btn.visible = false
 	_root.add_child(_interact_btn)
 
 	_boss_box = VBoxContainer.new()
-	_boss_box.anchor_left = 0.36
-	_boss_box.anchor_right = 0.64
-	_boss_box.offset_top = 54.0
+	_boss_box.anchor_left = 0.34
+	_boss_box.anchor_right = 0.66
+	_boss_box.offset_top = 56.0
+	_boss_box.add_theme_constant_override("separation", 3)
 	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boss_box.visible = false
 	_root.add_child(_boss_box)
-	_boss_name = UiKit.label("", 17, Color(0.62, 0.93, 1.0))
+	_boss_name = UiKit.heading("", 19, UiKit.GOLD)
 	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_box.add_child(_boss_name)
-	_boss_subtitle = UiKit.label("", 13, UiKit.DIM)
+	_boss_subtitle = UiKit.label("", 12, UiKit.DIM)
 	_boss_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_box.add_child(_boss_subtitle)
-	_boss_bar = _make_bar(Color(0.30, 0.80, 0.92), Color(0.06, 0.09, 0.12, 0.9))
+	_boss_bar = _make_bar(Color(0.32, 0.84, 0.94), Color(0.06, 0.09, 0.12, 0.9))
+	_boss_bar.custom_minimum_size = Vector2(360.0, 18.0)
 	_boss_bar.max_value = 1.0
 	_boss_bar.step = 0.0
 	_boss_box.add_child(_boss_bar)
@@ -400,40 +482,57 @@ func _create_skill_button(skill_id: String, is_primary: bool) -> SkillButton:
 	return btn
 
 
-func _make_bar(fill_col: Color, bg_col: Color) -> ProgressBar:
-	var bar := ProgressBar.new()
-	bar.custom_minimum_size = Vector2(240.0, 14.0)
-	bar.show_percentage = false
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = bg_col
-	bg.corner_radius_top_left = 3
-	bg.corner_radius_top_right = 3
-	bg.corner_radius_bottom_left = 3
-	bg.corner_radius_bottom_right = 3
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = fill_col
-	fill.corner_radius_top_left = 3
-	fill.corner_radius_top_right = 3
-	fill.corner_radius_bottom_left = 3
-	fill.corner_radius_bottom_right = 3
-	bar.add_theme_stylebox_override("background", bg)
-	bar.add_theme_stylebox_override("fill", fill)
-	return bar
+func _make_bar(fill_col: Color, _bg_col: Color) -> ProgressBar:
+	return UiKit.make_bar(fill_col, Vector2(232.0, 15.0))
 
 
-func _make_flask_button(text_label: String, tint: Color) -> Button:
+func _make_vial_button(icon_path: String, rim_tint: Color, min_sz: Vector2) -> Button:
 	var b := Button.new()
-	b.text = text_label
-	b.custom_minimum_size = Vector2(58.0, 44.0)
+	b.custom_minimum_size = min_sz
 	b.focus_mode = Control.FOCUS_NONE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(tint.r * 0.35, tint.g * 0.35, tint.b * 0.35, 0.88)
-	style.border_color = tint
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(8)
+	var style := UiKit.box(Color(0.07, 0.085, 0.115, 0.90), rim_tint.lerp(UiKit.BRASS, 0.45), 2, 10)
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
+	style.shadow_size = 4
+	style.shadow_offset = Vector2(0.0, 2.0)
+	var pressed_st := UiKit.box(Color(0.14, 0.16, 0.21, 0.95), rim_tint.lightened(0.20), 2, 10)
 	b.add_theme_stylebox_override("normal", style)
 	b.add_theme_stylebox_override("hover", style)
-	b.add_theme_stylebox_override("pressed", style)
+	b.add_theme_stylebox_override("pressed", pressed_st)
+
+	var tr := TextureRect.new()
+	tr.texture = UiKit.icon_tex(icon_path)
+	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tr.offset_left = 4.0
+	tr.offset_top = 3.0
+	tr.offset_right = -4.0
+	tr.offset_bottom = -5.0
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(tr)
+
+	var pill := PanelContainer.new()
+	pill.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	pill.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	pill.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	pill.offset_left = -22.0
+	pill.offset_top = -18.0
+	pill.offset_right = -2.0
+	pill.offset_bottom = -2.0
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var psb := UiKit.box(Color(0.04, 0.05, 0.07, 0.92), rim_tint, 1, 5)
+	psb.content_margin_left = 4.0
+	psb.content_margin_right = 4.0
+	psb.content_margin_top = 0.0
+	psb.content_margin_bottom = 0.0
+	pill.add_theme_stylebox_override("panel", psb)
+	b.add_child(pill)
+
+	var badge := UiKit.label("0", 11, Color(1.0, 0.96, 0.88))
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(badge)
+	b.set_meta("badge", badge)
 	return b
 
 
@@ -697,13 +796,14 @@ func _process(delta: float) -> void:
 	if _level_btn.visible:
 		_level_btn.self_modulate = Color.WHITE * (1.0 + 0.25 * sin(_clock * 4.5))
 		_level_btn.self_modulate.a = 1.0
-	_fps_label.text = "%d FPS · %s\nM3 Stratum Descent" % [
-		Engine.get_frames_per_second(),
-		RenderingServer.get_current_rendering_method().to_upper(),
-	]
+	if _fps_label.visible:
+		_fps_label.text = "%d FPS · %s" % [
+			Engine.get_frames_per_second(),
+			RenderingServer.get_current_rendering_method().to_upper(),
+		]
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
-		_toast_label.modulate.a = clampf(_toast_timer * 1.4, 0.0, 1.0)
+		_toast_panel.modulate.a = clampf(_toast_timer * 1.4, 0.0, 1.0)
 		if _toast_timer <= 0.0:
 			_toast_priority = ToastPriority.COMBAT
 
@@ -770,28 +870,37 @@ func _sync_stats() -> void:
 	if is_instance_valid(_hp_bar):
 		_hp_bar.max_value = GameState.max_health
 		_hp_bar.value = GameState.health
+	if is_instance_valid(_hp_val_label):
+		_hp_val_label.text = "%d / %d" % [ceili(GameState.health), roundi(GameState.max_health)]
 	if is_instance_valid(_en_bar):
 		_en_bar.max_value = GameState.max_energy
 		_en_bar.value = GameState.energy
+	if is_instance_valid(_en_val_label):
+		_en_val_label.text = "%d / %d" % [floori(GameState.energy), roundi(GameState.max_energy)]
 
 
 func _sync_flasks() -> void:
-	if is_instance_valid(_hp_flask_btn):
-		_hp_flask_btn.text = "HP %d" % GameState.health_flask_charges
-	if is_instance_valid(_en_flask_btn):
-		_en_flask_btn.text = "EN %d" % GameState.energy_flask_charges
+	if is_instance_valid(_hp_flask_badge):
+		_hp_flask_badge.text = str(GameState.health_flask_charges)
+		_hp_flask_btn.modulate = Color.WHITE if GameState.health_flask_charges > 0 else Color(0.55, 0.55, 0.60, 0.72)
+	if is_instance_valid(_en_flask_badge):
+		_en_flask_badge.text = str(GameState.energy_flask_charges)
+		_en_flask_btn.modulate = Color.WHITE if GameState.energy_flask_charges > 0 else Color(0.55, 0.55, 0.60, 0.72)
 
 
 func _sync_progression() -> void:
+	if is_instance_valid(_hero_portrait) and _last_portrait_class != GameState.active_class_id:
+		_last_portrait_class = GameState.active_class_id
+		_hero_portrait.texture = UiKit.portrait_tex(GameState.active_class_id)
+	if is_instance_valid(_level_badge):
+		_level_badge.text = "L%d" % GameState.character_level
 	var zone_name := GameState.current_stratum_name
-	_info_label.text = "%s Lv.%d  ·  %s" % [
-		GameState.active_class_id.to_upper(), GameState.character_level, zone_name
-	]
+	_info_label.text = zone_name
 	_xp_bar.max_value = GameState.character_xp_needed
 	_xp_bar.value = GameState.character_xp
 	var points := GameState.get_spendable_points()
 	_level_btn.visible = points > 0
-	_level_btn.text = "LEVEL UP  +%d" % points
+	_level_btn.text = "LEVEL +%d" % points
 
 
 func _sync_inventory() -> void:
@@ -815,12 +924,18 @@ func _activate_tonic(tonic_id: String) -> void:
 
 
 func _sync_tonics_and_buffs() -> void:
+	var any_tonic := false
 	for tid: String in _tonic_buttons:
 		var btn: Button = _tonic_buttons[tid]
 		var count := GameState.get_tonic_count(tid)
-		var tdef := DataLoader.get_tonic_def(tid)
 		btn.visible = count > 0
-		btn.text = "%s %d" % [String(tdef.get("short_label", tid)), count]
+		if count > 0:
+			any_tonic = true
+		if _tonic_badges.has(tid):
+			var badge: Label = _tonic_badges[tid]
+			badge.text = str(count)
+	if is_instance_valid(_quest_tracker):
+		_quest_tracker.set_strip_y(182.0 if any_tonic else 128.0)
 	if is_instance_valid(_buff_strip):
 		var parts: PackedStringArray = []
 		for b: Dictionary in GameState.active_buffs:
@@ -903,7 +1018,7 @@ func show_toast(message: String, accent: Color, priority: int = ToastPriority.CO
 	_toast_priority = priority
 	_toast_label.text = message
 	_toast_label.add_theme_color_override("font_color", accent)
-	_toast_label.modulate.a = 1.0
+	_toast_panel.modulate.a = 1.0
 	_toast_timer = 3.2
 
 
@@ -916,19 +1031,22 @@ func show_lore(title: String, text: String) -> void:
 	_lore_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lore_card.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_lore_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_lore_card.offset_top = 128.0
-	var style := UiKit.box(Color(0.05, 0.06, 0.085, 0.86), Color(0.66, 0.54, 0.32, 0.9), 1, 8)
-	style.set_content_margin_all(14.0)
-	_lore_card.add_theme_stylebox_override("panel", style)
+	_lore_card.offset_top = 112.0
+	_lore_card.add_theme_stylebox_override("panel", UiKit.panel_ornate(16.0))
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override("separation", 6)
 	_lore_card.add_child(column)
-	for line: Array in [[title, 17, UiKit.GOLD], [text, 15, UiKit.TEXT]]:
-		var label := UiKit.label(line[0], line[1], line[2])
-		label.custom_minimum_size.x = 440.0
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		column.add_child(label)
+	var h_lbl := UiKit.heading(title, 18, UiKit.GOLD)
+	h_lbl.custom_minimum_size.x = 440.0
+	h_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(h_lbl)
+	column.add_child(UiKit.divider())
+	var b_lbl := UiKit.prose(text, 14, UiKit.TEXT)
+	b_lbl.custom_minimum_size.x = 440.0
+	b_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(b_lbl)
 	_root.add_child(_lore_card)
 	var fade := _lore_card.create_tween()
 	fade.tween_interval(6.0)
@@ -946,7 +1064,7 @@ func show_stratum_victory(on_return: Callable) -> void:
 
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.025, 0.04, 0.80)
+	dim.color = Color(0.015, 0.02, 0.032, 0.82)
 	overlay.add_child(dim)
 
 	var center := CenterContainer.new()
@@ -955,31 +1073,30 @@ func show_stratum_victory(on_return: Callable) -> void:
 
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(580.0, 0.0)
-	var style := UiKit.box(Color(0.07, 0.08, 0.11, 0.97), Color(0.95, 0.78, 0.36), 2, 12)
-	style.set_content_margin_all(28.0)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.add_theme_stylebox_override("panel", UiKit.panel_ornate(28.0))
 	center.add_child(panel)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 14)
+	col.add_theme_constant_override("separation", 12)
 	panel.add_child(col)
 
 	var is_s2 := GameState.current_floor >= 5
-	var title := UiKit.label("STRATUM II CONQUERED" if is_s2 else "STRATUM I CONQUERED", 32, Color(0.44, 0.98, 0.72) if is_s2 else Color(1.0, 0.86, 0.44))
+	var title := UiKit.heading("STRATUM II CONQUERED" if is_s2 else "STRATUM I CONQUERED", 32, Color(0.44, 0.98, 0.72) if is_s2 else UiKit.GOLD)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
 
-	var sub := UiKit.label("Copper Root · Floors 5–8 Cleared" if is_s2 else "Chalk Foundations · Floors 1–4 Cleared", 16, Color(0.58, 0.88, 0.98))
+	var sub := UiKit.label("Copper Root · Floors 5–8 Cleared" if is_s2 else "Chalk Foundations · Floors 1–4 Cleared", 15, UiKit.CYAN)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(sub)
+	col.add_child(UiKit.divider())
 
 	var next_line := "The copper sluices fall silent. Deeper strata stir beneath the bedrock." if is_s2 else "Stratum II — Copper Root awaits below."
-	var body := UiKit.label(
+	var body := UiKit.prose(
 		"The Stratum Guardian lies shattered in the pale dark.\n\n"
 		+ "Delver Level %d  ·  %d Gold  ·  %d Shards\n" % [GameState.character_level, GameState.gold, GameState.inventory.shards]
 		+ "Stash your relics at Chalkhead Camp before the next expedition.\n"
 		+ next_line,
-		15, Color(0.86, 0.84, 0.78)
+		15, Color(0.90, 0.87, 0.80)
 	)
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
