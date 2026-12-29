@@ -191,6 +191,30 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move_vec.z * status.get_move_mult() + _knockback_vel.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	move_and_slide()
+	if is_instance_valid(_model_root):
+		var t := Time.get_ticks_msec() * 0.001
+		var spd := Vector2(move_vec.x, move_vec.z).length()
+		var target_pos := Vector3(0.0, sin(t * 2.6) * 0.05, 0.0)
+		var target_rot_x := 0.0
+		var target_rot_z := 0.0
+		if _state == State.WINDUP:
+			var dur := 0.82 if _casting_ward else 0.68
+			var p := clampf(1.0 - _state_timer / dur, 0.0, 1.0)
+			if not _cast_fired:
+				target_pos.y = 0.16 * p
+				target_rot_x = deg_to_rad(-16.0 * p)
+				target_rot_z = sin(t * 24.0) * deg_to_rad(3.0 * p)
+			else:
+				target_pos.z = 0.24
+				target_rot_x = deg_to_rad(20.0)
+		elif _state == State.HITSTUN:
+			target_rot_x = deg_to_rad(-18.0)
+		elif spd > 0.2:
+			target_pos.y = absf(sin(t * 8.0)) * 0.09
+			target_rot_z = sin(t * 8.0) * deg_to_rad(5.0)
+		_model_root.position = _model_root.position.lerp(target_pos, minf(1.0, delta * 12.0))
+		_model_root.rotation.x = lerp_angle(_model_root.rotation.x, target_rot_x, minf(1.0, delta * 12.0))
+		_model_root.rotation.z = lerp_angle(_model_root.rotation.z, target_rot_z, minf(1.0, delta * 12.0))
 	if global_position.y < -4.0:
 		global_position = home_position
 		velocity = Vector3.ZERO

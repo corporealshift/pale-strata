@@ -131,7 +131,17 @@ var _ward_ring: MeshInstance3D
 var _ward_pulse: float = 0.0
 
 var _model_root: Node3D
+var _anim_pivot: Node3D
 var _anim_player: AnimationPlayer
+var _skeleton: Skeleton3D
+var _bone_ids: Dictionary = {}
+var _bone_rests: Dictionary = {}
+var _uses_custom_rig: bool = false
+var _anim_clock: float = 0.0
+var _strike_anim_timer: float = 0.0
+var _strike_anim_dur: float = 0.48
+var _strike_attack: String = ""
+var _hit_recoil: float = 0.0
 var _glow_light: OmniLight3D
 var _telegraph: Node3D
 var _telegraph_fill: Node3D
@@ -213,21 +223,37 @@ func _ready() -> void:
 
 func _load_model() -> void:
 	var custom_path := String(boss.get("model_path", ""))
-	var target_path := custom_path if (not custom_path.is_empty() and ResourceLoader.exists(custom_path)) else SCULPTED_MODEL
+	_uses_custom_rig = not custom_path.is_empty() and ResourceLoader.exists(custom_path)
+	var target_path := custom_path if _uses_custom_rig else SCULPTED_MODEL
 	var sculpted := ResourceLoader.exists(target_path)
 	var scene: PackedScene = load(target_path if sculpted else FALLBACK_MODEL)
 	var model := scene.instantiate() as Node3D
 	if not sculpted:
 		model.scale = Vector3.ONE * FALLBACK_SCALE
-	_model_root.add_child(model)
+	_anim_pivot = Node3D.new()
+	_anim_pivot.name = "AnimPivot"
+	_model_root.add_child(_anim_pivot)
+	_anim_pivot.add_child(model)
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		_mesh_nodes.append(node as MeshInstance3D)
+	var skels := model.find_children("*", "Skeleton3D", true, false)
+	if not skels.is_empty():
+		_skeleton = skels[0] as Skeleton3D
+		for bname: String in ["Root", "Spine", "Arm_L", "Arm_R", "Leg_L", "Leg_R", "Head"]:
+			var idx := _skeleton.find_bone(bname)
+			if idx >= 0:
+				_bone_ids[bname] = idx
+				_bone_rests[bname] = _skeleton.get_bone_rest(idx).basis.get_rotation_quaternion()
 	var players := model.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
 		_anim_player = players[0]
-		for loop_name: String in ["Idle", "Walk"]:
-			if _anim_player.has_animation(loop_name):
-				_anim_player.get_animation(loop_name).loop_mode = Animation.LOOP_LINEAR
+		if _uses_custom_rig:
+			# Sculpted Act I boss GLBs have static tracks; stop AnimationPlayer so live bone poses drive them cleanly.
+			_anim_player.stop()
+		else:
+			for loop_name: String in ["Idle", "Walk"]:
+				if _anim_player.has_animation(loop_name):
+					_anim_player.get_animation(loop_name).loop_mode = Animation.LOOP_LINEAR
 	_play_anim("Idle")
 
 
@@ -296,6 +322,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if floor_map != null:
 		_stay_in_hall()
+	if _uses_custom_rig:
+		_update_custom_boss_anim(delta, Vector2(move.x, move.z).length())
 
 
 func _stay_in_hall() -> void:
@@ -413,6 +441,9 @@ func _strike() -> void:
 	_state = State.RECOVER
 	_state_timer = float(info["recover"]) * _tempo()
 	_cooldowns[_attack] = float(info["cooldown"]) * _tempo()
+	_strike_attack = _attack
+	_strike_anim_dur = minf(0.52, _state_timer * 0.85)
+	_strike_anim_timer = _strike_anim_dur
 	_play_anim("Idle")
 
 	var offset := target_player.global_position - origin
@@ -793,6 +824,7 @@ func take_damage(amount: float, _knockback: Vector3, _accent: Color, _interrupt:
 	var dealt := amount * (CHOIR_WARD_MULT if _ward_active() else 1.0)
 	_hp = maxf(0.0, _hp - status.take_hit(dealt, false))
 	_flash_timer = 0.12
+	_hit_recoil = 1.0
 	_set_flash(true)
 	health_changed.emit(get_health_ratio())
 	if _hp <= 0.0:
@@ -889,15 +921,18 @@ func _die() -> void:
 	_glow_light.visible = false
 	collision_layer = 0
 	_play_anim("Death")
-	if not String(boss.get("model", "")).is_empty() and is_instance_valid(_model_root):
+	if _uses_custom_rig and is_instance_valid(_anim_pivot):
+		_set_bone_euler("Spine", Vector3(deg_to_rad(18.0), 0.0, 0.0))
+		_set_bone_euler("Arm_L", Vector3(deg_to_rad(28.0), 0.0, deg_to_rad(32.0)))
+		_set_bone_euler("Arm_R", Vector3(deg_to_rad(28.0), 0.0, deg_to_rad(-32.0)))
 		var tw := create_tween()
 		tw.set_parallel(true)
-		tw.tween_property(_model_root, "rotation:x", deg_to_rad(-16.0), 0.28).set_ease(Tween.EASE_OUT)
-		tw.tween_property(_model_root, "position:y", -0.10, 0.28)
+		tw.tween_property(_anim_pivot, "rotation:x", deg_to_rad(-16.0), 0.26).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_anim_pivot, "position:y", -0.06, 0.26)
 		tw.chain().set_parallel(true)
-		tw.tween_property(_model_root, "rotation:x", deg_to_rad(-84.0), 0.72).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BOUNCE)
-		tw.tween_property(_model_root, "rotation:z", deg_to_rad(14.0), 0.72)
-		tw.tween_property(_model_root, "position:y", 0.32, 0.72).set_ease(Tween.EASE_IN)
+		tw.tween_property(_anim_pivot, "rotation:x", deg_to_rad(-84.0), 0.72).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BOUNCE)
+		tw.tween_property(_anim_pivot, "rotation:z", deg_to_rad(14.0), 0.72)
+		tw.tween_property(_anim_pivot, "position:y", 0.28, 0.72).set_ease(Tween.EASE_IN)
 	AudioManager.play_sfx("enemy_death", 0.03, 1.0, 50)
 	AudioManager.play_sfx("seismic_slam", 0.03, -2.0, 50)
 	shake_requested.emit(0.5)
@@ -1021,6 +1056,9 @@ func _face(dir: Vector3, weight: float) -> void:
 
 
 func _play_anim(anim: String, speed: float = 1.0) -> void:
+	if _uses_custom_rig:
+		_current_anim = anim
+		return
 	if _anim_player == null or not _anim_player.has_animation(anim):
 		return
 	var is_loop := anim == "Idle" or anim == "Walk"
@@ -1030,3 +1068,156 @@ func _play_anim(anim: String, speed: float = 1.0) -> void:
 	if not is_loop:
 		_anim_player.stop(true)
 	_anim_player.play(anim, 0.12, speed)
+
+
+func _set_bone_euler(bone_name: String, euler_rad: Vector3) -> void:
+	if _skeleton == null or not _bone_ids.has(bone_name):
+		return
+	var idx: int = _bone_ids[bone_name]
+	var rest_q: Quaternion = _bone_rests[bone_name]
+	var target_q := rest_q * Quaternion.from_euler(euler_rad)
+	var cur_q := _skeleton.get_bone_pose_rotation(idx)
+	_skeleton.set_bone_pose_rotation(idx, cur_q.slerp(target_q, 0.28))
+
+
+## Live multi-bone Skeleton3D + body choreography for all 4 sculpted Act I bosses
+## (arch_calcinator, drowned_regulator, choir_sovereign, slag_colossus).
+func _update_custom_boss_anim(delta: float, move_speed: float) -> void:
+	if not is_instance_valid(_anim_pivot) or _state == State.DEAD:
+		return
+	_anim_clock += delta
+	_hit_recoil = maxf(0.0, _hit_recoil - delta * 6.5)
+	if _strike_anim_timer > 0.0:
+		_strike_anim_timer = maxf(0.0, _strike_anim_timer - delta)
+
+	var is_hover := String(boss.get("id", "")) == "choir_sovereign"
+	var hover_y := (0.20 + sin(_anim_clock * 2.4) * 0.12) if is_hover else 0.0
+
+	var p_pos := Vector3(0.0, hover_y, 0.0)
+	var p_rot := Vector3.ZERO
+	var spine := Vector3.ZERO
+	var arm_l := Vector3.ZERO
+	var arm_r := Vector3.ZERO
+	var leg_l := Vector3.ZERO
+	var leg_r := Vector3.ZERO
+	var head := Vector3.ZERO
+
+	if _state == State.WINDUP:
+		var p := clampf(1.0 - _state_timer / maxf(0.05, _windup_total), 0.0, 1.0)
+		var ep := pow(p, 0.72)
+		var tremble := sin(_anim_clock * 46.0) * deg_to_rad(2.2) * maxf(0.0, p - 0.55)
+		match _attack:
+			"cleave", "cone":
+				# Wide sweeping weapon coil-back
+				p_pos += Vector3(0.0, 0.06 * ep, -0.22 * ep)
+				p_rot = Vector3(deg_to_rad(-10.0 * ep), deg_to_rad(-24.0 * ep) + tremble, deg_to_rad(-6.0 * ep))
+				spine = Vector3(deg_to_rad(-12.0 * ep), deg_to_rad(-32.0 * ep), 0.0)
+				arm_r = Vector3(deg_to_rad(-58.0 * ep), deg_to_rad(-22.0 * ep), deg_to_rad(-30.0 * ep))
+				arm_l = Vector3(deg_to_rad(18.0 * ep), deg_to_rad(16.0 * ep), deg_to_rad(18.0 * ep))
+				head = Vector3(0.0, deg_to_rad(24.0 * ep), 0.0)
+			"slam", "slag_fissures":
+				# Massive overhead two-handed titan lift
+				p_pos += Vector3(0.0, 0.30 * ep, -0.18 * ep)
+				p_rot = Vector3(deg_to_rad(-20.0 * ep) + tremble, 0.0, tremble)
+				spine = Vector3(deg_to_rad(-22.0 * ep), 0.0, 0.0)
+				arm_r = Vector3(deg_to_rad(-74.0 * ep), 0.0, deg_to_rad(-18.0 * ep))
+				arm_l = Vector3(deg_to_rad(-74.0 * ep), 0.0, deg_to_rad(18.0 * ep))
+				head = Vector3(deg_to_rad(-18.0 * ep), 0.0, 0.0)
+			"ring", "nova", "calcify_pulse", "choir_totems":
+				# Levitate & compress energy inward across chest
+				p_pos += Vector3(0.0, 0.26 * ep, 0.0)
+				p_rot = Vector3(deg_to_rad(10.0 * ep), tremble * 1.4, tremble)
+				spine = Vector3(deg_to_rad(16.0 * ep), 0.0, 0.0)
+				arm_r = Vector3(deg_to_rad(-32.0 * ep), deg_to_rad(28.0 * ep), deg_to_rad(30.0 * ep))
+				arm_l = Vector3(deg_to_rad(-32.0 * ep), deg_to_rad(-28.0 * ep), deg_to_rad(-30.0 * ep))
+				head = Vector3(deg_to_rad(14.0 * ep), 0.0, 0.0)
+			_:
+				# volley, sweep, sluice_surge: chamber forward blast
+				p_pos += Vector3(0.0, 0.08 * ep, -0.24 * ep)
+				p_rot = Vector3(deg_to_rad(-14.0 * ep), deg_to_rad(-12.0 * ep) + tremble, 0.0)
+				spine = Vector3(deg_to_rad(-14.0 * ep), deg_to_rad(-16.0 * ep), 0.0)
+				arm_r = Vector3(deg_to_rad(-48.0 * ep), 0.0, deg_to_rad(-20.0 * ep))
+				arm_l = Vector3(deg_to_rad(-24.0 * ep), 0.0, deg_to_rad(14.0 * ep))
+	elif _strike_anim_timer > 0.0:
+		var t := 1.0 - (_strike_anim_timer / maxf(0.05, _strike_anim_dur))
+		# Fast impact peak (t ~ 0.22), then heavy follow-through decay
+		var k := sin(minf(1.0, t * 2.2) * PI * 0.5) if t < 0.22 else pow(maxf(0.0, 1.0 - (t - 0.22) / 0.78), 1.35)
+		match _strike_attack:
+			"cleave", "cone":
+				p_pos += Vector3(0.0, -0.04 * k, 0.48 * k)
+				p_rot = Vector3(deg_to_rad(16.0 * k), deg_to_rad(30.0 * k), deg_to_rad(8.0 * k))
+				spine = Vector3(deg_to_rad(18.0 * k), deg_to_rad(38.0 * k), 0.0)
+				arm_r = Vector3(deg_to_rad(56.0 * k), deg_to_rad(30.0 * k), deg_to_rad(34.0 * k))
+				arm_l = Vector3(deg_to_rad(-24.0 * k), 0.0, deg_to_rad(-18.0 * k))
+			"slam", "slag_fissures":
+				p_pos += Vector3(0.0, -0.14 * k, 0.36 * k)
+				p_rot = Vector3(deg_to_rad(28.0 * k), 0.0, 0.0)
+				spine = Vector3(deg_to_rad(28.0 * k), 0.0, 0.0)
+				arm_r = Vector3(deg_to_rad(66.0 * k), 0.0, deg_to_rad(10.0 * k))
+				arm_l = Vector3(deg_to_rad(66.0 * k), 0.0, deg_to_rad(-10.0 * k))
+				head = Vector3(deg_to_rad(18.0 * k), 0.0, 0.0)
+			"ring", "nova", "calcify_pulse", "choir_totems":
+				p_pos += Vector3(0.0, 0.14 * k, 0.0)
+				p_rot = Vector3(deg_to_rad(-18.0 * k), 0.0, 0.0)
+				spine = Vector3(deg_to_rad(-24.0 * k), 0.0, 0.0)
+				arm_r = Vector3(deg_to_rad(-20.0 * k), deg_to_rad(-20.0 * k), deg_to_rad(-64.0 * k))
+				arm_l = Vector3(deg_to_rad(-20.0 * k), deg_to_rad(20.0 * k), deg_to_rad(64.0 * k))
+				head = Vector3(deg_to_rad(-22.0 * k), 0.0, 0.0)
+			_:
+				p_pos += Vector3(0.0, 0.02 * k, 0.38 * k)
+				p_rot = Vector3(deg_to_rad(15.0 * k), deg_to_rad(10.0 * k), 0.0)
+				spine = Vector3(deg_to_rad(16.0 * k), deg_to_rad(14.0 * k), 0.0)
+				arm_r = Vector3(deg_to_rad(52.0 * k), 0.0, deg_to_rad(8.0 * k))
+				arm_l = Vector3(deg_to_rad(28.0 * k), 0.0, deg_to_rad(-8.0 * k))
+	elif _state == State.SHIFT:
+		# Phase shift / aggro roar
+		var roar_s := sin(_anim_clock * 38.0) * deg_to_rad(3.0)
+		p_pos += Vector3(0.0, 0.12, 0.0)
+		p_rot = Vector3(deg_to_rad(-22.0), roar_s, roar_s)
+		spine = Vector3(deg_to_rad(-24.0), 0.0, 0.0)
+		arm_r = Vector3(deg_to_rad(-34.0), 0.0, deg_to_rad(-54.0))
+		arm_l = Vector3(deg_to_rad(-34.0), 0.0, deg_to_rad(54.0))
+		head = Vector3(deg_to_rad(-24.0), 0.0, 0.0)
+	elif move_speed > 0.25:
+		# Heavy lumbering titan stride (or smooth menacing glide for Choir Sovereign)
+		var w := _anim_clock * (4.2 if is_hover else 5.6)
+		var s := sin(w)
+		if is_hover:
+			p_rot = Vector3(deg_to_rad(10.0), 0.0, s * deg_to_rad(4.0))
+			spine = Vector3(deg_to_rad(6.0), s * deg_to_rad(6.0), 0.0)
+			arm_r = Vector3(deg_to_rad(-10.0), 0.0, deg_to_rad(-14.0 + s * 8.0))
+			arm_l = Vector3(deg_to_rad(-10.0), 0.0, deg_to_rad(14.0 - s * 8.0))
+		else:
+			p_pos.y += absf(s) * 0.14
+			p_rot = Vector3(deg_to_rad(6.0), s * deg_to_rad(5.0), s * deg_to_rad(4.5))
+			leg_l = Vector3(s * deg_to_rad(28.0), 0.0, 0.0)
+			leg_r = Vector3(-s * deg_to_rad(28.0), 0.0, 0.0)
+			spine = Vector3(deg_to_rad(5.0), -s * deg_to_rad(10.0), s * deg_to_rad(3.0))
+			arm_r = Vector3(-s * deg_to_rad(22.0), 0.0, deg_to_rad(-6.0))
+			arm_l = Vector3(s * deg_to_rad(22.0), 0.0, deg_to_rad(6.0))
+	else:
+		# Idle breathing stance
+		var b := sin(_anim_clock * 2.2)
+		spine = Vector3(b * deg_to_rad(4.0), 0.0, 0.0)
+		arm_r = Vector3(b * deg_to_rad(5.0), 0.0, deg_to_rad(-6.0 - b * 4.0))
+		arm_l = Vector3(-b * deg_to_rad(4.0), 0.0, deg_to_rad(6.0 + b * 4.0))
+		head = Vector3(b * deg_to_rad(3.0), sin(_anim_clock * 1.1) * deg_to_rad(9.0), 0.0)
+
+	# Additive brief hit flinch on upper body without breaking attacks
+	if _hit_recoil > 0.01:
+		spine.x -= deg_to_rad(10.0) * _hit_recoil
+		head.x -= deg_to_rad(12.0) * _hit_recoil
+
+	var blend := minf(1.0, delta * 14.0)
+	_anim_pivot.position = _anim_pivot.position.lerp(p_pos, blend)
+	_anim_pivot.rotation = Vector3(
+		lerp_angle(_anim_pivot.rotation.x, p_rot.x, blend),
+		lerp_angle(_anim_pivot.rotation.y, p_rot.y, blend),
+		lerp_angle(_anim_pivot.rotation.z, p_rot.z, blend),
+	)
+	_set_bone_euler("Spine", spine)
+	_set_bone_euler("Arm_L", arm_l)
+	_set_bone_euler("Arm_R", arm_r)
+	_set_bone_euler("Leg_L", leg_l)
+	_set_bone_euler("Leg_R", leg_r)
+	_set_bone_euler("Head", head)
