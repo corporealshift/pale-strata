@@ -486,13 +486,13 @@ func open_story_dialogue(
 func open_respec() -> void:
 	var cost := GameState.get_respec_cost()
 	var points := GameState.get_spent_feat_points()
-	var line := "I can take you back to the first page. All %d feat points returned, for %dg. You would keep your skills, and everything they cost you." % [points, cost]
+	var line := "If you want to rethink your training, I can help you reset all %d spent feat points for %dg. You'll keep your skills and levels, of course." % [points, cost]
 	var label := "FORGET FEATS · %dg" % cost
 	if points == 0:
-		line = "There is nothing to unlearn yet. Come back when you have made a mistake worth paying for."
+		line = "You haven't spent any feat points yet, so there's nothing to reset right now. Come back if you ever want to try a different build."
 		label = ""
 	elif GameState.gold < cost:
-		line = "The ink alone is %dg, and you have %dg. The rest of it I do for the company." % [cost, GameState.gold]
+		line = "The materials and archive ink for a reset cost %dg, and you only have %dg on you right now. Come back once you've gathered a bit more coin." % [cost, GameState.gold]
 		label = ""
 	open_story_dialogue("Archivist Orin", "Relearn Feats", Color(0.95, 0.86, 0.60), [line], {}, label, _respec)
 

@@ -15,36 +15,36 @@
       "name": "Echoes in the Dry Channel",
       "brief": "There is a second channel under the eastern overlook, and on still nights it repeats what is said in the town square. Last night it repeated something nobody had said. Chart the first floor of the cistern it runs into, and write down anything you hear before you answer it.",
       "objective": { "type": "scout", "ruin": "collapsed_cistern", "count": 1, "text": "Survey Floor 1 of the Collapsed Cistern" },
-      "thanks": "It was counting, then. I had hoped it was a language.",
+      "thanks": "So those echoes were counting down the whole time, not talking. That's honestly a lot more worrying than I hoped.",
       "reward": { "gold": 140, "shards": 5, "feat_points": 1 }
     },
     {
       "id": "clean_ore_from_the_ridge",
       "npc": "sera",
       "name": "Clean Ore from the Ridge",
-      "brief": "The ore they cart down to me now is half chalk, and it goes dead under the hammer. What you strip off the ridge still rings. Break up whatever gear you do not mean to keep. I will be able to tell from here when it is enough.",
+      "brief": "The ore they cart down to me now is half chalk, so it just goes dead under the hammer. The metal you pull off the ridge still has a clean ring to it. If you break down whatever spare gear you don't need, I'll be able to use the shards right here at the forge.",
       "objective": { "type": "salvage", "count": 6, "text": "Salvage gear for clean ore" },
-      "thanks": "There. Hear that? No? One day.",
+      "thanks": "Listen to how clean that rings when I tap it - that's real ore, not the chalky stuff we've been stuck with. Thanks for hauling it in.",
       "reward": { "gold": 60, "shards": 8, "gear": "magic" }
     },
     {
       "id": "roadside_scavengers",
       "npc": "bram",
       "name": "Roadside Scavengers",
-      "brief": "Three carts out, two back, and one of the two was mostly wheels. Things from the shafts have come up onto the Shelf road and learned what a supply crate is. Clear eight of them off. I'd say it's for the town. It's for the crates.",
+      "brief": "Three carts went out this week and only two came back, and one of those was barely holding together. Things from the shafts have been coming up onto the Shelf road and tearing into my supply crates. Clear eight of them off for me - I'd say it's for the town, but really it's for the crates.",
       "objective": {
         "type": "kill", "enemies": ["stalker", "husk"], "count": 8,
         "places": [{ "ruin": "overworld" }],
         "text": "Clear Stalkers and Husks from the Pale Shelf"
       },
-      "thanks": "Eight. I counted along from the wall. You missed a crate, but I'm not one to bring it up.",
+      "thanks": "That should keep the road clear for a few days, at least. My porters already hauled back most of the crates, so here's your pay and a tonic for the road.",
       "reward": { "gold": 130, "tonic": { "id": "stone_skin", "count": 1 } }
     },
     {
       "id": "chalk_root_and_cistern_moss",
       "npc": "mira",
       "name": "Chalk-Root & Cistern Moss",
-      "brief": "Half this town coughs white. The moss that eases it only grows where something has died in the damp, so I need you to be, let us say, a gardener. The cistern will do, or the second floor of the Foundations. Scrape it off whatever you have finished with.",
+      "brief": "Half the people in town have a white chalk cough right now, and the only moss that really clears it grows down in the damp around the ruins. If you're heading into the Collapsed Cistern or down to the second floor of the Foundations, scrape off whatever you can from the creatures you clear out.",
       "objective": {
         "type": "kill", "enemies": ["any"], "count": 14,
         "places": [
@@ -53,48 +53,48 @@
         ],
         "text": "Gather moss from the fallen: the Cistern, or Floor 2"
       },
-      "thanks": "Still green. Good. Do not tell anyone at The Sunken Flask what is in it.",
+      "thanks": "It's still nice and fresh, which is exactly what I needed for the next batch of tea. Maybe don't mention where it came from if you're chatting at The Sunken Flask, though.",
       "reward": { "gold": 80, "shards": 3, "tonic": { "id": "resonance_surge", "count": 2 } }
     },
     {
       "id": "quiet_the_cellar_tremors",
       "npc": "innkeeper",
       "name": "Quiet the Cellar Tremors",
-      "brief": "Every barrel in my cellar has walked a hand's width north since the thaw. Something under us is keeping time. Thin out whatever is tramping about on the first two floors, or go down and stop the big one that leads them. I'm not particular. I would like my barrels back.",
+      "brief": "Every single barrel in my cellar has rattled a hand's width north since the spring thaw, because something down under us is shaking the floorboards. If you can thin out whatever's stomping around on the first two floors, or go take down the big Guardian leading them, I'd really appreciate getting a quiet night's sleep again.",
       "objective": {
         "type": "kill", "enemies": ["any"], "count": 24,
         "places": [{ "ruin": "chalk_foundations", "floors": [1, 2] }],
         "or_guardian": { "ruin": "chalk_foundations", "floor": 4 },
         "text": "Clear Floors 1-2 of Chalk Foundations, or fell the Floor 4 Guardian"
       },
-      "thanks": "Slept the whole night. First time since spring. Your next one's free, and so is the one after I forget I said that.",
+      "thanks": "I actually slept through the whole night for the first time since spring, and the barrels stayed right where I put them. Here's your reward, and your next mug is on the house.",
       "reward": { "gold": 180, "shards": 4, "gear": "rare" }
     },
     {
       "id": "the_downhill_side",
       "npc": "bram",
       "name": "The Downhill Side",
-      "brief": "The square dropped another inch on market day, and what came up through the crack was green. Copper, growing. I've sold a lot of copper and it has never once grown. The things in bronze tend it like a hedge. Take the hedge-cutters off the payroll, would you?",
+      "brief": "The market square dropped another inch this week, and green copper started pushing up right through the cracks in the stone. I've traded metal my whole life and I've never seen copper grow like a vine. Those bronze monsters down below are tending it like a garden, so clear some of them out for me before my whole stall slides downhill.",
       "needs": { "act": "act_2" },
       "objective": {
         "type": "kill", "enemies": ["dredger", "colossus"], "count": 10,
         "places": [{ "ruin": "chalk_foundations", "floors": [5, 8] }],
         "text": "Fell Dredgers and Colossi below Floor 4"
       },
-      "thanks": "Level. I put a marble down and it stayed. Do you know what that marble is worth to me?",
+      "thanks": "The shaking finally eased off this morning, and the counter stayed level when I tested it. You have no idea how much of a relief that is - here's your coin.",
       "reward": { "gold": 340, "shards": 8, "gear": "rare" }
     },
     {
       "id": "last_orders",
       "npc": "innkeeper",
       "name": "Last Orders",
-      "brief": "People are drinking up and settling their slates, which in my trade is how you know. I won't ask what's at the bottom. I'll ask you to put it down, come back up, and be seen walking through that door. That last part's the job. The rest is only how you get there.",
+      "brief": "Half the town is drinking up early and settling their tabs, which in my line of work means folks think the end is coming. I won't pretend to understand what's down at the bottom, so I'm asking you to put it down and walk back through my front door in one piece so everyone here can see that Chalkhead is going to make it.",
       "needs": { "act": "act_3", "quest": "quiet_the_cellar_tremors" },
       "objective": {
         "type": "guardian", "ruin": "chalk_foundations", "floor": 8, "count": 1, "fresh": true,
         "text": "Fell the Floor 8 Guardian, and come back"
       },
-      "thanks": "That's them all turned round to look. Good. Sit down before somebody makes a speech.",
+      "thanks": "Look at that, half the tavern turned around to cheer when you came through the door. Pull up a chair and grab a drink before somebody tries to make a speech.",
       "reward": { "gold": 500, "shards": 15, "feat_points": 1, "gear": "unique" }
     },
     {
@@ -107,7 +107,7 @@
         "count": 6,
         "text": "Find landmarks on the Pale Shelf"
       },
-      "thanks": "Six. And not one where the company drew it. I am beginning to think the map was right when they made it.",
+      "thanks": "That's six landmarks logged, and not a single one sits where the old company map claimed it was. I'm starting to think the whole plateau has shifted since they drew it.",
       "reward": {
         "gold": 160,
         "shards": 6,
@@ -118,7 +118,7 @@
       "id": "every_stone_named",
       "npc": "orin",
       "name": "Every Stone Named",
-      "brief": "You have the legs for it, so I will ask. All of it, out to the edge. My predecessor got as far as eighteen, and then he wrote that the nineteenth had found him.",
+      "brief": "Since you've already covered so much ground, I'm hoping you can map the rest of the Pale Shelf all the way out to the edges. My predecessor only made it to eighteen landmarks before he turned back, so I'd really like to finish the full survey.",
       "objective": {
         "type": "landmarks",
         "count": 18,
@@ -127,7 +127,7 @@
       "needs": {
         "quest": "the_map_is_wrong"
       },
-      "thanks": "Then it is a stair. All of it. We have been living on the top step and calling it a country.",
+      "thanks": "Looking at all eighteen markers together, the whole plateau is built in giant stepped tiers. We've been living on the top step of an ancient structure this whole time.",
       "reward": {
         "gold": 400,
         "shards": 14,
@@ -146,7 +146,7 @@
         "count": 1,
         "text": "Survey Floor 1 of the Sluice Vaults"
       },
-      "thanks": "Eleven minutes. I have written it down and marked it 'ongoing'. Whatever is down there has not finished.",
+      "thanks": "Thank you for checking it out. I've logged those readings in the Guild register, because whatever is still pumping water down there clearly isn't shut down yet.",
       "reward": {
         "gold": 260,
         "shards": 9
@@ -156,14 +156,14 @@
       "id": "the_ossuary_answers",
       "npc": "sera",
       "name": "The Ossuary Answers",
-      "brief": "The censer-stone under the Terraces has hummed in four parts for a month. I tuned my fork to the lowest part and it answered in my own voice, a beat late. Survey the Singing Ossuary and bring back whatever is conducting.",
+      "brief": "The lavender stone under the Burial Terraces has been humming in four-part harmony for a month now, and whenever I strike my tuning fork near it, the echo answers back a beat late. Head into the Singing Ossuary, survey the first floor, and see what's actually producing that resonance.",
       "objective": {
         "type": "scout",
         "ruin": "singing_ossuary",
         "count": 1,
         "text": "Survey Floor 1 of the Singing Ossuary"
       },
-      "thanks": "A beat late. I have been composing my reply. I would rather you did not deliver it.",
+      "thanks": "So the stone really is amplifying the choir's voices down there. I'll study the notes you brought back - and here's some gear and shards for your trouble.",
       "reward": {
         "gold": 180,
         "shards": 6,
@@ -184,7 +184,7 @@
       "needs": {
         "quest": "roadside_scavengers"
       },
-      "thanks": "Coarser ash, finer ash. I do not care which, so long as it stops cracking my wheels.",
+      "thanks": "I don't really care how those old furnaces are still burning down there, as long as your work helps keep the ash from chewing up my cart wheels.",
       "reward": {
         "gold": 240,
         "shards": 7

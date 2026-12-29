@@ -137,7 +137,7 @@ func say(text: String, duration: float = 4.6, accent: Color = Color(0.98, 0.94, 
 	for ln in line_list:
 		max_chars = maxi(max_chars, ln.length())
 	var box_w := clampf(float(max_chars) * 0.088 + 0.34, 1.35, 3.05)
-	var box_h := clampf(float(line_list.size()) * 0.23 + 0.22, 0.44, 1.42)
+	var box_h := clampf(float(line_list.size()) * 0.23 + 0.22, 0.44, 1.85)
 
 	var bg_quad := _bubble_bg.mesh as QuadMesh
 	if bg_quad != null:

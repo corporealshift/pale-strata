@@ -8,9 +8,9 @@
       "title": "The Shift That Stayed",
       "color_hex": "#c8d0d8",
       "study_kills": 5,
-      "habitat": "Chalk Foundations, every floor. Also seen on the Pale Shelf after rain.",
-      "field_notes": "Human in outline. The joints have seized and been broken open many times, always in the same places, so each one walks like a man remembering how. The plate is chalk grown over cloth. Under it there is more chalk.",
-      "tactics": "Slow to turn. Bolts skid off the plate, but Quake strikes travel through it and open the joints."
+      "habitat": "Chalk Foundations, on every floor, and occasionally out on the Pale Shelf after a rain.",
+      "field_notes": "Roughly human in shape, though their joints have seized up with mineral crust and cracked open so many times that they walk with a stiff, stuttering gait. Their armor is just chalk calcified straight over old work clothes, with more chalk packed underneath.",
+      "tactics": "They're slow to turn around, so don't waste light arrows on their plating - use heavy Quake strikes to shatter their joints."
     },
     {
       "id": "stalker",
@@ -18,9 +18,9 @@
       "title": "What Learned to Run",
       "color_hex": "#e2decb",
       "study_kills": 5,
-      "habitat": "Chalk Foundations, in pairs. Prefers a room with two doors.",
-      "field_notes": "Lighter than it looks and hollow at the long bones. It circles before it commits, and a second one always circles the other way. We have not found a young one. We have not found an old one either.",
-      "tactics": "Quick feet carry it off a ground slam. Harmonic and Precision hits land before it moves. Watch for the partner."
+      "habitat": "Chalk Foundations, usually hunting in pairs around rooms with multiple doorways.",
+      "field_notes": "Much lighter than they look, with hollow, calcified limb bones built for speed. One will usually circle left to draw your attention while its partner flanks from the other side, and we've never figured out how they breed or age.",
+      "tactics": "They're fast enough to dodge slow ground slams, so use Harmonic pulses and Precision shots to catch them, and always watch for the second one."
     },
     {
       "id": "spitter",
@@ -28,9 +28,9 @@
       "title": "The Cistern Bloom",
       "color_hex": "#6fe6f2",
       "study_kills": 5,
-      "habitat": "Chalk Foundations, usually behind something larger.",
-      "field_notes": "A cluster of living quartz on a stalk of stone, with one chamber kept under pressure. It leans toward sound. When the conduit hums, every spitter on the floor turns to face it.",
-      "tactics": "Harmonic pulses only feed it. Break the shell with plain iron or a Quake strike, and close the distance: it is poor company up close."
+      "habitat": "Chalk Foundations, usually hanging back behind heavier monsters.",
+      "field_notes": "A cluster of living quartz growing on a stone stalk, with an internal chamber that builds up pressure to spit crystal shards. They naturally turn toward vibrations, so whenever the conduit hums, every spitter on the floor faces straight toward it.",
+      "tactics": "Harmonic magic just feeds them, so close the distance and break their shells with plain iron or a Quake strike where they can't line up a shot."
     },
     {
       "id": "dredger",
@@ -38,9 +38,9 @@
       "title": "The Rig Without a Diver",
       "color_hex": "#5fc8a0",
       "study_kills": 5,
-      "habitat": "Floor 2 and below. Thickest where copper shows through the stone.",
-      "field_notes": "A sealed bronze diving rig, dragging a ballast anchor by its chain. The faceplates are green on the inside. Of the nine we opened, nine were full of clean, dry silt.",
-      "tactics": "The bronze turns blades and bolts. Harmonic strikes ring the whole rig like a bell. Step out of the anchor's circle before it lands."
+      "habitat": "Floor 2 and deeper, especially wherever copper veins push through the stone.",
+      "field_notes": "A sealed antique bronze diving suit dragging a heavy ballast anchor on a chain. Their faceplates are crusted green on the inside, and every single one we've pried open was packed completely full of clean, dry silt.",
+      "tactics": "Their thick bronze turns aside blades and bolts, but Harmonic strikes ring right through the whole suit like a bell - just step out of the anchor slam circle first."
     },
     {
       "id": "acolyte",
@@ -48,9 +48,9 @@
       "title": "The Choir That Mends",
       "color_hex": "#a6f4ff",
       "study_kills": 5,
-      "habitat": "Any floor, standing well back. Never alone for long.",
-      "field_notes": "Robed, kneeling even when it stands. It sings on the breath in. Broken husks nearby close up along the old cracks, and seem neither grateful nor surprised.",
-      "tactics": "It shrugs off Harmonic magic, having heard better. Reach it first with Physical or Precision hits, or you will be fighting everything twice."
+      "habitat": "Any floor, standing near the back of a pack and rarely found alone.",
+      "field_notes": "Robed constructs that chant in a strange, drawn-in breath. Whenever they sing, cracked husks nearby visibly seal back together along their old fractures and keep fighting as if nothing happened.",
+      "tactics": "They shrug off Harmonic magic easily, so rush past the front line and cut them down first with Physical or Precision attacks before they heal the whole room."
     },
     {
       "id": "colossus",
@@ -58,9 +58,9 @@
       "title": "A Wall That Got Up",
       "color_hex": "#ff7a4a",
       "study_kills": 5,
-      "habitat": "Floor 3 and below. One at a time, mercifully.",
-      "field_notes": "Shale plates around a molten seam. It does not guard the doorways it stands in. It is part of them, and the arch above is always cracked where it stepped out.",
-      "tactics": "Blades and bolts barely mark it. Quake and Harmonic strikes work into the seams. It winds up slowly, so be elsewhere when the fissure opens."
+      "habitat": "Floor 3 and deeper, thankfully usually appearing one at a time.",
+      "field_notes": "Massive slabs of dark shale fused around a glowing molten core. They don't just guard the doorways they stand in - they actually tear themselves straight out of the masonry, leaving cracked stone arches behind.",
+      "tactics": "Regular blades and arrows barely scratch them, so use Quake and Harmonic attacks to break into their seams, and step clear while they wind up their fissure slam."
     },
     {
       "id": "arbalest",
@@ -68,9 +68,9 @@
       "title": "The Last Posting",
       "color_hex": "#b8d870",
       "study_kills": 5,
-      "habitat": "Any floor, wherever there is a long line of sight.",
-      "field_notes": "A skeleton wired into its own crossbow. The bolt is a rib, and the rib grows back. Each one faces the way it was told to face, and turns only for the living.",
-      "tactics": "It draws a green line before it fires, so step off the line. Physical and Quake hits scatter it. Bolts tend to pass between the bones."
+      "habitat": "Any floor with long sightlines, especially across bridges and wide halls.",
+      "field_notes": "A skeleton wired directly into a heavy crossbow frame, firing sharpened bone bolts that slowly regrow from its ribcage. Each one stays posted at the exact crossing it was assigned to and only pivots when something living enters its sightline.",
+      "tactics": "Watch for the glowing green targeting line on the floor and step aside before it fires. Physical and Quake strikes scatter them easily, while arrows tend to slip right between their ribs."
     },
     {
       "id": "skitterer",
@@ -100,7 +100,7 @@
       "study_kills": 5,
       "habitat": "Mid-to-deep vaults and ossuary naves, always behind armored escorts.",
       "field_notes": "Taller than an Acolyte and dressed in fluted stone-silk. When it lifts its crystal censer, every construct in earshot wraps itself in a hard pale shell of sound.",
-      "tactics": "Shrugs off Harmonic magic. Cut it down first with Physical or Precision strikes to strip its choir shields — each Cantor carries loose Strata Shards."
+      "tactics": "They shrug off Harmonic magic, so cut them down first with Physical or Precision strikes to strip their choir shields - and check their drops, since Cantors often carry loose Strata Shards."
     },
     {
       "id": "hound",
@@ -118,9 +118,9 @@
       "title": "The Lock",
       "color_hex": "#ffd75e",
       "study_kills": 1,
-      "habitat": "The lowest hall of a ruin, on top of the way down.",
-      "field_notes": "It does not hunt, follow or sleep. It fights the same way each time, step for step, like someone reading instructions aloud. When it falls, the seal behind it opens. We assumed for a year that it was protecting us from what was below.",
-      "tactics": "Blunts plain iron, but Harmonic strikes crack the core. Every attack is marked on the ground first. Leave the hall and it mends."
+      "habitat": "The deepest sealed hall of a ruin, guarding the stairs or valve below.",
+      "field_notes": "It never hunts, patrols, or sleeps, and it executes the exact same combat patterns every time like a clockwork watchman following carved instructions. For a whole year we assumed the Guardians were there to protect Chalkhead from whatever lies below.",
+      "tactics": "Plain iron bounces off its outer shell, so use Harmonic strikes to crack its core. Watch the telegraphs marked on the floor, and don't leave the arena mid-fight or it will mend itself."
     }
   ],
   "lore": [
@@ -130,7 +130,7 @@
       "title": "The Dry Well",
       "author": "Archivist Orin",
       "unlock": { "type": "start", "hint": "Known from the beginning" },
-      "text": "On the first of the month the town well gave a bucket of milk-white water. On the second, a bucket of paste. On the third the rope came up with a single clean stone tied in the bucket's place, with the same knot I use."
+      "text": "On the first of the month the town well pulled up a bucket of milky water, and by the second day it was thick chalk paste. On the third morning, the bucket came up completely empty except for a single clean river stone tied to the handle with the exact same knot I use."
     },
     {
       "id": "line_and_level",
@@ -138,7 +138,7 @@
       "title": "Line and Level",
       "author": "Guild survey notes",
       "unlock": { "type": "ruin_discovered", "ruin_id": "chalk_foundations", "hint": "Find Chalk Foundations" },
-      "text": "The aqueduct falls one finger in every hundred paces, for eleven miles, without error. Then it goes underground and the slope reverses. For the last mile the builders were not bringing water to the Shelf. They were bringing it down."
+      "text": "The old aqueduct slopes gently downward for eleven miles across the Shelf without a single engineering flaw, until it drops underground and the slope actually reverses. For that last mile, the First Builders weren't bringing water up to the towns - they were draining it straight down below."
     },
     {
       "id": "first_anchor",
@@ -150,7 +150,7 @@
         "ruin_id": "chalk_foundations",
         "hint": "Attune the Floor 1 Anchor in Chalk Foundations"
       },
-      "text": "Rules for new hands. Touch it with your bare palm. Do not count the lights. When it asks your name, that is only the wind, and you should not answer the wind either."
+      "text": "A few rules for new delvers lighting a Survey Anchor: touch the stone with your bare palm, don't stare straight into the flare, and if you hear a whisper over the draft, ignore it because the air currents down there play tricks on your ears."
     },
     {
       "id": "the_humming_tines",
@@ -158,7 +158,7 @@
       "title": "A Note in Two Places",
       "author": "Sera",
       "unlock": { "type": "secret_found", "secret_id": "resonance_conduit", "hint": "Find the Resonance Conduit" },
-      "text": "I struck my fork at the conduit and sent a runner to town with a second one. He swears they stopped at the same moment. I had not told him that I stopped mine with my hand."
+      "text": "I struck my tuning fork right beside the Resonance Conduit and sent a runner back to town holding a matched second fork. He swears both forks went completely silent at the exact same second, even though I never told him I'd stopped mine with my own hand."
     },
     {
       "id": "names_and_trades",
@@ -166,7 +166,7 @@
       "title": "Names, Trades, One Date",
       "author": "Old Wen",
       "unlock": { "type": "secret_found", "secret_id": "ossuary_slab", "hint": "Find the Ossuary Slab" },
-      "text": "Masons, forty. Water-carriers, sixty. Cooks, nine. One bell-ringer. All the same day. I looked for the plague, or the fire. Then I noticed the names are in the order you would stand in a queue."
+      "text": "Forty masons, sixty water-carriers, nine cooks, and a single bell-ringer, all listed under the exact same date on the slab. At first I thought it had to be a plague or a mine collapse, until I realized the names were carved in the exact order people would stand in a line."
     },
     {
       "id": "load_figures",
@@ -174,7 +174,7 @@
       "title": "The Last Row",
       "author": "Corwin Ashlar",
       "unlock": { "type": "secret_found", "secret_id": "structural_ledger", "hint": "Find the Structural Ledger" },
-      "text": "Any fool can total the weight of a building. This ledger totals the weight on it: soil, road, market, people. It allows for growth. By their figures, the Shelf reaches its limit this year, in the autumn."
+      "text": "Any decent mason can calculate the weight of a building, but this ledger calculates the weight of everything resting on top of the plateau - soil, roads, markets, and people, with room left for the towns to grow. Going by their math, the Shelf hits its breaking point right about now."
     },
     {
       "id": "two_hundred_years",
@@ -182,7 +182,7 @@
       "title": "The Same Number",
       "author": "Haldor",
       "unlock": { "type": "secret_found", "secret_id": "tide_register", "hint": "Find the Tide Register" },
-      "text": "A keeper wrote the water level here twice a day. Then his daughter did, and hers. For the last thirty years the number never changes. The handwriting does. Somebody was still climbing down to check."
+      "text": "A keeper recorded the water level in this book twice every day, and after him his daughter kept it up, and then hers. For the last thirty years the measurement never changed by a single mark, even though the handwriting keeps changing - which means people kept climbing down here to check anyway."
     },
     {
       "id": "the_unfinished_pour",
@@ -190,7 +190,7 @@
       "title": "The Unfinished Pour",
       "author": "Tallow",
       "unlock": { "type": "secret_found", "secret_id": "slag_crucible", "hint": "Find the Slag Crucible" },
-      "text": "You never stop a pour halfway. You lose the metal, the mould and usually the eyebrows. They stopped this one and swept the floor afterwards. The mould is for a hinge as long as my cart."
+      "text": "Nobody in their right mind stops a bronze pour halfway through, because you ruin the metal, crack the mould, and usually burn yourself doing it. Whoever worked here shut it down mid-pour and still took the time to sweep the floor clean afterward - and the mould beside it is sized for a door hinge as long as my supply cart."
     },
     {
       "id": "bone_wages",
@@ -198,7 +198,7 @@
       "title": "Walking Papers",
       "author": "Old Wen",
       "unlock": { "type": "kill", "kind": "husk", "count": 25, "hint": "Break 25 Calcified Husks" },
-      "text": "I have started turning out their pockets. String, chalk, a heel of bread gone to stone. And in every one, folded small, the same slip: relieved of duty when the next shift arrives."
+      "text": "I started checking the pockets of the fallen husks out of curiosity, and most of them just carry bits of twine, chalk lumps, or stale crusts turned to stone. Almost every single one also had the same folded Guild slip tucked inside: 'Relieved of duty when the next shift arrives.'"
     },
     {
       "id": "bronze_and_silt",
@@ -206,7 +206,7 @@
       "title": "Clean Silt",
       "author": "Tallow",
       "unlock": { "type": "kill", "kind": "dredger", "count": 10, "hint": "Fell 10 Verdigris Dredgers" },
-      "text": "The silt in the rigs is river silt. There is no river. I dried some and put it by the fire, and in the morning it had settled against the north side of the dish. That is downhill, if you go by the old maps."
+      "text": "The silt packed inside those bronze diving suits is definitely river silt, even though there hasn't been a surface river on the Shelf for centuries. When I dried a dish of it by the forge fire overnight, the fine grains had somehow settled hard against the north rim, which is downhill according to the oldest subterranean charts."
     },
     {
       "id": "the_choir_breathes",
@@ -214,7 +214,7 @@
       "title": "Sung on the Breath In",
       "author": "Sera",
       "unlock": { "type": "kill", "kind": "acolyte", "count": 10, "hint": "Silence 10 Chalk Acolytes" },
-      "text": "I wrote the song down. It is a work song, for lifting. The leader calls, the crew pulls, everyone rests on the last beat. The acolytes never sing the last beat."
+      "text": "I finally sat down and transcribed what the Chalk Acolytes are chanting, and it turns out to be an old hauling song for lifting stone blocks. Normally the leader calls, the crew pulls, and everyone rests on the final beat, except these acolytes just keep looping without ever singing the rest."
     },
     {
       "id": "depth_soundings",
@@ -222,7 +222,7 @@
       "title": "Soundings",
       "author": "Vesper",
       "unlock": { "type": "floor_reached", "floor": 3, "hint": "Reach Floor 3" },
-      "text": "I dropped a line down the stairwell on Floor 3 and measured it. I measured it again after supper. Either my line has shrunk or the floor has come up to meet us, and my line is good."
+      "text": "I dropped a weighted sounding line down the stairwell on Floor 3 and marked the depth, then checked it again after supper. Either my hemp rope magically shrank overnight or the lower floor has actually shifted upward, and I know for a fact my rope is good."
     },
     {
       "id": "what_the_lock_kept",
@@ -235,7 +235,7 @@
         "floor": 4,
         "hint": "Defeat the Guardian of Chalk Foundations"
       },
-      "text": "The bolts on the Guardian's hall are on our side. I drew the room six times before I saw it. You do not put the bolts on the outside of a fortress."
+      "text": "I sketched the Guardian's chamber six different times before I finally noticed that all the heavy locking bolts are mounted on our side of the archway. You don't put the lock bolts on the outside of a door if you're trying to defend a fortress."
     },
     {
       "id": "the_cistern_let_go",
@@ -247,7 +247,7 @@
         "ruin_id": "collapsed_cistern",
         "hint": "Attune the Floor 1 Anchor in the Collapsed Cistern"
       },
-      "text": "No crack, no scorch, no rot. Each prop was knocked out clean, from the far end back toward the stairs. A careful job, by someone who wanted time to leave. There is one set of tracks and it does not reach the stairs."
+      "text": "There wasn't any fire damage, rot, or structural cracking down in the Collapsed Cistern - every single support beam was knocked loose cleanly from the far wall back toward the stairs. It looked like a deliberate demolition job by someone who wanted plenty of time to get out, except the single set of footprints stops well short of the stairs."
     },
     {
       "id": "green_light",
@@ -255,7 +255,7 @@
       "title": "Green Light",
       "author": "Maren Tolliver",
       "unlock": { "type": "floor_reached", "floor": 5, "hint": "Reach Floor 5" },
-      "text": "Day one below the footings. The lamps burn green and nobody has asked why, so I am writing it here. The copper is warm. Ibbet licked it. Ibbet says it is water, somehow, and has asked to go home."
+      "text": "First day setting up camp below the footings, and all our oil lamps are burning with a faint greenish tint from the mineral air down here. The thick copper veins running through the walls are strangely warm to the touch - Ibbet scraped a sample off one, smelled the residue, and immediately asked if we could pack up and go home."
     },
     {
       "id": "sluice_orders",
@@ -263,7 +263,7 @@
       "title": "Standing Orders for the Sluices",
       "author": "Etched on a valve plate",
       "unlock": { "type": "floor_reached", "floor": 6, "hint": "Reach Floor 6" },
-      "text": "Open by thirds. Let the root drink before the people. If a town is to be let go, close its valve on the evening before, so that nobody is drawing water when it happens. This is a kindness. Log it as one."
+      "text": "Open the main valves by thirds so the copper root drinks before the towns draw water. If a settlement above has to be abandoned, shut off its waterline the evening beforehand so nobody is standing at the wells when the ground gives way - log it as a precaution."
     },
     {
       "id": "the_pruning_list",
@@ -276,7 +276,7 @@
         "floor": 8,
         "hint": "Defeat the Guardian on Floor 8"
       },
-      "text": "There were tallies scratched in the Guardian's hall. I laid them over my map of the Shelf. Oldest town first, then the next, each one crossed through. Chalkhead is not crossed through. The scratch beside it has been started."
+      "text": "There were tally marks scratched right into the stone of the Floor 8 Guardian's hall, and when I laid them over my map of the Shelf, they lined up with every old settlement from oldest to newest. Every town ahead of us has a line struck through it - Chalkhead isn't crossed out yet, though the first scratch beside our mark has already been started."
     },
     {
       "id": "the_last_ones_through",
@@ -284,7 +284,7 @@
       "title": "The Last Ones Through",
       "author": "Archivist Orin",
       "unlock": { "type": "lead_complete", "lead_id": "break_the_seal", "hint": "Finish Act III" },
-      "text": "So. They built upward, because of what the ground was doing. When they could go no higher they made a door, and went through it in the order of a queue: masons, carriers, cooks. The bell-ringer stayed to say when it was shut. The well is running again, and I have thrown the labelled buckets away."
+      "text": "So that explains all of it: the First Builders kept building upward to escape what the ground was doing, and when they couldn't shore up the Shelf any higher, they built a massive sealed door and walked through it in orderly groups - masons, water-carriers, cooks, with the bell-ringer staying last to signal when it was shut. At least the town well is running clean again, so I can finally throw out my labelled sample buckets."
     },
     {
       "id": "the_patience_of_valves",
@@ -292,7 +292,7 @@
       "title": "The Patience of Valves",
       "author": "Guild survey notes",
       "unlock": { "type": "ruin_discovered", "ruin_id": "sluice_vaults", "hint": "Find The Sluice Vaults" },
-      "text": "Every fountain on the Shelf was fed from these chambers, and every chamber is set by a hand crank. The cranks have not been turned in two hundred years, and the pressure holds anyway. Something below is keeping the water up, and it is not the valves."
+      "text": "Every public fountain on the Pale Shelf was once fed from these pressure chambers, and every single valve was controlled by a hand crank. Nobody has touched those cranks in two hundred years, yet the pipes are still under pressure, which means something much deeper is still pumping water up from below."
     },
     {
       "id": "the_long_way_down",
@@ -300,7 +300,7 @@
       "title": "The Long Way Down",
       "author": "Archivist Orin",
       "unlock": { "type": "ruin_discovered", "ruin_id": "sunken_spillway", "hint": "Find The Sunken Spillway" },
-      "text": "The stairs under Moonwell Hollow go down past the point where anyone would have stopped digging, and they do not stop. At the bottom is the master spillway, the one that holds the whole Shelf up. The water in it is not rain. It is not getting any colder, either."
+      "text": "The stone stairs under Moonwell Hollow keep descending far deeper than any normal mine would ever bother digging, all the way down to the master spillway that stabilizes the entire plateau. The water rushing through it definitely isn't rainwater runoff, and strangely enough it seems to get warmer the deeper you go."
     },
     {
       "id": "four_parts",
@@ -308,7 +308,7 @@
       "title": "Four Parts",
       "author": "Vesper",
       "unlock": { "type": "ruin_scouted", "ruin_id": "singing_ossuary", "hint": "Attune the Floor 1 Anchor in The Singing Ossuary" },
-      "text": "The censer-stone is lavender, and it hums in four parts. I asked which part each voice was singing for, and the caretaker said there was no for. The dead sing for the dead, he said. We only happen to hear it."
+      "text": "The lavender stone in the Singing Ossuary resonates in four clear harmonic parts. When I asked the old Guild caretaker what each voice was meant to honor, he told me the builders didn't tune the chambers for visitors at all - the stone just carries the echoes of the burial choir, and we only happen to overhear it."
     },
     {
       "id": "the_furnaces_never_cooled",
@@ -316,7 +316,7 @@
       "title": "The Furnaces Never Cooled",
       "author": "Guild survey notes",
       "unlock": { "type": "ruin_discovered", "ruin_id": "kiln_shaft", "hint": "Find The Kiln Shaft" },
-      "text": "Under Kiln Hollow the First Builders poured bronze ribs for the Shelf, and the furnaces stayed lit to set them. The ledger says the fires were banked for winter. There is no winter down there. The fires bank themselves, the way a coal keeps its word."
+      "text": "Deep beneath Kiln Hollow, the First Builders cast massive bronze ribs to reinforce the Shelf, keeping the furnaces burning hot enough to set the metal. The old ledger says the fires were banked for winter, even though there's no winter that far underground, and somehow the deep coals have stayed hot ever since."
     }
   ]
 }

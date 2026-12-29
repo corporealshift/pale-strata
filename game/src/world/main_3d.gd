@@ -491,8 +491,8 @@ func _use_camp_station(station: CampStation3D) -> void:
 					"Master Lithic Smith & Enchanter",
 					Color(1.0, 0.72, 0.36),
 					[
-						sera_said if not sera_said.is_empty() else "Hold your weapon up to your ear. Stone remembers every strike.",
-						"Salvage spare gear into Strata Shards and I can etch resonance glyphs into your blades — or brew combat tonics for the descent.",
+						sera_said if not sera_said.is_empty() else "Hold your weapon up near your ear and tap the blade - good stone remembers every strike.",
+						"If you salvage spare gear into Strata Shards I can etch resonance glyphs into your blades - or brew combat tonics to make you stronger.",
 					],
 					{},
 					"OPEN FORGE & TONICS",
@@ -511,8 +511,8 @@ func _use_camp_station(station: CampStation3D) -> void:
 				"Chalkhead Market Hall",
 				Color(1.0, 0.82, 0.42),
 				[
-					bram_said if not bram_said.is_empty() else "Tonics, flasks, rope! The rope isn't for sale, it holds up the stall.",
-					"Stock up on Tonics before heading north across the Shelf. Drink Stone Skin before a Guardian chamber, never after.",
+					bram_said if not bram_said.is_empty() else "I've got tonics, flasks, and plenty of climbing rope - just don't buy the rope holding up my awning.",
+					"Make sure you stock up on tonics before heading north across the Shelf, and remember to drink Stone Skin before a Guardian fight rather than after.",
 				],
 				{},
 				"BUY TONICS / IMBUE",
@@ -530,8 +530,8 @@ func _use_camp_station(station: CampStation3D) -> void:
 				Color(0.46, 0.94, 0.84),
 				[
 					mira_said,
-					"Fresh distillations, bottled before dawn. The chalk-dust below ruins a lung faster than a husk ruins armor.",
-					"If you uncover an ancient Alchemical Basin hidden on Floor 1 of the ruins, my colleague Ibbet will haul a field still straight to your Delve Camp.",
+					"Everything on the shelf was distilled fresh before dawn, because that chalk dust down below will wear you out fast if you aren't prepared.",
+					"If you find an old Alchemical Basin hidden on Floor 1 of the ruins, my colleague Ibbet will haul a field still right out to your Delve Camp.",
 				],
 				{},
 				"BUY TONICS / IMBUE",
@@ -556,7 +556,7 @@ func _use_camp_station(station: CampStation3D) -> void:
 			GameState.rest()
 			SaveManager.auto_save()
 			var inn_said := _hear("innkeeper", "town")
-			var quote := inn_said if not inn_said.is_empty() else "Warm hearth, dry benches — catch your breath before the road north."
+			var quote := inn_said if not inn_said.is_empty() else "Come on in, the hearth is warm and the benches are dry - catch your breath before heading north."
 			if station.linked_npc != null:
 				station.linked_npc.say(quote, 5.0, Color(1.0, 0.86, 0.54))
 			AudioManager.play_sfx("skill_guard", 0.03, -6.0)
@@ -566,7 +566,7 @@ func _use_camp_station(station: CampStation3D) -> void:
 				Color(1.0, 0.80, 0.44),
 				[
 					quote,
-					"Your Health and Energy flasks are topped off. Mind the third stair on your way out. It is lower than it looks.",
+					"I topped off your Health and Energy flasks for you. Watch your footing on the third step on the way out, since it's sunk a little lower than the rest.",
 				],
 				{},
 				"OPEN SURVEY BOARD",
@@ -597,9 +597,9 @@ func _use_camp_station(station: CampStation3D) -> void:
 					"objective": obj_str,
 				}
 			var follow_up := (
-				"Rested & flasks refilled. When you enter Floor 1 of a ruin, search dark corners and smash crate piles for hidden relics — each one convinces a Guild specialist to join your Delve Camp."
+				"You're rested up and your flasks are full. When you head into Floor 1 of a ruin, make sure to check dark corners and smash crate piles for hidden relics - each one you find will convince a Guild specialist to join your Delve Camp."
 				if zone == "town"
-				else "Rested & flasks refilled. Speak with Maren and every specialist in Camp — look for the gold ! marks over their heads to accept Delve quests."
+				else "You're rested up and your flasks are full. Make sure to check in with Maren and the other specialists around Camp - anyone with a gold ! over their head has a task for you."
 			)
 			_hud.open_story_dialogue(
 				"Archivist Orin",
@@ -758,7 +758,7 @@ func _maybe_show_act_briefing() -> void:
 	if next.is_empty():
 		sections.append({
 			"heading": "CHALKHEAD STANDS",
-			"body": "The well runs. The bell rings when somebody rings it. The Guild keeps the camp open, because the stairs are still there, and because you will want to know what is behind the door.",
+			"body": "The town well is finally running again, and the watchtower bell only rings when somebody actually pulls the rope. The Guild is keeping the camp open, since the stairs are still down there and sooner or later you'll want to see what lies behind that door.",
 			"color_hex": "#6fe8ff",
 		})
 	else:
