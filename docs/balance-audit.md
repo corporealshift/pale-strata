@@ -75,11 +75,13 @@ of a level-1 HP bar) and test packs, not single duels.**
 
 ### Energy is the real skill limiter
 Primary attacks cost 0 energy. Secondary skills cost 34–58 base; own-class ×0.78 → ~27–45,
-cross-class ×1.40 → ~48–81. Regen is `2.4 + 0.22 × resonance` ≈ 3.5–5.3/s, so a secondary
-skill is roughly one cast per 6–15 seconds, and one flask charge (10 kills) is slower than
-that. Cooldowns (3–6 s) are rarely the binding constraint — energy is. This may be intended
-(discipline), but it means the 4-slot bar mostly idles. **Playtest needed: does a fight feel
-like "basic attack, wait, big skill" or "flow"?**
+cross-class ×1.40 → ~48–81. Passive energy regen was removed in `GameState._process()` (even
+though `CombatMath.energy_regen()` / `energy_regen_per_sec` is still computed as a leftover field),
+so energy refills only via Energy Flasks (3 charges, 65% max energy × `energy_regen_pct`, 10 kills
+per recharge), shrines, rest, and gear/feats. Cooldowns (3–6 s) are rarely the binding constraint —
+energy is. This may be intended (discipline), but it means the 4-slot bar can spend long stretches
+idle if flask charges dry up. **Playtest needed: does a fight feel like "basic attack, wait, big
+skill" or "flow"?**
 
 ### Damage growth vs. enemy growth
 Skill damage grows from stat points (5.5%/pt above neutral 10), skill rank (+18%/rank,
