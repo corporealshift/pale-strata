@@ -20,6 +20,7 @@ var _detail: RichTextLabel
 var _equip_btn: Button
 var _salvage_btn: Button
 var _bulk_btn: Button
+var _bulk_magic_btn: Button
 
 
 func _init() -> void:
@@ -65,8 +66,11 @@ func _init() -> void:
 	_shard_label = UiKit.label("", 15, UiKit.DIM)
 	bag.add_child(_shard_label)
 	_bulk_btn = UiKit.button("", Vector2(0.0, 52.0))
-	_bulk_btn.pressed.connect(_on_bulk_salvage)
+	_bulk_btn.pressed.connect(_on_bulk_salvage.bind(false))
 	bag.add_child(_bulk_btn)
+	_bulk_magic_btn = UiKit.button("", Vector2(0.0, 52.0))
+	_bulk_magic_btn.pressed.connect(_on_bulk_salvage.bind(true))
+	bag.add_child(_bulk_magic_btn)
 
 	var detail := VBoxContainer.new()
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -143,13 +147,25 @@ func _on_salvage() -> void:
 	refresh()
 
 
-func _on_bulk_salvage() -> void:
-	if _armed != "bulk":
-		_armed = "bulk"
+func _on_bulk_salvage(with_magic: bool) -> void:
+	var mode := "bulk_magic" if with_magic else "bulk"
+	if _armed != mode:
+		_armed = mode
 	else:
 		_armed = ""
 		GameState.inventory.salvage_all("normal")
+		if with_magic:
+			GameState.inventory.salvage_all("magic")
 	refresh()
+
+
+## Total shards the bag's given rarities would give up right now.
+func _bulk_shards(rarities: Array) -> int:
+	var total := 0
+	for item: Dictionary in GameState.inventory.bag:
+		if rarities.has(String(item["rarity"])):
+			total += ItemText.salvage_value(item)
+	return total
 
 
 # --- Refresh ---------------------------------------------------------------------------
@@ -167,9 +183,20 @@ func refresh() -> void:
 	_shard_label.text = "Gold: %d    Strata shards: %d%s" % [GameState.gold, inventory.shards, camp_hint]
 
 	var normal_count := inventory.count_rarity("normal")
+	var magic_count := inventory.count_rarity("magic")
 	_bulk_btn.disabled = normal_count == 0
-	_bulk_btn.text = "CONFIRM SALVAGE" if _armed == "bulk" else "SALVAGE ALL NORMAL (%d)" % normal_count
+	_bulk_btn.visible = GameState.is_safe_hub()
+	_bulk_magic_btn.visible = GameState.is_safe_hub() and magic_count > 0
+	if _armed == "bulk":
+		_bulk_btn.text = "CONFIRM: SALVAGE %d NORMAL (+%d SHARDS)" % [normal_count, _bulk_shards(["normal"])]
+	else:
+		_bulk_btn.text = "SALVAGE ALL NORMAL (%d · +%d)" % [normal_count, _bulk_shards(["normal"])]
 	UiKit.set_highlight(_bulk_btn, _armed == "bulk")
+	if _armed == "bulk_magic":
+		_bulk_magic_btn.text = "CONFIRM: SALVAGE %d NORMAL + %d MAGIC (+%d)" % [normal_count, magic_count, _bulk_shards(["normal", "magic"])]
+	else:
+		_bulk_magic_btn.text = "SALVAGE NORMAL + MAGIC (%d+%d · +%d)" % [normal_count, magic_count, _bulk_shards(["normal", "magic"])]
+	UiKit.set_highlight(_bulk_magic_btn, _armed == "bulk_magic")
 	_refresh_detail()
 
 
@@ -209,6 +236,17 @@ func _build_detail(item: Dictionary, from_bag: bool, missing: String) -> String:
 	var totals := ItemText.totals(item)
 	for id: String in totals:
 		lines.append(ItemText.describe(id, totals[id]))
+	if from_bag:
+		var worn_now: Dictionary = GameState.inventory.equipped.get(String(item["slot"]), {})
+		if not worn_now.is_empty():
+			var strip := ItemText.delta_strip(worn_now, item)
+			if strip.is_empty():
+				lines.append(_tint("vs equipped: no difference", UiKit.DIM))
+			else:
+				var parts: PackedStringArray = []
+				for entry: Dictionary in strip:
+					parts.append(_tint(String(entry["text"]), UiKit.GOOD if bool(entry["good"]) else UiKit.BAD))
+				lines.append(_tint("vs equipped:  ", UiKit.DIM) + " · ".join(parts))
 	var set_lines := ItemText.set_lines(item, GameState.inventory.equipped)
 	if not set_lines.is_empty():
 		lines.append("")

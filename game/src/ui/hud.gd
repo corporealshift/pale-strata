@@ -48,6 +48,7 @@ var _modal: CharacterModal
 var _anchor_panel: AnchorPanel
 var _quest_tracker: QuestTracker
 var _dialogue_modal: NpcDialogueModal
+var _world_map_modal: WorldMapModal
 var _interact_btn: Button
 var _boss_box: VBoxContainer
 var _boss_name: Label
@@ -372,6 +373,10 @@ func _build_ui() -> void:
 	_dialogue_modal.quest_state_changed.connect(npc_quest_state_changed.emit)
 	add_child(_dialogue_modal)
 
+	_world_map_modal = WorldMapModal.new()
+	_world_map_modal.name = "WorldMapModal"
+	add_child(_world_map_modal)
+
 
 func _create_skill_button(skill_id: String, is_primary: bool) -> SkillButton:
 	var btn := SkillButton.new()
@@ -541,6 +546,14 @@ func open_guild_crew() -> void:
 		_quest_tracker.open_guild_crew()
 
 
+func open_world_map() -> void:
+	if _modal.visible or _anchor_panel.visible or (_dialogue_modal != null and _dialogue_modal.visible):
+		return
+	if is_instance_valid(_world_map_modal):
+		_release_touches()
+		_world_map_modal.open(_minimap.floor_map, player as Node3D)
+
+
 ## Opening a menu pauses the game, which hides finger lifts from these controls.
 func _release_touches() -> void:
 	_joystick.cancel_touch()
@@ -634,7 +647,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if touch.pressed:
 		if is_instance_valid(_minimap) and _minimap.is_visible_in_tree() and _minimap.get_global_rect().has_point(touch.position):
-			_minimap.toggle_expanded()
+			open_world_map()
 			return
 		var hit_btn := _menu_button_at(touch.position)
 		if hit_btn == _cam_left_btn or hit_btn == _cam_right_btn:
@@ -730,8 +743,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_I:
 			open_modal(CharacterModal.Tab.GEAR)
 		KEY_M:
-			if is_instance_valid(_minimap):
-				_minimap.toggle_expanded()
+			open_world_map()
 		KEY_5:
 			_activate_tonic("stone_skin")
 		KEY_6:
@@ -829,12 +841,14 @@ func _sync_loadout() -> void:
 			_primary_btn.configure(GameState.primary_skill_id, true)
 		else:
 			_primary_btn.refresh_weapon_style()
+			_primary_btn.refresh_rune()
 	for btn in _skill_buttons:
 		if not btn.skill_id.is_empty():
 			_cooldown_ends[btn.skill_id] = _clock + btn.get_cooldown_left()
 	for i in range(_skill_buttons.size()):
 		var skill_id := GameState.active_skill_slots[i]
 		if _skill_buttons[i].skill_id == skill_id:
+			_skill_buttons[i].refresh_rune()
 			continue
 		_skill_buttons[i].configure(skill_id, false)
 		_skill_buttons[i].resume_cooldown(float(_cooldown_ends.get(skill_id, 0.0)) - _clock)

@@ -109,6 +109,43 @@ static func compare(from: Dictionary, to: Dictionary) -> Dictionary:
 	return deltas
 
 
+## Crisp labels for the one-line vs-equipped strip on the gear page.
+const SHORT_LABELS: Dictionary = {
+	"damage_flat": "DMG",
+	"max_health": "HP",
+	"max_energy": "EN",
+	"might": "MGT",
+	"dexterity": "DEX",
+	"resonance": "RES",
+	"grit": "GRIT",
+	"crit_chance": "CRIT",
+	"crit_damage": "CRIT DMG",
+	"energy_regen_pct": "EN REGEN",
+	"move_speed_pct": "SPEED",
+	"health_on_hit": "HP/HIT",
+	"health_on_kill": "HP/KILL",
+	"energy_on_hit": "EN/HIT",
+	"energy_on_kill": "EN/KILL",
+	"damage_pct": "SKILL DMG",
+	"cooldown_pct": "CDR",
+	"damage_taken_pct": "DMG TAKEN",
+	"light_radius_pct": "LIGHT",
+}
+
+
+## One compact comparison strip vs. worn gear: [{ text, good }], e.g. DMG +14 / HP -18 / CRIT +4%.
+## Empty when the two items differ in nothing.
+static func delta_strip(worn: Dictionary, candidate: Dictionary) -> Array[Dictionary]:
+	var strips: Array[Dictionary] = []
+	var deltas := compare(worn, candidate)
+	for id: String in deltas:
+		var key: String = id.get_slice("@", 0).get_slice(":", 0)
+		var label: String = SHORT_LABELS.get(key, key.to_upper().substr(0, 7))
+		var value := "%+d%%" % roundi(float(deltas[id]) * 100.0) if PERCENT_LABELS.has(key) else "%+d" % roundi(float(deltas[id]))
+		strips.append({"text": "%s %s" % [label, value], "good": is_improvement(id, deltas[id])})
+	return strips
+
+
 ## "Breach Maul +2"
 static func display_name(item: Dictionary) -> String:
 	var temper := ItemServices.get_temper(item)

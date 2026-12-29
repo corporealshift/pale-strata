@@ -24,6 +24,8 @@ var _label: String = "SKILL"
 var _rank: int = 1
 var _xp_ratio: float = 0.0
 var _last_has_energy: bool = true
+var _rune_color: Color = Color(0, 0, 0, 0)
+var _rune_tag: String = ""
 
 
 func configure(p_skill_id: String, p_primary: bool = false) -> void:
@@ -40,6 +42,7 @@ func configure(p_skill_id: String, p_primary: bool = false) -> void:
 	if is_primary:
 		refresh_weapon_style()
 	refresh_xp()
+	refresh_rune()
 	queue_redraw()
 
 
@@ -61,6 +64,23 @@ func refresh_xp() -> void:
 	_rank = int(st.get("rank", 1))
 	var needed: float = maxf(1.0, float(st.get("xp_needed", 100)))
 	_xp_ratio = clampf(float(st.get("xp", 0)) / needed, 0.0, 1.0)
+	queue_redraw()
+
+
+func refresh_rune() -> void:
+	if skill_id.is_empty():
+		_rune_color = Color(0, 0, 0, 0)
+		_rune_tag = ""
+		queue_redraw()
+		return
+	var rune := GameState.get_equipped_rune(skill_id)
+	if rune.is_empty():
+		_rune_color = Color(0, 0, 0, 0)
+		_rune_tag = ""
+	else:
+		_rune_color = Color(String(rune.get("color_hex", "#ffd870")))
+		var rname := String(rune.get("name", "Rune"))
+		_rune_tag = rname.substr(0, 3).to_upper()
 	queue_redraw()
 
 
@@ -224,3 +244,12 @@ func _draw() -> void:
 	var rank_text := "R%d" % _rank
 	var rsize := font.get_string_size(rank_text, HORIZONTAL_ALIGNMENT_CENTER, -1, 10)
 	draw_string(font, center + Vector2(-rsize.x * 0.5, button_radius - 9.0), rank_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, _accent)
+
+	# Rune pip in top-right corner when a Lithic Skill Rune is slotted
+	if _rune_color != Color(0, 0, 0, 0) and not _rune_tag.is_empty():
+		var pip_center := center + Vector2(button_radius - 8.0, -button_radius + 8.0)
+		draw_circle(pip_center, 5.0, _rune_color)
+		draw_circle(pip_center, 3.5, Color(1.0, 1.0, 1.0, 0.9))
+		var font2 := ThemeDB.fallback_font
+		var ts := font2.get_string_size(_rune_tag, HORIZONTAL_ALIGNMENT_RIGHT, -1, 9)
+		draw_string(font2, pip_center + Vector2(-ts.x - 7.0, 3.0), _rune_tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, _rune_color)

@@ -112,6 +112,8 @@ func _run() -> void:
 		"act 1 dungeons and ecology": _test_act1_dungeons,
 		"balance": _test_balance,
 		"audio assets": _test_audio_assets,
+		"delta strip": _test_delta_strip,
+		"ruin overworld stations": _test_ruin_overworld_stations,
 	}
 	_group = "scripts"
 	_check(_log.messages.is_empty(), "every script loads: %s" % "; ".join(_log.messages))
@@ -1759,3 +1761,45 @@ func _test_act1_dungeons() -> void:
 	_equal(state.get_attuned_floors("chalk_foundations"), [1, 4], "legacy checkpoints migrate to Chalk Foundations")
 	_check(not state.is_floor_attuned(4, "sluice_vaults"), "legacy checkpoints do not leak to Sluice Vaults")
 	state.init_character("delver")
+
+func _test_delta_strip() -> void:
+	# Test ItemText.delta_strip helper for gear comparison
+	var worn := {"damage_flat": 10.0, "max_health": 100.0, "crit_chance": 0.05}
+	var better := {"damage_flat": 15.0, "max_health": 120.0, "crit_chance": 0.08}
+	var worse := {"damage_flat": 5.0, "max_health": 80.0, "crit_chance": 0.03}
+	var identical := {"damage_flat": 10.0, "max_health": 100.0, "crit_chance": 0.05}
+
+	# Identical items should return empty strip
+	var empty := ItemText.delta_strip(worn, identical)
+	_equal(empty.size(), 0, "delta_strip returns empty for identical items")
+
+	# Better item should show gains
+	var gains := ItemText.delta_strip(worn, better)
+	_check(gains.size() >= 3, "delta_strip shows multiple gains")
+	var has_dmg_gain := false
+	var has_hp_gain := false
+	for entry: Dictionary in gains:
+		if "DMG" in String(entry["text"]) and bool(entry["good"]):
+			has_dmg_gain = true
+		if "HP" in String(entry["text"]) and bool(entry["good"]):
+			has_hp_gain = true
+	_check(has_dmg_gain, "delta_strip shows DMG gain as good")
+	_check(has_hp_gain, "delta_strip shows HP gain as good")
+
+	# Worse item should show losses
+	var losses := ItemText.delta_strip(worn, worse)
+	_check(losses.size() >= 3, "delta_strip shows multiple losses")
+	var has_dmg_loss := false
+	for entry: Dictionary in losses:
+		if "DMG" in String(entry["text"]) and not bool(entry["good"]):
+			has_dmg_loss = true
+	_check(has_dmg_loss, "delta_strip shows DMG loss as bad")
+
+
+func _test_ruin_overworld_stations() -> void:
+	# Verify all ruins have valid overworld_station references
+	var ruins: Array = DelveTracker.get_ruins()
+	for ruin: Dictionary in ruins:
+		var rid: String = String(ruin["id"])
+		var station: String = String(ruin.get("overworld_station", ""))
+		_check(not station.is_empty(), "ruin %s has overworld_station" % rid)
