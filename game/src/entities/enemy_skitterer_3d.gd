@@ -167,7 +167,7 @@ func _physics_process(delta: float) -> void:
 					_telegraph_mesh.visible = false
 					if dist <= ATTACK_RANGE + 0.65 and target_player.is_alive():
 						target_player.take_damage(8.5 * damage_mult)
-						AudioManager.play_sfx("hit_stone", 0.14, -6.0, 75)
+						AudioManager.play_sfx("skitterer_scurry", 0.14, -6.0, 75)
 				if _state_timer <= 0.0:
 					_state = State.RECOVER
 					_state_timer = 0.48
@@ -225,7 +225,7 @@ func _die() -> void:
 	if target_player != null and is_instance_valid(target_player) and target_player.is_alive():
 		if Vector2(target_player.global_position.x - global_position.x, target_player.global_position.z - global_position.z).length() <= 2.4:
 			GameState.apply_timed_buff("salt_dust", "Chalk Dust", "#b8d6d2", 2.0, [{"key": "move_speed_pct", "value": -0.18}])
-	AudioManager.play_sfx("enemy_death", 0.14, -4.0, 110)
+	AudioManager.play_sfx("skitterer_burst", 0.14, -4.0, 110)
 	killed.emit(self)
 	GameState.register_kill(roundi(XP_REWARD * status.xp_mult))
 

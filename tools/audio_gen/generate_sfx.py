@@ -620,6 +620,174 @@ def gen_arbalest_snap() -> np.ndarray:
     return fade_edges(soft_clip(twang + snap + zip_s, drive=1.45, peak=0.86))
 
 
+# --- 4. Act I Monster SFX & Dungeon Biome Ambience (overnight polish pass) ---
+
+def gen_skitterer_scurry() -> np.ndarray:
+    """Crisp chitinous click-burst: rapid leg-taps skittering over limestone."""
+    dur = 0.26
+    n = int(SR * dur)
+    g = rng(1001)
+    taps = np.zeros(n)
+    for tap_s in np.linspace(0.01, 0.20, 9):
+        idx = int((tap_s + g.uniform(-0.004, 0.004)) * SR)
+        tn = int(0.012 * SR)
+        if 0 <= idx < n - tn:
+            tt = np.arange(tn) / SR
+            f = g.uniform(2400.0, 4200.0)
+            tap = np.sin(math.tau * f * tt) * np.exp(-tt * 380.0)
+            tap += g.standard_normal(tn) * np.exp(-tt * 520.0) * 0.6
+            taps[idx:idx + tn] += tap * g.uniform(0.5, 1.0)
+    taps = fft_filter(taps, lo=1400.0, hi=7200.0, order=2.0)
+    body = modal_ping(dur, [(820.0, 0.10, 40.0)], phase_seed=1002)
+    return fade_edges(soft_clip(taps * 1.25 + body * 0.4, drive=1.35, peak=0.74))
+
+
+def gen_skitterer_burst() -> np.ndarray:
+    """Gritty chalk-dust pop with a scatter of chitin shards when a Skitterer dies."""
+    dur = 0.42
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    pop = pitch_drop_thump(dur, 210.0, 70.0, 26.0) * 0.7
+    dust = fft_filter(pink_noise(n, 1011), lo=700.0, hi=5200.0) * np.exp(-t * 13.0) * 0.8
+    g = rng(1012)
+    clatter = np.zeros(n)
+    for _ in range(9):
+        idx = int(g.uniform(0.01, 0.24) * SR)
+        piece = modal_ping(0.05, [(g.uniform(1500.0, 3600.0), 0.3, 60.0)], int(g.integers(1, 999)))
+        end = min(n, idx + len(piece))
+        clatter[idx:end] += piece[:end - idx] * g.uniform(0.3, 0.7)
+    return fade_edges(soft_clip(pop + dust + clatter * 0.6, drive=1.45, peak=0.82))
+
+
+def gen_wraith_drain() -> np.ndarray:
+    """Eerie watery harmonic siphon sweep as a Cistern Wraith drinks Energy."""
+    dur = 0.62
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    f = 620.0 * (140.0 / 620.0) ** (t / dur)
+    vib = 1.0 + 0.06 * np.sin(math.tau * 9.0 * t)
+    ph = np.cumsum(math.tau * f * vib / SR)
+    tone = np.sin(ph) * 0.5 + 0.25 * np.sin(2.01 * ph)
+    env = np.sin(np.pi * np.clip(t / dur, 0.0, 1.0)) ** 1.2
+    burble = swept_noise(dur, 1800.0, 300.0, 0.35, seed=1021) * env * 0.5
+    return fade_edges(soft_clip(tone * env + burble, drive=1.2, peak=0.78))
+
+
+def gen_cantor_chime() -> np.ndarray:
+    """Resonant liturgical bell blooming into a soft lavender chord on Choir Ward."""
+    dur = 0.95
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    bell = modal_ping(dur, [
+        (392.00, 0.34, 3.4),
+        (587.33, 0.24, 4.2),
+        (784.00, 0.16, 5.6),
+        (1568.0, 0.08, 8.0),
+    ], phase_seed=1031) * (1.0 - np.exp(-t * 90.0))
+    chord = modal_ping(dur, [
+        (293.66, 0.18, 2.2),
+        (440.00, 0.14, 2.6),
+        (587.33, 0.10, 3.0),
+    ], phase_seed=1032) * (1.0 - np.exp(-t * 12.0))
+    return fade_edges(soft_clip(add_reverb(bell * 0.8 + chord * 0.6, wet=0.30, tail_s=0.4), drive=1.15, peak=0.84))
+
+
+def gen_hound_lunge() -> np.ndarray:
+    """Low metallic bronze growl swelling into a furnace hiss on the Kiln Hound lunge."""
+    dur = 0.55
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    f0 = 96.0 * (1.0 + 0.25 * (t / dur))
+    ph = np.cumsum(math.tau * f0 / SR)
+    growl = np.sin(ph) + 0.55 * np.sin(1.5 * ph + 0.4) + 0.30 * np.sin(2.98 * ph)
+    growl *= 0.75 + 0.25 * np.sin(math.tau * 23.0 * t)
+    hiss = swept_noise(dur, 900.0, 3600.0, 0.4, seed=1041) * (t / dur) ** 1.3 * 0.5
+    env = np.sin(np.pi * np.clip(t / dur, 0.0, 1.0)) ** 0.8
+    return fade_edges(soft_clip(growl * env * 0.6 + hiss * env, drive=1.4, peak=0.84))
+
+
+def gen_ambience_sluice() -> np.ndarray:
+    """14-second Sluice biome bed: cavernous dripping water & distant aqueduct rush."""
+    loop_s, xfade_s = 14.0, 2.5
+    n_tot = int(SR * (loop_s + xfade_s))
+    t = np.arange(n_tot) / SR
+
+    rush = fft_filter(pink_noise(n_tot, 1101), lo=140.0, hi=1500.0, order=2.2)
+    rush *= (0.6 + 0.4 * np.sin(math.tau * t / 6.3 + 0.8)) * 0.5
+
+    hum = (
+        0.10 * np.sin(math.tau * 58.27 * t + 0.4 * np.sin(math.tau * t / 7.0))
+        + 0.06 * np.sin(math.tau * 87.31 * t)
+    )
+
+    g = rng(1105)
+    drips = np.zeros(n_tot)
+    for d_time in [1.2, 3.4, 5.6, 7.9, 9.8, 12.3, 14.8]:
+        idx = int(d_time * SR)
+        d_n = int(0.16 * SR)
+        dt = np.arange(d_n) / SR
+        f0 = g.uniform(500.0, 1100.0)
+        f = f0 * (1.0 + 0.7 * (dt / 0.16))
+        drip = np.sin(np.cumsum(math.tau * f / SR)) * np.exp(-dt * 24.0) * (1.0 - np.exp(-dt * 400.0))
+        if idx + d_n < n_tot:
+            drips[idx:idx + d_n] += drip * 0.26
+    drips = add_reverb(drips, wet=0.7, tail_s=0.0)[:n_tot]
+
+    return _loop_crossfade(rush + hum + drips, loop_s, xfade_s, peak=0.52)
+
+
+def gen_ambience_ossuary() -> np.ndarray:
+    """14-second Ossuary biome bed: hollow cathedral stone air & distant harmonic hum."""
+    loop_s, xfade_s = 14.0, 2.5
+    n_tot = int(SR * (loop_s + xfade_s))
+    t = np.arange(n_tot) / SR
+
+    air = fft_filter(pink_noise(n_tot, 1111), lo=40.0, hi=320.0, order=2.4) * 0.55
+    air *= 0.7 + 0.3 * np.sin(math.tau * t / 9.0)
+
+    chord = (
+        0.09 * np.sin(math.tau * 73.42 * t + 0.2 * np.sin(math.tau * t / 7.0))
+        + 0.07 * np.sin(math.tau * 110.00 * t + 0.9)
+        + 0.055 * np.sin(math.tau * 146.83 * t + 2.1)
+        + 0.04 * np.sin(math.tau * 220.00 * t + 0.5) * (0.5 + 0.5 * np.sin(math.tau * t / 7.0))
+    )
+
+    g = rng(1115)
+    bells = np.zeros(n_tot)
+    for b_time, f0 in [(2.8, 880.00), (8.6, 659.25), (12.9, 987.77)]:
+        idx = int(b_time * SR)
+        bl = modal_ping(1.8, [(f0, 0.04, 2.0), (f0 * 2.0, 0.018, 3.2)], phase_seed=int(f0))
+        end = min(n_tot, idx + len(bl))
+        bells[idx:end] += bl[:end - idx]
+    bells = add_reverb(bells, wet=0.6, tail_s=0.0)[:n_tot]
+
+    return _loop_crossfade(air + chord + bells, loop_s, xfade_s, peak=0.46)
+
+
+def gen_ambience_kiln() -> np.ndarray:
+    """14-second Kiln biome bed: warm underground stone rumble & soft furnace ember crackle."""
+    loop_s, xfade_s = 14.0, 2.5
+    n_tot = int(SR * (loop_s + xfade_s))
+    t = np.arange(n_tot) / SR
+
+    rumble = fft_filter(pink_noise(n_tot, 1121), lo=26.0, hi=170.0, order=2.5)
+    rumble *= (0.65 + 0.35 * np.sin(math.tau * t / 8.2)) * 0.85
+    warmth = fft_filter(pink_noise(n_tot, 1122), lo=90.0, hi=480.0, order=2.0) * 0.22
+
+    g = rng(1123)
+    crackles = np.zeros(n_tot)
+    for _ in range(56):
+        idx = int(g.uniform(0.1, loop_s + xfade_s - 0.1) * SR)
+        cn = int(g.uniform(0.006, 0.02) * SR)
+        if idx + cn < n_tot:
+            ct = np.arange(cn) / SR
+            pop = g.standard_normal(cn) * np.exp(-ct * g.uniform(160.0, 380.0))
+            pop = fft_filter(pop, lo=1200.0, hi=6400.0, order=2.0)
+            crackles[idx:idx + cn] += pop * g.uniform(0.10, 0.26)
+
+    return _loop_crossfade(rumble + warmth + crackles, loop_s, xfade_s, peak=0.50)
+
+
 def main() -> None:
     clips = {
         "swing_heavy.wav": gen_swing_heavy(),
@@ -651,6 +819,14 @@ def main() -> None:
         "colossus_slam.wav": gen_colossus_slam(),
         "acolyte_chant.wav": gen_acolyte_chant(),
         "arbalest_snap.wav": gen_arbalest_snap(),
+        "skitterer_scurry.wav": gen_skitterer_scurry(),
+        "skitterer_burst.wav": gen_skitterer_burst(),
+        "wraith_drain.wav": gen_wraith_drain(),
+        "cantor_chime.wav": gen_cantor_chime(),
+        "hound_lunge.wav": gen_hound_lunge(),
+        "ambience_sluice.wav": gen_ambience_sluice(),
+        "ambience_ossuary.wav": gen_ambience_ossuary(),
+        "ambience_kiln.wav": gen_ambience_kiln(),
     }
     total_bytes = 0
     for fname, audio in clips.items():

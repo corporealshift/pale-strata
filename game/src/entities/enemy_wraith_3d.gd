@@ -169,7 +169,7 @@ func _physics_process(delta: float) -> void:
 						target_player.take_damage(12.0 * damage_mult)
 						GameState.spend_energy(minf(GameState.energy, ENERGY_DRAIN))
 						CombatVFX3D.spawn_self_pulse(get_parent(), target_player.global_position, 1.8, Color(0.28, 0.92, 1.0))
-						AudioManager.play_sfx("skill_cast_crystal", 0.12, -5.0, 90)
+						AudioManager.play_sfx("wraith_drain", 0.12, -5.0, 90)
 				if _state_timer <= 0.0:
 					_state = State.RECOVER
 					_state_timer = 0.65

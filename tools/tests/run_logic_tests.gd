@@ -111,6 +111,7 @@ func _run() -> void:
 		"skill runes": _test_skill_runes,
 		"act 1 dungeons and ecology": _test_act1_dungeons,
 		"balance": _test_balance,
+		"audio assets": _test_audio_assets,
 	}
 	_group = "scripts"
 	_check(_log.messages.is_empty(), "every script loads: %s" % "; ".join(_log.messages))
@@ -1232,6 +1233,23 @@ func _test_balance() -> void:
 	# The enemy HP curve must stay below a 40 s sponge even for the tankiest standard enemy.
 	var colossus_hp: float = 235.0
 	_check(colossus_hp * Population.get_hp_multiplier(15) < 2600.0, "a Floor 15 colossus stays under 2600 HP")
+
+
+# --- Audio assets -----------------------------------------------------------------------------
+
+## Every cue and ambience bed AudioManager names must exist on disk, and every ruin biome
+## must map to a bed that is actually registered.
+func _test_audio_assets() -> void:
+	var Audio: GDScript = load("res://src/audio/audio_manager.gd")
+	for cue: String in Audio.SOUND_FILES:
+		for fname: String in Audio.SOUND_FILES[cue]:
+			_check(FileAccess.file_exists("res://assets/audio/" + fname), "%s exists for cue %s" % [fname, cue])
+	for env: String in Audio.AMBIENCE_FILES:
+		_check(FileAccess.file_exists("res://assets/audio/" + String(Audio.AMBIENCE_FILES[env])), "ambience bed for %s exists" % env)
+	for ruin_id: String in Audio.BIOME_ENVIRONMENT:
+		_check(Audio.AMBIENCE_FILES.has(String(Audio.BIOME_ENVIRONMENT[ruin_id])), "biome %s maps to a registered bed" % ruin_id)
+	for cue in ["skitterer_scurry", "skitterer_burst", "wraith_drain", "cantor_chime", "hound_lunge"]:
+		_check(Audio.SOUND_FILES.has(cue), "the %s cue is registered" % cue)
 
 
 # --- Anomalies and cursed chests -------------------------------------------------------------

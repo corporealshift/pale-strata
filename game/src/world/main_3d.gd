@@ -232,7 +232,7 @@ func _load_floor(floor_number: int, at_anchor: bool) -> void:
 	_hud.set_interaction("")
 	GameState.set_floor_anomaly(StrataAnomalies.pick(_run_seed, GameState.delve.current_ruin_id, floor_number))
 	_apply_lighting_for_floor(floor_number)
-	AudioManager.set_environment(floor_number)
+	AudioManager.set_environment(floor_number, GameState.delve.current_ruin_id)
 
 	if floor_number == -2:
 		_floor = TownBuilder.build()
@@ -1355,7 +1355,11 @@ func _run_smoke_floors() -> void:
 		GameState.inventory.equip(int(fake["uid"]))
 		eq_count += 1
 	print("SMOKE_OK procedural_gear=%d" % eq_count)
-	for wav in ["ambience_stratum2", "crucible_transmute", "colossus_slam", "acolyte_chant", "arbalest_snap"]:
+	for wav in [
+		"ambience_stratum2", "crucible_transmute", "colossus_slam", "acolyte_chant", "arbalest_snap",
+		"skitterer_scurry", "skitterer_burst", "wraith_drain", "cantor_chime", "hound_lunge",
+		"ambience_sluice", "ambience_ossuary", "ambience_kiln",
+	]:
 		if not ResourceLoader.exists("res://assets/audio/%s.wav" % wav):
 			push_error("SMOKE_FAIL missing audio: %s" % wav)
 			errs += 1

@@ -204,7 +204,7 @@ func _start_cast(dir: Vector3, is_ward: bool) -> void:
 	_cast_orb.visible = true
 	_face_dir(dir, 1.0)
 	_play_anim("Attack", true)
-	AudioManager.play_sfx("skill_cast_crystal", 0.08, -7.0, 120)
+	AudioManager.play_sfx("cantor_chime" if is_ward else "skill_cast_crystal", 0.08, -7.0, 120)
 
 
 func _has_nearby_ally() -> bool:

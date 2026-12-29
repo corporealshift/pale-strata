@@ -165,7 +165,7 @@ func _physics_process(delta: float) -> void:
 					_state_timer = 0.36
 					if get_parent() != null:
 						CombatVFX3D.spawn_ground_scorch(get_parent(), global_position + _lunge_dir * 2.2, 2.2, Color(1.0, 0.48, 0.14))
-					AudioManager.play_sfx("seismic_slam", 0.10, -5.0, 90)
+					AudioManager.play_sfx("hound_lunge", 0.10, -5.0, 90)
 			State.LUNGE:
 				_state_timer -= delta
 				move_vec = _lunge_dir * LUNGE_SPEED

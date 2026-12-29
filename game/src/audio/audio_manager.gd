@@ -33,6 +33,20 @@ const SOUND_FILES: Dictionary = {
 	"acolyte_chant": ["acolyte_chant.wav"],
 	"arbalest_snap": ["arbalest_snap.wav"],
 	"anvil_strike": ["anvil_strike.wav"],
+	"skitterer_scurry": ["skitterer_scurry.wav"],
+	"skitterer_burst": ["skitterer_burst.wav"],
+	"wraith_drain": ["wraith_drain.wav"],
+	"cantor_chime": ["cantor_chime.wav"],
+	"hound_lunge": ["hound_lunge.wav"],
+}
+
+## Ruin biome ids that own a dedicated ambience bed (keys of AMBIENCE_FILES).
+const BIOME_ENVIRONMENT: Dictionary = {
+	"sluice_vaults": "sluice",
+	"collapsed_cistern": "sluice",
+	"sunken_spillway": "sluice",
+	"singing_ossuary": "ossuary",
+	"kiln_shaft": "kiln",
 }
 
 const AMBIENCE_FILES: Dictionary = {
@@ -41,6 +55,9 @@ const AMBIENCE_FILES: Dictionary = {
 	"camp": "ambience_town.wav",
 	"dungeon": "ambience_stratum1.wav",
 	"stratum2": "ambience_stratum2.wav",
+	"sluice": "ambience_sluice.wav",
+	"ossuary": "ambience_ossuary.wav",
+	"kiln": "ambience_kiln.wav",
 }
 
 var _streams: Dictionary = {}
@@ -155,11 +172,19 @@ func _setup_sfx_bus() -> void:
 ##   -1 = The Pale Shelf Overworld (open steppe wind + dry outdoor SFX, zero echo!)
 ##    0 = Cliffside Delve Camp (open twilight hearth + whisper-light canyon air)
 ##   1+ = Underground Dungeon Strata (subterranean cavern ambience + cavernous stone reverb!)
-func set_environment(floor_number: int) -> void:
+func set_environment(floor_number: int, biome_id: String = "") -> void:
 	if _ambience_player == null:
 		return
 	var env_key := "dungeon"
 	var target_vol := -13.5
+	# Underground, the current ruin's biome picks the soundscape; the strata
+	# curves stay the fallback for ruins without their own bed.
+	if floor_number >= 1:
+		var biome_env: String = String(BIOME_ENVIRONMENT.get(biome_id, ""))
+		if not biome_env.is_empty() and _ambience_streams.has(biome_env):
+			env_key = biome_env
+			target_vol = -13.0
+			floor_number = 1
 	if floor_number == -2:
 		env_key = "town"
 		target_vol = -12.5
@@ -175,7 +200,7 @@ func set_environment(floor_number: int) -> void:
 
 	# Toggle real-time cavern reverb ONLY when underground (and whisper-light at cliffside camp)
 	if _sfx_bus_idx >= 0 and _reverb != null:
-		if env_key == "dungeon" or env_key == "stratum2":
+		if env_key == "dungeon" or env_key == "stratum2" or BIOME_ENVIRONMENT.has(biome_id):
 			_reverb.room_size = 0.72 if env_key == "stratum2" else 0.62
 			_reverb.damping = 0.48 if env_key == "stratum2" else 0.56
 			_reverb.wet = 0.28 if env_key == "stratum2" else 0.25
