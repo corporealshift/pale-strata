@@ -1030,6 +1030,18 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 			"ruin": "kiln_shaft", "boss_id": "furnace_houndmaster",
 			"cam": Vector3(5.8, 4.2, 7.8), "look": Vector3(0.0, 1.98, 0.0),
 		},
+		{
+			"name": "qa_atlas_overworld.png", "floor": -1, "mode": "qa_atlas_overworld", "class_id": "delver",
+			"cam": CAM_BASE_OFFSET, "look": Vector3.ZERO,
+		},
+		{
+			"name": "qa_atlas_dungeon.png", "floor": 2, "mode": "qa_atlas_dungeon", "class_id": "delver",
+			"cam": CAM_BASE_OFFSET, "look": Vector3.ZERO,
+		},
+		{
+			"name": "qa_gear_deltas.png", "floor": 0, "mode": "qa_gear_deltas", "class_id": "delver",
+			"cam": CAM_BASE_OFFSET, "look": Vector3.ZERO,
+		},
 	]
 
 	for idx in range(shots.size()):
@@ -1231,6 +1243,50 @@ func _run_visual_inspect(out_dir: String, only_shot: int = -1) -> void:
 			rim_l.light_energy = 3.4
 			rim_l.omni_range = 14.0
 			_floor.add_child(rim_l)
+		elif mode == "qa_atlas_overworld":
+			for z_id: String in ["trailhead", "foothills", "aqueduct", "crossroads", "ruin_north", "east_olive", "cistern", "glass_field", "burial_terraces", "kiln_hollow"]:
+				GameState.explore_zone(z_id)
+			GameState.delve.discover_ruin("chalk_foundations")
+			GameState.delve.enter_ruin("chalk_foundations")
+			GameState.delve.record_scout_complete()
+			GameState.delve.discover_ruin("collapsed_cistern")
+			GameState.delve.discover_ruin("sluice_vaults")
+			GameState.delve.discover_ruin("singing_ossuary")
+			GameState.delve.discover_ruin("kiln_shaft")
+			for i in range(_floor.rooms.size()):
+				if GameState.explored_zones.has(_floor.rooms[i]["kind"]["zone"]):
+					_floor.discovered_rooms[i] = true
+			_hud.open_world_map()
+		elif mode == "qa_atlas_dungeon":
+			GameState.delve.enter_ruin("chalk_foundations")
+			GameState.delve.record_scout_complete()
+			_floor.reveal_all_rooms()
+			GameState.skill_progress["rending_cleave"]["rank"] = 3
+			GameState.skill_progress["seismic_slam"]["rank"] = 5
+			GameState.equip_skill_rune("rending_cleave", "rc_serrated")
+			GameState.equip_skill_rune("seismic_slam", "ss_cracked_seam")
+			_hud.open_world_map()
+		elif mode == "qa_gear_deltas":
+			GameState.skill_progress["rending_cleave"]["rank"] = 3
+			GameState.skill_progress["seismic_slam"]["rank"] = 5
+			GameState.equip_skill_rune("rending_cleave", "rc_serrated")
+			GameState.equip_skill_rune("seismic_slam", "ss_cracked_seam")
+			var r_rng := RandomNumberGenerator.new()
+			r_rng.seed = 123
+			GameState.inventory.add(ItemGenerator.roll(4, r_rng, "normal"))
+			GameState.inventory.add(ItemGenerator.roll(4, r_rng, "normal"))
+			GameState.inventory.add(ItemGenerator.roll(5, r_rng, "magic"))
+			var rare_w := ItemGenerator.roll(6, r_rng, "rare")
+			var base_w: Dictionary = DataLoader.item_bases_by_id["runed_waraxe"]
+			var cmp_w := ItemGenerator._make_item(base_w, "rare", 6)
+			cmp_w["modifiers"].append({"key": "damage_flat", "value": 12.0, "source": "affix"})
+			cmp_w["modifiers"].append({"key": "crit_chance", "value": 0.06, "source": "affix"})
+			GameState.inventory.add(cmp_w)
+			var u_kiln := ItemGenerator.make_unique("kiln_forged_cuirass", 8, r_rng)
+			if not u_kiln.is_empty():
+				GameState.inventory.add(u_kiln)
+			_hud.open_modal(CharacterModal.Tab.GEAR)
+			_hud._modal._gear_page._select_bag(3)
 		elif mode == "qa_kiln_biome":
 			var anchor_pos := _floor.anchor.position if _floor.anchor != null else _floor.get_room_center(_floor.exit_room)
 			_player.place_at(anchor_pos + Vector3(0.0, 0.08, 2.8), Vector3.FORWARD)

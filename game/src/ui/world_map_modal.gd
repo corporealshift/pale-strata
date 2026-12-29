@@ -111,10 +111,10 @@ func _refresh_header() -> void:
 		_title.text = "CHALKHEAD CAMP"
 		_subtitle.text = "Forward base camp"
 	else:
-		_title.text = "FLOOR %d  ·  %s" % [fn, GameState.current_stratum_name]
+		_title.text = GameState.current_stratum_name.to_upper()
 		var ruin := DelveTracker.get_ruin_def(GameState.delve.current_ruin_id)
 		var next_boss: int = DelveTracker.get_next_boss_floor(GameState.delve.current_ruin_id, fn)
-		var sub := "Ruin: %s" % String(ruin.get("name", "?"))
+		var sub := "Boss Checkpoint" if _floor_map.anchor != null and fn > 1 else ("Survey Anchor Floor" if fn == 1 else "No Anchor on this floor")
 		if next_boss > 0:
 			sub += "  ·  Next boss: Floor %d" % next_boss
 		else:
@@ -250,9 +250,13 @@ func _draw_overworld(area_size: Vector2) -> void:
 		_map_area.draw_string(font4, rsp + Vector2(-rls.x * 0.5, 16.0), rname, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.90, 0.92, 0.95, 0.90))
 		var sls := font4.get_string_size(status, HORIZONTAL_ALIGNMENT_CENTER, -1, 10)
 		_map_area.draw_string(font4, rsp + Vector2(-sls.x * 0.5, 28.0), status, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, scolor)
-		var floor_range: Array = ruin.get("floor_range", ruin.get("floors", []))
-		if floor_range is Array and floor_range.size() == 2:
-			var range_text := "Floors %d-%d" % [int(floor_range[0]), int(floor_range[1])]
+		var raw_range: Variant = ruin.get("floor_range", [])
+		var range_text := ""
+		if raw_range is Array and raw_range.size() == 2:
+			range_text = "Floors %d-%d" % [int(raw_range[0]), int(raw_range[1])]
+		elif ruin.has("floors"):
+			range_text = "%d Floors" % int(ruin["floors"])
+		if not range_text.is_empty():
 			var frls := font4.get_string_size(range_text, HORIZONTAL_ALIGNMENT_CENTER, -1, 9)
 			_map_area.draw_string(font4, rsp + Vector2(-frls.x * 0.5, 38.0), range_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.70, 0.72, 0.75, 0.75))
 
@@ -333,7 +337,7 @@ func _draw_dungeon(area_size: Vector2) -> void:
 				label = "START"
 			elif i == _floor_map.exit_room:
 				label = "DESCENT"
-			elif i == _floor_map.anchor_room:
+			elif i == _floor_map.anchor_room and _floor_map.anchor != null:
 				label = "ANCHOR"
 			elif is_instance_valid(_floor_map.guardian) and _floor_map.guardian is StratumGuardian3D:
 				var g_room: int = _floor_map.area_at(_floor_map.guardian.global_position)
