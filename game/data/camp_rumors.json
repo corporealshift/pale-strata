@@ -183,7 +183,12 @@
           "zones": ["camp"],
           "text": "I have read the seal four times. I should like to have been wrong once."
         },
-        { "text": "If you find a book down there, do not open it for me. Describe the cover." }
+        { "text": "If you find a book down there, do not open it for me. Describe the cover." },
+        {
+          "acts": ["act_2"],
+          "zones": ["town"],
+          "text": "The town fountain ran for eleven minutes, then stopped mid-gurgle. Whatever feeds the lines under the Glass Field has not finished with us."
+        }
       ]
     },
     "sera": {
@@ -206,7 +211,12 @@
           "text": "The copper takes a glyph better than stone does. It takes it eagerly. I do not love that."
         },
         { "acts": ["act_2"], "zones": ["camp"], "text": "The note has changed. It used to be a question." },
-        { "acts": ["act_3"], "text": "I tuned a fork to the seal. It will not stop, and it is not touching anything." }
+        { "acts": ["act_3"], "text": "I tuned a fork to the seal. It will not stop, and it is not touching anything." },
+        {
+          "acts": ["act_1"],
+          "zones": ["camp"],
+          "text": "The ossuary hums in four parts and my fork answers in my own voice, a beat late. I have stopped tuning to it after midnight. It is patient."
+        }
       ]
     },
     "bram": {
@@ -234,7 +244,12 @@
           "zones": ["town"],
           "text": "Two families left this morning. Sold them both a cart. Bought one back."
         },
-        { "acts": ["act_3"], "zones": ["town"], "text": "If the whole Shelf goes, I'm offering store credit." }
+        { "acts": ["act_3"], "zones": ["town"], "text": "If the whole Shelf goes, I'm offering store credit." },
+        {
+          "acts": ["act_1"],
+          "zones": ["town"],
+          "text": "Ash out of the Kiln Shaft is in everything now. My cart wheels crack on it, the ale grits, and customers ask if the bread is 'smoky'."
+        }
       ]
     },
     "maren": {
@@ -263,6 +278,11 @@
           "acts": ["act_3"],
           "zones": ["camp"],
           "text": "When this is done I am going to live somewhere flat, on purpose."
+        },
+        {
+          "acts": ["act_2"],
+          "zones": ["camp"],
+          "text": "The spillway stair goes down past where my line reaches. I have stopped paying for line past a certain depth. What is down there can climb back up on its own."
         }
       ]
     }

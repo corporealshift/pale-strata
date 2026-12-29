@@ -1491,6 +1491,211 @@
           "value": -0.15
         }
       ]
+    },
+    {
+      "id": "first_verse",
+      "name": "The First Verse",
+      "base_id": "chalk_mask",
+      "min_level": 4,
+      "weight": 4,
+      "set_id": "choir_vestments",
+      "lore": "The choir sang the ossuary full. This mask is the part of the song that is left.",
+      "modifiers": [
+        {
+          "key": "energy_regen_pct",
+          "value": 0.12
+        },
+        {
+          "key": "max_health",
+          "value": 26
+        }
+      ]
+    },
+    {
+      "id": "chorister_padding",
+      "name": "Chorister's Padding",
+      "base_id": "padded_vest",
+      "min_level": 4,
+      "weight": 4,
+      "set_id": "choir_vestments",
+      "lore": "Quilted soft so the ribs would keep the tune. It works better on the wearer.",
+      "modifiers": [
+        {
+          "key": "cooldown_pct",
+          "value": -0.06
+        },
+        {
+          "key": "max_health",
+          "value": 30
+        }
+      ]
+    },
+    {
+      "id": "hymnbound_wraps",
+      "name": "Hymnbound Wraps",
+      "base_id": "rope_wraps",
+      "min_level": 4,
+      "weight": 4,
+      "set_id": "choir_vestments",
+      "lore": "Bound in the order of the verses. Untie them and the hands forget the second stanza.",
+      "modifiers": [
+        {
+          "key": "energy_on_hit",
+          "value": 1
+        },
+        {
+          "key": "grit",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "kilnback_plate",
+      "name": "Kiln-Back Plate",
+      "base_id": "shoring_plate",
+      "min_level": 4,
+      "weight": 4,
+      "set_id": "kiln_plate",
+      "lore": "Shoring plate out of the shaft, fired once more and twice as hard. The kiln kept the mark it was poured under.",
+      "modifiers": [
+        {
+          "key": "grit",
+          "value": 6
+        },
+        {
+          "key": "max_health",
+          "value": 30
+        }
+      ]
+    },
+    {
+      "id": "kiln_tongs",
+      "name": "Kiln-Tongs Grips",
+      "base_id": "riveted_grips",
+      "min_level": 4,
+      "weight": 4,
+      "set_id": "kiln_plate",
+      "lore": "Made for hands that pull hot work from hot rooms. The rivets are warm. They should not be.",
+      "modifiers": [
+        {
+          "key": "might",
+          "value": 5
+        },
+        {
+          "key": "damage_flat",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "cinder_steps",
+      "name": "Cinder Steps",
+      "base_id": "hobnail_boots",
+      "min_level": 4,
+      "weight": 4,
+      "set_id": "kiln_plate",
+      "lore": "Walked in ash for a hundred years and the ash walked back. The soles hold the shape of every floor they have refused.",
+      "modifiers": [
+        {
+          "key": "move_speed_pct",
+          "value": 0.06
+        },
+        {
+          "key": "max_health",
+          "value": 22
+        }
+      ]
+    },
+    {
+      "id": "sluicegate",
+      "name": "The Sluicegate",
+      "base_id": "breach_maul",
+      "min_level": 11,
+      "weight": 3,
+      "lore": "It opens what it strikes. Nothing under the vaults has asked it to.",
+      "modifiers": [
+        {
+          "key": "might",
+          "value": 8
+        },
+        {
+          "key": "damage_pct",
+          "value": 0.35,
+          "skill_tag": "quake"
+        },
+        {
+          "key": "cooldown_pct",
+          "value": 0.08
+        }
+      ]
+    },
+    {
+      "id": "processional",
+      "name": "The Processional",
+      "base_id": "tuning_stave",
+      "min_level": 9,
+      "weight": 3,
+      "lore": "Struck once at the ossuary gate and it has been sounding ever since, very softly, in time with your walking.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.4,
+          "skill_tag": "harmonic"
+        },
+        {
+          "key": "energy_on_kill",
+          "value": 10
+        },
+        {
+          "key": "max_health_pct",
+          "value": -0.08
+        }
+      ]
+    },
+    {
+      "id": "spillway_draw",
+      "name": "Spillway Draw",
+      "base_id": "harpoon_bow",
+      "min_level": 12,
+      "weight": 3,
+      "lore": "Recovered from the long way down, where the spillway keeps what it was given. The line is still wet.",
+      "modifiers": [
+        {
+          "key": "damage_pct",
+          "value": 0.38,
+          "skill_tag": "precision"
+        },
+        {
+          "key": "crit_chance",
+          "value": 0.09
+        },
+        {
+          "key": "dexterity",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "id": "quenched_ember",
+      "name": "Quenched Ember",
+      "base_id": "quartz_pendant",
+      "min_level": 13,
+      "weight": 3,
+      "lore": "Dredged from the kiln's quenching tank, still keeping its one appointment with the fire. Hold it to the ear and it ticks, like a banked coal counting down.",
+      "modifiers": [
+        {
+          "key": "max_energy_pct",
+          "value": 0.25
+        },
+        {
+          "key": "health_on_hit",
+          "value": 6
+        },
+        {
+          "key": "relic_find_pct",
+          "value": 0.3
+        }
+      ]
     }
   ],
   "sets": [
@@ -1606,6 +1811,84 @@
               "key": "damage_pct",
               "value": 0.3,
               "skill_tag": "precision"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "choir_vestments",
+      "name": "Vestments of the Singing Choir",
+      "lore": "Sewn for the last choir of the ossuary, so the bones would have something to sing in. The seams are hemmed with earplug wax.",
+      "pieces": [
+        "chalk_mask",
+        "padded_vest",
+        "rope_wraps"
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "modifiers": [
+            {
+              "key": "energy_regen_pct",
+              "value": 0.25
+            },
+            {
+              "key": "cooldown_pct",
+              "value": -0.1
+            }
+          ]
+        },
+        {
+          "pieces": 3,
+          "modifiers": [
+            {
+              "key": "damage_pct",
+              "value": 0.32,
+              "skill_tag": "harmonic"
+            },
+            {
+              "key": "energy_on_kill",
+              "value": 12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kiln_plate",
+      "name": "Kiln-Forged Foundry Plate",
+      "lore": "Stamped with the number of the kiln that made it. The number is also a date, and the date has not happened yet.",
+      "pieces": [
+        "shoring_plate",
+        "riveted_grips",
+        "hobnail_boots"
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "modifiers": [
+            {
+              "key": "might",
+              "value": 6
+            },
+            {
+              "key": "damage_taken_pct",
+              "value": -0.06
+            }
+          ]
+        },
+        {
+          "pieces": 3,
+          "modifiers": [
+            {
+              "key": "damage_pct",
+              "value": 0.3,
+              "skill_tag": "quake"
+            },
+            {
+              "key": "health_on_hit",
+              "value": 7
             }
           ]
         }

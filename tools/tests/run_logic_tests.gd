@@ -366,6 +366,8 @@ func _test_sets() -> void:
 		"dredgers_rig": {"max_health_pct": 0.18, "damage_taken_pct": -0.10, "damage_pct:quake": 0.35, "health_on_hit": 8.0},
 		"survey_regalia": {"energy_regen_pct": 0.30, "cooldown_pct": -0.12, "damage_pct:harmonic": 0.38, "energy_on_kill": 10.0},
 		"ossuary_kit": {"crit_chance": 0.12, "move_speed_pct": 0.14, "crit_damage": 0.50, "damage_pct:precision": 0.30},
+		"choir_vestments": {"energy_regen_pct": 0.25, "cooldown_pct": -0.10, "damage_pct:harmonic": 0.32, "energy_on_kill": 12.0},
+		"kiln_plate": {"might": 6.0, "damage_taken_pct": -0.06, "damage_pct:quake": 0.30, "health_on_hit": 7.0},
 	}
 	_equal(data.sets_by_id.keys(), expected.keys(), "set ids")
 	for set_id: String in expected:
@@ -672,6 +674,9 @@ func _test_codex() -> void:
 	for floor_number in range(1, 9):
 		_play_floor(delve, "chalk_foundations", floor_number)
 	_play_floor(delve, "chalk_foundations", 8)
+	# The four deep and side ruins, so their journals can be earned here too.
+	for side_ruin: String in ["sluice_vaults", "sunken_spillway", "singing_ossuary", "kiln_shaft"]:
+		_play_floor(delve, side_ruin, 1)
 	for entry: Dictionary in Codex.get_lore():
 		_check(codex.is_lore_unlocked(entry["id"]), "%s can be unlocked" % entry["id"])
 

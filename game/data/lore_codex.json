@@ -285,6 +285,38 @@
       "author": "Archivist Orin",
       "unlock": { "type": "lead_complete", "lead_id": "break_the_seal", "hint": "Finish Act III" },
       "text": "So. They built upward, because of what the ground was doing. When they could go no higher they made a door, and went through it in the order of a queue: masons, carriers, cooks. The bell-ringer stayed to say when it was shut. The well is running again, and I have thrown the labelled buckets away."
+    },
+    {
+      "id": "the_patience_of_valves",
+      "topic": "The Sluice Vaults",
+      "title": "The Patience of Valves",
+      "author": "Guild survey notes",
+      "unlock": { "type": "ruin_discovered", "ruin_id": "sluice_vaults", "hint": "Find The Sluice Vaults" },
+      "text": "Every fountain on the Shelf was fed from these chambers, and every chamber is set by a hand crank. The cranks have not been turned in two hundred years, and the pressure holds anyway. Something below is keeping the water up, and it is not the valves."
+    },
+    {
+      "id": "the_long_way_down",
+      "topic": "The Sunken Spillway",
+      "title": "The Long Way Down",
+      "author": "Archivist Orin",
+      "unlock": { "type": "ruin_discovered", "ruin_id": "sunken_spillway", "hint": "Find The Sunken Spillway" },
+      "text": "The stairs under Moonwell Hollow go down past the point where anyone would have stopped digging, and they do not stop. At the bottom is the master spillway, the one that holds the whole Shelf up. The water in it is not rain. It is not getting any colder, either."
+    },
+    {
+      "id": "four_parts",
+      "topic": "The Singing Ossuary",
+      "title": "Four Parts",
+      "author": "Vesper",
+      "unlock": { "type": "ruin_scouted", "ruin_id": "singing_ossuary", "hint": "Attune the Floor 1 Anchor in The Singing Ossuary" },
+      "text": "The censer-stone is lavender, and it hums in four parts. I asked which part each voice was singing for, and the caretaker said there was no for. The dead sing for the dead, he said. We only happen to hear it."
+    },
+    {
+      "id": "the_furnaces_never_cooled",
+      "topic": "The Kiln Shaft",
+      "title": "The Furnaces Never Cooled",
+      "author": "Guild survey notes",
+      "unlock": { "type": "ruin_discovered", "ruin_id": "kiln_shaft", "hint": "Find The Kiln Shaft" },
+      "text": "Under Kiln Hollow the First Builders poured bronze ribs for the Shelf, and the furnaces stayed lit to set them. The ledger says the fires were banked for winter. There is no winter down there. The fires bank themselves, the way a coal keeps its word."
     }
   ]
 }

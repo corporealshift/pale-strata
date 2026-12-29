@@ -134,6 +134,61 @@
         "gear": "unique",
         "feat_points": 2
       }
+    },
+    {
+      "id": "what_the_sluice_kept",
+      "npc": "orin",
+      "name": "What the Sluice Kept",
+      "brief": "The pressure chambers under the Glass Field were meant to be dry shrines by now. Last week the town fountain ran for eleven minutes and the water was cold enough to crack the basin. Something is still feeding the lines. Survey the first floor of the Sluice Vaults and find out what is keeping them open.",
+      "objective": {
+        "type": "scout",
+        "ruin": "sluice_vaults",
+        "count": 1,
+        "text": "Survey Floor 1 of the Sluice Vaults"
+      },
+      "thanks": "Eleven minutes. I have written it down and marked it 'ongoing'. Whatever is down there has not finished.",
+      "reward": {
+        "gold": 260,
+        "shards": 9
+      }
+    },
+    {
+      "id": "the_ossuary_answers",
+      "npc": "sera",
+      "name": "The Ossuary Answers",
+      "brief": "The censer-stone under the Terraces has hummed in four parts for a month. I tuned my fork to the lowest part and it answered in my own voice, a beat late. Survey the Singing Ossuary and bring back whatever is conducting.",
+      "objective": {
+        "type": "scout",
+        "ruin": "singing_ossuary",
+        "count": 1,
+        "text": "Survey Floor 1 of the Singing Ossuary"
+      },
+      "thanks": "A beat late. I have been composing my reply. I would rather you did not deliver it.",
+      "reward": {
+        "gold": 180,
+        "shards": 6,
+        "gear": "rare"
+      }
+    },
+    {
+      "id": "ash_from_the_kiln",
+      "npc": "bram",
+      "name": "Ash From the Kiln",
+      "brief": "The kiln under Kiln Hollow never went cold, and the ash coming down the stack is getting coarser. It cracks my cart wheels. Go down the shaft and find out what is feeding a fire that has been burning for two hundred years.",
+      "objective": {
+        "type": "scout",
+        "ruin": "kiln_shaft",
+        "count": 1,
+        "text": "Survey Floor 1 of the Kiln Shaft"
+      },
+      "needs": {
+        "quest": "roadside_scavengers"
+      },
+      "thanks": "Coarser ash, finer ash. I do not care which, so long as it stops cracking my wheels.",
+      "reward": {
+        "gold": 240,
+        "shards": 7
+      }
     }
   ]
 }
