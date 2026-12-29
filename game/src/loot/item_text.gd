@@ -141,7 +141,7 @@ static func delta_strip(worn: Dictionary, candidate: Dictionary) -> Array[Dictio
 	for id: String in deltas:
 		var key: String = id.get_slice("@", 0).get_slice(":", 0)
 		var label: String = SHORT_LABELS.get(key, key.to_upper().substr(0, 7))
-		var value := "%+d%%" % roundi(float(deltas[id]) * 100.0) if PERCENT_LABELS.has(key) else "%+d" % roundi(float(deltas[id]))
+		var value := "%+d%%" % roundi(float(deltas[id]) * 100.0) if PERCENT_LABELS.has(key) or key == "damage_pct" else "%+d" % roundi(float(deltas[id]))
 		strips.append({"text": "%s %s" % [label, value], "good": is_improvement(id, deltas[id])})
 	return strips
 

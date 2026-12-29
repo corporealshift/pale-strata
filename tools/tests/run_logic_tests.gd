@@ -1764,17 +1764,23 @@ func _test_act1_dungeons() -> void:
 
 func _test_delta_strip() -> void:
 	# Test ItemText.delta_strip helper for gear comparison
-	var worn := {"damage_flat": 10.0, "max_health": 100.0, "crit_chance": 0.05}
-	var better := {"damage_flat": 15.0, "max_health": 120.0, "crit_chance": 0.08}
-	var worse := {"damage_flat": 5.0, "max_health": 80.0, "crit_chance": 0.03}
-	var identical := {"damage_flat": 10.0, "max_health": 100.0, "crit_chance": 0.05}
+	var make := func(dmg: float, hp: float, crit: float) -> Dictionary:
+		return {"modifiers": [
+			{"key": "damage_flat", "value": dmg},
+			{"key": "max_health", "value": hp},
+			{"key": "crit_chance", "value": crit},
+		]}
+	var worn: Dictionary = make.call(10.0, 100.0, 0.05)
+	var better: Dictionary = make.call(15.0, 120.0, 0.08)
+	var worse: Dictionary = make.call(5.0, 80.0, 0.03)
+	var identical: Dictionary = make.call(10.0, 100.0, 0.05)
 
 	# Identical items should return empty strip
-	var empty := ItemText.delta_strip(worn, identical)
+	var empty: Array = Text.delta_strip(worn, identical)
 	_equal(empty.size(), 0, "delta_strip returns empty for identical items")
 
 	# Better item should show gains
-	var gains := ItemText.delta_strip(worn, better)
+	var gains: Array = Text.delta_strip(worn, better)
 	_check(gains.size() >= 3, "delta_strip shows multiple gains")
 	var has_dmg_gain := false
 	var has_hp_gain := false
@@ -1787,7 +1793,7 @@ func _test_delta_strip() -> void:
 	_check(has_hp_gain, "delta_strip shows HP gain as good")
 
 	# Worse item should show losses
-	var losses := ItemText.delta_strip(worn, worse)
+	var losses: Array = Text.delta_strip(worn, worse)
 	_check(losses.size() >= 3, "delta_strip shows multiple losses")
 	var has_dmg_loss := false
 	for entry: Dictionary in losses:
@@ -1798,7 +1804,7 @@ func _test_delta_strip() -> void:
 
 func _test_ruin_overworld_stations() -> void:
 	# Verify all ruins have valid overworld_station references
-	var ruins: Array = DelveTracker.get_ruins()
+	var ruins: Array = Delve.get_ruins()
 	for ruin: Dictionary in ruins:
 		var rid: String = String(ruin["id"])
 		var station: String = String(ruin.get("overworld_station", ""))
