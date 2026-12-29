@@ -257,7 +257,7 @@
         {
           "id": "hold_the_cistern",
           "name": "Hold the Cistern",
-          "brief": "It's only two floors down with one way out, so clear out whatever nested in there and my people can finally inspect the walls safely.",
+          "brief": "The old charts say the cistern should only be a couple of floors deep with one way out, so if you clear out whatever's nested down there, my crew can safely inspect the walls.",
           "objective": { "type": "kill", "enemy": "any", "text": "Clear the cistern", "count": 15, "floors": [1, 2] },
           "reward": { "gold": 90, "shards": 4, "gear": "rare" },
           "ruins": ["collapsed_cistern"]
@@ -508,7 +508,7 @@
         {
           "id": "name_the_guardian",
           "name": "The Last Name",
-          "brief": "One name on the slab was scratched out. I believe it belongs to the Guardian. Bring it down so I can be sure.",
+          "brief": "One of the names on the ossuary slab was scratched out, and I'm wondering if it belonged to the Guardian down on the fourth floor. If you bring it down, I can check its seal to be sure.",
           "objective": { "type": "kill_guardian", "text": "Fell the Guardian for Wen", "count": 1, "floors": [4, 4], "tier": 1, "tier_span": "boss" },
           "reward": { "shards": 8, "gear": "rare" },
           "ruins": ["chalk_foundations"]
@@ -584,7 +584,7 @@
         {
           "id": "sound_the_basin",
           "name": "Sound the Basin",
-          "brief": "The old sounding chart says the cistern is only two floors deep, so head down to the second floor and tell me if the map is actually right.",
+          "brief": "The old maps say there are only two floors down in the cistern, and we want to be sure. Could you head down to the second floor and see if it really stops there?",
           "objective": { "type": "reach_floor", "text": "Reach Floor 2 of the cistern", "count": 1, "floors": [2, 2] },
           "reward": { "gold": 70, "shards": 3 },
           "ruins": ["collapsed_cistern"]
@@ -592,7 +592,7 @@
         {
           "id": "what_the_water_kept",
           "name": "What the Water Kept",
-          "brief": "There's a shape drawn at the bottom of the cistern, and no note beside it. That is never good. Settle it, and keep whatever it was guarding.",
+          "brief": "The old surveyor drew a large shape at the bottom of the cistern with no notes next to it, which makes me pretty nervous. Go check out what's down there, clear it out if it's hostile, and keep whatever it was guarding.",
           "objective": { "type": "kill_guardian", "text": "Defeat the cistern's Guardian", "count": 1, "floors": [2, 2] },
           "reward": { "gold": 150, "shards": 10, "gear": "unique" },
           "ruins": ["collapsed_cistern"]
@@ -639,7 +639,7 @@
         {
           "id": "turn_the_root_valves",
           "name": "Turn the Root Valves",
-          "brief": "The copper grew around the old valves and learned how they work. Turn four and see what it does about it.",
+          "brief": "Those copper roots have grown right around the old sluice valves and seem to be clamping them shut. Try turning four of them loose so we can see if the water pressure changes.",
           "objective": {
             "type": "object",
             "object_id": "copper_valve",
@@ -732,7 +732,7 @@
         {
           "id": "break_the_fifth_floor",
           "name": "Under the Footings",
-          "brief": "The Guardian's hall had a floor below it. The builders bricked it over and did not mark it on anything. Go through.",
+          "brief": "It looks like the First Builders bricked over an entire floor right beneath the Guardian's hall and left it off every map. Head down through the opening and see what they were hiding.",
           "objective": {
             "type": "floor_reached",
             "ruin_id": "chalk_foundations",
@@ -758,7 +758,7 @@
         {
           "id": "fell_the_root_warden",
           "name": "The Gardener",
-          "brief": "The second Guardian tends the root the way a locksmith tends a lock. Take the work off its hands.",
+          "brief": "The Guardian down on Floor 8 seems to be cutting back the copper roots on purpose. We need you to bring it down before it severs the supports under Chalkhead.",
           "objective": {
             "type": "guardian_killed",
             "ruin_id": "chalk_foundations",
@@ -791,7 +791,7 @@
         {
           "id": "read_the_cistern",
           "name": "The Other Half",
-          "brief": "The rest of the sentence is in the cistern. It was dry when they wrote it. They knew it would be.",
+          "brief": "The rest of the First Builders' inscription should be hidden over in the Collapsed Cistern, so go search the side rooms there and see what else they left behind.",
           "objective": {
             "type": "secrets_found",
             "ruin_id": "collapsed_cistern",
@@ -803,14 +803,14 @@
         {
           "id": "settle_the_crew",
           "name": "Accounts Settled",
-          "brief": "Nobody goes to the bottom owing anybody. Finish what the camp still has open.",
+          "brief": "Before we make a final push to the bottom, help the camp specialists wrap up their remaining field tasks so everyone is ready.",
           "objective": { "type": "tasks_done", "count": 16, "text": "Finish 16 crew tasks" },
           "finding": "Maren pays out the ledger to the last coin, and closes it."
         },
         {
           "id": "break_the_seal",
           "name": "Hold It Open",
-          "brief": "The Guardian is standing on Floor 8 again, and the pruning has started over. It will get up as long as the seal is whole. Put it down once more, and stay until it stops.",
+          "brief": "The Floor 8 Guardian has reconstructed itself and started cutting the roots again, and Orin thinks it will keep coming back until the seal breaks. Head down there and defeat it once more to force the seal open for good.",
           "objective": {
             "type": "guardian_killed",
             "ruin_id": "chalk_foundations",

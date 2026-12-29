@@ -88,6 +88,8 @@ func _rebuild() -> void:
 		for rid in unlocked_ruins:
 			var rdef := DelveTracker.get_ruin_def(rid)
 			var rname := String(rdef.get("name", rid))
+			if GameState.delve != null and GameState.delve.is_cleared(rid):
+				rname += " ✓"
 			var tab := UiKit.button(rname, Vector2(0.0, 44.0), 14)
 			tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			if rid == _selected_ruin_id:
@@ -107,12 +109,15 @@ func _rebuild() -> void:
 	var attuned := GameState.get_attuned_floors(rid)
 	var active_rid := GameState.delve.current_ruin_id if GameState.delve != null else "chalk_foundations"
 	var same_ruin := (rid == active_rid)
+	var is_cleared := GameState.delve != null and GameState.delve.is_cleared(rid)
 
 	_ruin_label.visible = not unlocked_ruins.is_empty()
 	if _ruin_label.visible:
-		_ruin_label.text = "%s  ·  %d Floors  ·  %d Attuned Checkpoint%s" % [
-			ruin_name, max_floor, attuned.size(), "" if attuned.size() == 1 else "s"
+		var cleared_tag := "  ·  DELVE CLEARED (EMPTY)" if is_cleared else ""
+		_ruin_label.text = "%s  ·  %d Floors  ·  %d Attuned Checkpoint%s%s" % [
+			ruin_name, max_floor, attuned.size(), "" if attuned.size() == 1 else "s", cleared_tag
 		]
+		_ruin_label.add_theme_color_override("font_color", UiKit.GOLD if is_cleared else UiKit.CYAN)
 
 	var town_btn := UiKit.button("Chalkhead\nTown", Vector2(144.0, 68.0), 15)
 	town_btn.disabled = GameState.current_floor == -2

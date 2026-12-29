@@ -721,7 +721,8 @@ func _build_descent() -> void:
 	shaft.stone_material = _stone
 	shaft.next_floor = 0 if is_final_floor(_floor.floor_number) else _floor.floor_number + 1
 	shaft.is_stratum_end = is_final_floor(_floor.floor_number)
-	shaft.sealed = is_guardian_floor(_floor.floor_number)
+	var already_cleared := GameState.delve != null and GameState.delve.is_cleared(GameState.delve.current_ruin_id)
+	shaft.sealed = is_guardian_floor(_floor.floor_number) and not already_cleared
 	var center := _hole.get_center()
 	shaft.position = Vector3(center.x, 0.0, center.y)
 	shaft.interact_point = Vector3(center.x, 0.0, _hole.end.y + 0.8)

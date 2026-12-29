@@ -11,7 +11,7 @@ enum State { IDLE, GLIDE, WINDUP, RECOVER, HITSTUN, DEAD }
 const MOVE_SPEED: float = 3.85
 const AGGRO_RANGE: float = 13.5
 const ATTACK_RANGE: float = 2.55
-const MAX_HP: float = 88.0
+const MAX_HP: float = 114.0
 const GRAVITY: float = 22.0
 const XP_REWARD: int = 44
 const ENERGY_DRAIN: float = 9.0
@@ -166,7 +166,7 @@ func _physics_process(delta: float) -> void:
 					_attack_dealt = true
 					_telegraph_mesh.visible = false
 					if dist <= ATTACK_RANGE + 0.85 and target_player.is_alive():
-						target_player.take_damage(12.0 * damage_mult)
+						target_player.take_damage(17.0 * damage_mult)
 						GameState.spend_energy(minf(GameState.energy, ENERGY_DRAIN))
 						CombatVFX3D.spawn_self_pulse(get_parent(), target_player.global_position, 1.8, Color(0.28, 0.92, 1.0))
 						AudioManager.play_sfx("wraith_drain", 0.12, -5.0, 90)
@@ -221,6 +221,16 @@ func _die() -> void:
 	_glow_light.visible = false
 	collision_layer = 0
 	_play_anim("Death", true)
+	# Procedural mist-unraveling collapse into soaked burial shroud
+	if is_instance_valid(_model_root):
+		var tw := create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(_model_root, "rotation:y", _model_root.rotation.y + 1.8, 0.65).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+		tw.tween_property(_model_root, "rotation:x", deg_to_rad(-24.0), 0.45)
+		tw.tween_property(_model_root, "scale", Vector3(MODEL_SCALE * 1.18, MODEL_SCALE * 0.08, MODEL_SCALE * 1.18), 0.65).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(_model_root, "position:y", -0.04, 0.65).set_ease(Tween.EASE_IN)
+	if get_parent() != null:
+		CombatVFX3D.spawn_self_pulse(get_parent(), global_position, 2.2, Color(0.42, 0.88, 1.0))
 	AudioManager.play_sfx("enemy_death", 0.12, -3.5, 120)
 	killed.emit(self)
 	GameState.register_kill(roundi(XP_REWARD * status.xp_mult))

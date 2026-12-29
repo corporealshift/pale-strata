@@ -28,7 +28,7 @@
             "max_side_rooms": 3,
             "guardian_every": 4,
             "guardian_id": "stratum_guardian",
-            "enemy_hp_per_floor": 0.42,
+            "enemy_hp_per_floor": 0.27,
             "extra_enemies_per_floor": 1,
             "max_enemies_per_room": 7,
             "item_level_base": 1,
@@ -209,9 +209,9 @@
                 ]
               }
             ],
-            "enemy_hp_base": 1.45,
-            "enemy_damage_base": 2.05,
-            "enemy_damage_per_floor": 0.30,
+            "enemy_hp_base": 2.25,
+            "enemy_damage_base": 2.75,
+            "enemy_damage_per_floor": 0.22,
             "extra_enemies_base": 1,
             "drops": {
               "item_chance": 0.26,

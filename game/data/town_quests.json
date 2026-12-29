@@ -101,7 +101,7 @@
       "id": "the_map_is_wrong",
       "npc": "orin",
       "name": "The Map Is Wrong",
-      "brief": "The company's map of the Pale Shelf stops where its surveyors stopped being paid. There is a good deal more out there, east past the terraces, west past the canyon. Walk it for me. Stand at whatever looks as if it has a name and I will find out what the name was.",
+      "brief": "The old company map of the Pale Shelf just stops wherever their surveyors stopped getting paid, so there's a lot more ground out east past the terraces and west past the canyon that we haven't documented. If you walk out there and check any notable landmarks you find, I can look up their old names in the archive.",
       "objective": {
         "type": "landmarks",
         "count": 6,

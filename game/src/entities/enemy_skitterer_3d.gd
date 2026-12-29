@@ -12,7 +12,7 @@ enum State { IDLE, CHASE, WINDUP, RECOVER, HITSTUN, DEAD }
 const MOVE_SPEED: float = 5.35
 const AGGRO_RANGE: float = 12.5
 const ATTACK_RANGE: float = 1.95
-const MAX_HP: float = 58.0
+const MAX_HP: float = 78.0
 const GRAVITY: float = 22.0
 const XP_REWARD: int = 24
 const MODEL_SCALE: float = 1.05
@@ -166,7 +166,7 @@ func _physics_process(delta: float) -> void:
 					_attack_dealt = true
 					_telegraph_mesh.visible = false
 					if dist <= ATTACK_RANGE + 0.65 and target_player.is_alive():
-						target_player.take_damage(8.5 * damage_mult)
+						target_player.take_damage(13.5 * damage_mult)
 						AudioManager.play_sfx("skitterer_scurry", 0.14, -6.0, 75)
 				if _state_timer <= 0.0:
 					_state = State.RECOVER
@@ -219,6 +219,16 @@ func _die() -> void:
 	_glow_light.visible = false
 	collision_layer = 0
 	_play_anim("Death", true)
+	# Crisp procedural carapace flip-over death animation (salt_skitterer.glb has static Death keyframes)
+	if is_instance_valid(_model_root):
+		var tw := create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(_model_root, "position:y", 0.34, 0.18).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(_model_root, "rotation:z", deg_to_rad(162.0), 0.38).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+		tw.tween_property(_model_root, "rotation:x", deg_to_rad(14.0), 0.38).set_ease(Tween.EASE_OUT)
+		tw.chain().set_parallel(true)
+		tw.tween_property(_model_root, "position:y", 0.16, 0.22).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BOUNCE)
+		tw.tween_property(_model_root, "scale", Vector3(MODEL_SCALE * 1.06, MODEL_SCALE * 0.78, MODEL_SCALE * 1.04), 0.22)
 	# Chalk-salt death cloud burst (brief visual puff & mild slow if player is right on top of it)
 	if get_parent() != null:
 		CombatVFX3D.spawn_self_pulse(get_parent(), global_position, 2.4, Color(0.86, 0.94, 0.92))

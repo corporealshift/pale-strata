@@ -16,7 +16,7 @@ enum Tab { CHARACTER, FEATS, LOADOUT, GEAR, ENCHANT, CRUCIBLE, STASH, CODEX }
 const STAT_META: Dictionary = {
 	"might": {"blurb": "Physical & Quake power", "color": Color(0.95, 0.56, 0.30)},
 	"dexterity": {"blurb": "Precision & critical chance", "color": Color(0.66, 0.88, 0.44)},
-	"resonance": {"blurb": "Harmonic power & energy regen", "color": Color(0.38, 0.88, 0.98)},
+	"resonance": {"blurb": "Harmonic power, max energy & flask yield", "color": Color(0.38, 0.88, 0.98)},
 	"grit": {"blurb": "Maximum health & guard", "color": Color(0.92, 0.44, 0.44)},
 }
 
@@ -616,9 +616,9 @@ func _refresh_character() -> void:
 		_stat_buttons[stat].disabled = points <= 0
 
 	var spd_pct := roundi((1.0 + GameState.get_modifier("move_speed_pct")) * 100.0)
-	_ledger_vitals.text = "Health:  %d / %d\nEnergy:  %d / %d  (+%.1f/s)\nCrit Chance:  %.1f%%   ·   Crit Mult:  %d%%\nMove Speed:  %d%%\n%s Avg Hit:  %d" % [
+	_ledger_vitals.text = "Health:  %d / %d\nEnergy:  %d / %d  (Flasks & Rest)\nCrit Chance:  %.1f%%   ·   Crit Mult:  %d%%\nMove Speed:  %d%%\n%s Avg Hit:  %d" % [
 		roundi(GameState.health), roundi(GameState.max_health),
-		roundi(GameState.energy), roundi(GameState.max_energy), GameState.energy_regen_per_sec,
+		roundi(GameState.energy), roundi(GameState.max_energy),
 		GameState.crit_chance * 100.0, roundi(GameState.crit_multiplier * 100.0),
 		spd_pct,
 		_skill_name(GameState.primary_skill_id), roundi(GameState.get_skill_damage(GameState.primary_skill_id)),

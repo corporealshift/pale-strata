@@ -23,7 +23,9 @@ const PERK_POINTS_PER_LEVEL: int = 1
 ## For bringing down each Guardian the first time
 const GUARDIAN_FEAT_POINTS: int = 2
 const KILLS_PER_FLASK: int = 8
+const KILLS_PER_ENERGY_FLASK: int = 10
 const BASE_HEALTH_FLASKS: int = 3
+const BASE_ENERGY_FLASKS: int = 3
 
 var active_class_id: String = "delver"
 var character_level: int = 1
@@ -58,10 +60,11 @@ var crit_multiplier: float = CombatMath.BASE_CRIT_MULTIPLIER
 
 var health_flask_charges: int = 3
 var health_flask_max: int = BASE_HEALTH_FLASKS
-## Kills toward the next health flask charge
+## Kills toward the next health / energy flask charge
 var flask_kills: int = 0
-var energy_flask_charges: int = 2
-var energy_flask_max: int = 2
+var energy_flask_kills: int = 0
+var energy_flask_charges: int = BASE_ENERGY_FLASKS
+var energy_flask_max: int = BASE_ENERGY_FLASKS
 
 var primary_skill_id: String = "rending_cleave"
 # Always ACTIVE_SLOT_COUNT long; "" marks an empty slot.
@@ -111,9 +114,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if energy < max_energy:
-		energy = minf(max_energy, energy + energy_regen_per_sec * delta)
-		stats_changed.emit()
+	# Energy does NOT passively refill over time — manage it via Energy Flasks, shrines, rest, and gear/feats!
 	if not active_buffs.is_empty():
 		var expired := false
 		for i in range(active_buffs.size() - 1, -1, -1):
@@ -163,8 +164,10 @@ func init_character(class_id: String) -> void:
 	gold_changed.emit()
 	buffs_changed.emit()
 	flask_kills = 0
+	energy_flask_kills = 0
 	health_flask_max = BASE_HEALTH_FLASKS
 	health_flask_charges = health_flask_max
+	energy_flask_max = BASE_ENERGY_FLASKS
 	energy_flask_charges = energy_flask_max
 	active_skill_slots.fill("")
 
@@ -467,13 +470,24 @@ func register_kill(xp_reward: int) -> void:
 
 
 func _recharge_flask() -> void:
-	if health_flask_charges >= health_flask_max:
+	var changed := false
+	if health_flask_charges < health_flask_max:
+		flask_kills += 1
+		if flask_kills >= KILLS_PER_FLASK:
+			flask_kills = 0
+			health_flask_charges += 1
+			changed = true
+	else:
 		flask_kills = 0
-		return
-	flask_kills += 1
-	if flask_kills >= KILLS_PER_FLASK:
-		flask_kills = 0
-		health_flask_charges += 1
+	if energy_flask_charges < energy_flask_max:
+		energy_flask_kills += 1
+		if energy_flask_kills >= KILLS_PER_ENERGY_FLASK:
+			energy_flask_kills = 0
+			energy_flask_charges += 1
+			changed = true
+	else:
+		energy_flask_kills = 0
+	if changed:
 		flasks_changed.emit()
 
 
@@ -1169,18 +1183,21 @@ func enter_floor(floor_number: int) -> void:
 		_blessing_in_use = not camp_blessing.is_empty()
 	elif is_safe_hub() and _blessing_in_use:
 		_set_blessing("")
+	var rid := delve.current_ruin_id
+	var ruin := DelveTracker.get_ruin_def(rid)
+	var rname := String(ruin.get("name", "Chalk Foundations"))
+	var ruin_cleared := delve.is_cleared(rid)
 	if floor_number == -2:
 		var suffix := " · Stratum I Cleared" if stratum_1_cleared else ""
 		current_stratum_name = "Chalkhead Settlement · Frontier Town%s" % suffix
 	elif floor_number == -1:
 		current_stratum_name = "The Pale Shelf · Overworld"
 	elif floor_number == 0:
-		var suffix := " · Stratum I Cleared" if stratum_1_cleared else ""
-		current_stratum_name = "Chalkhead Delve Camp · Ruin Mouth%s" % suffix
+		current_stratum_name = "%s Camp · CLEARED" % rname if ruin_cleared else "%s Camp" % rname
 	else:
-		var ruin := DelveTracker.get_ruin_def(delve.current_ruin_id)
 		var max_f := StratumGenerator.get_max_floor()
-		current_stratum_name = "%s · Floor %d / %d" % [ruin.get("name", "Stratum I"), floor_number, max_f]
+		var suffix := " · CLEARED" if ruin_cleared else ""
+		current_stratum_name = "%s · Floor %d / %d%s" % [rname, floor_number, max_f, suffix]
 	delve.record_floor_reached(floor_number)
 	progression_changed.emit()
 
@@ -1296,7 +1313,8 @@ func use_energy_flask() -> bool:
 	if energy_flask_charges <= 0:
 		return false
 	energy_flask_charges -= 1
-	energy = minf(max_energy, energy + max_energy * 0.65)
+	var yield_mult := maxf(0.5, 1.0 + get_modifier("energy_regen_pct"))
+	energy = minf(max_energy, energy + max_energy * 0.65 * yield_mult)
 	stats_changed.emit()
 	flasks_changed.emit()
 	return true

@@ -12,7 +12,7 @@ const MOVE_SPEED: float = 3.35
 const AGGRO_RANGE: float = 13.5
 const PREFERRED_MIN_RANGE: float = 4.8
 const FIRE_RANGE: float = 10.6
-const MAX_HP: float = 80.0
+const MAX_HP: float = 102.0
 const GRAVITY: float = 22.0
 const XP_REWARD: int = 42
 

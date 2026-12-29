@@ -4,10 +4,13 @@ extends RefCounted
 
 
 static func populate(built: StratumFloor, run_seed: int, player: Player3D) -> void:
+	built.player = player
+	# Completed delves remain permanently cleared — no monsters or bosses respawn inside.
+	if GameState.delve != null and GameState.delve.is_cleared(GameState.delve.current_ruin_id):
+		return
 	var config := StratumGenerator.get_config()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([run_seed, built.floor_number, "packs"])
-	built.player = player
 	var quiet_rooms := 0
 	for room in range(built.rooms.size()):
 		if room == built.start_room:

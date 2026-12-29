@@ -1080,22 +1080,23 @@ func show_stratum_victory(on_return: Callable) -> void:
 	col.add_theme_constant_override("separation", 12)
 	panel.add_child(col)
 
-	var is_s2 := GameState.current_floor >= 5
-	var title := UiKit.heading("STRATUM II CONQUERED" if is_s2 else "STRATUM I CONQUERED", 32, Color(0.44, 0.98, 0.72) if is_s2 else UiKit.GOLD)
+	var rid := GameState.delve.current_ruin_id if GameState.delve != null else "chalk_foundations"
+	var rdef := DelveTracker.get_ruin_def(rid)
+	var ruin_name := String(rdef.get("name", "Chalk Foundations"))
+	var max_f := DelveTracker.get_last_floor(rid)
+	var title := UiKit.heading("%s CONQUERED" % ruin_name.to_upper(), 30, UiKit.GOLD)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
 
-	var sub := UiKit.label("Copper Root · Floors 5–8 Cleared" if is_s2 else "Chalk Foundations · Floors 1–4 Cleared", 15, UiKit.CYAN)
+	var sub := UiKit.label("All %d Floors Cleared  ·  Delve Complete" % max_f, 15, UiKit.CYAN)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(sub)
 	col.add_child(UiKit.divider())
 
-	var next_line := "The copper sluices fall silent. Deeper strata stir beneath the bedrock." if is_s2 else "Stratum II — Copper Root awaits below."
 	var body := UiKit.prose(
-		"The Stratum Guardian lies shattered in the pale dark.\n\n"
+		"The guardian at the bottom of %s has fallen, and the ruin is now completely cleared.\n\n" % ruin_name
 		+ "Delver Level %d  ·  %d Gold  ·  %d Shards\n" % [GameState.character_level, GameState.gold, GameState.inventory.shards]
-		+ "Stash your relics at Chalkhead Camp before the next expedition.\n"
-		+ next_line,
+		+ "The Guild has raised the victory banner at Camp. Collect your remaining crew rewards and head back out onto the Pale Shelf whenever you're ready for the next delve.",
 		15, Color(0.90, 0.87, 0.80)
 	)
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

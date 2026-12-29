@@ -224,6 +224,16 @@ func _die() -> void:
 	_glow_light.visible = false
 	collision_layer = 0
 	_play_anim("Death", true)
+	# Procedural rear-back recoil & heavy bronze carcass collapse onto its side
+	if is_instance_valid(_model_root):
+		var tw := create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(_model_root, "rotation:x", deg_to_rad(-20.0), 0.16).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_model_root, "position:y", 0.12, 0.16)
+		tw.chain().set_parallel(true)
+		tw.tween_property(_model_root, "rotation:z", deg_to_rad(86.0), 0.42).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BOUNCE)
+		tw.tween_property(_model_root, "rotation:x", deg_to_rad(6.0), 0.42)
+		tw.tween_property(_model_root, "position:y", 0.16, 0.42).set_ease(Tween.EASE_IN)
 	if get_parent() != null:
 		CombatVFX3D.spawn_self_pulse(get_parent(), global_position, 2.6, Color(1.0, 0.50, 0.14))
 	AudioManager.play_sfx("enemy_death", 0.08, -2.0, 120)

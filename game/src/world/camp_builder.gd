@@ -142,7 +142,10 @@ static func build() -> StratumFloor:
 	fire_sparks.position = fire_pos + Vector3(0.0, 0.8, 0.0)
 	floor_map.add_child(fire_sparks)
 
-	# 2. North Grand Ruined Archway — Descent Gate into Stratum I (or Attuned Floors!)
+	# 2. North Grand Ruined Archway — Descent Gate into active Ruin (turns golden when Delve Cleared!)
+	var rid := GameState.delve.current_ruin_id if GameState.delve != null else "chalk_foundations"
+	var ruin_name := String(DelveTracker.get_ruin_def(rid).get("name", "Chalk Foundations"))
+	var ruin_cleared := GameState.delve != null and GameState.delve.is_cleared(rid)
 	var gate_pos := Vector3(0.0, 0.0, -7.2)
 	_place_kit(floor_map, kit, "MegalithArch", gate_pos, 0.0)
 	_place_kit(floor_map, kit, "TatteredBanner", Vector3(-3.4, 0.0, -8.5), 0.0)
@@ -150,14 +153,57 @@ static func build() -> StratumFloor:
 	for sgn in [-2.6, 2.6]:
 		_place_kit(floor_map, kit, "AncientBrazier", Vector3(sgn, 0.0, -6.2), 0.0)
 		var bl := OmniLight3D.new()
-		bl.light_color = Color(1.0, 0.62, 0.24)
-		bl.light_energy = 2.6
-		bl.omni_range = 8.0
+		bl.light_color = Color(1.0, 0.86, 0.36) if ruin_cleared else Color(1.0, 0.62, 0.24)
+		bl.light_energy = 3.6 if ruin_cleared else 2.6
+		bl.omni_range = 10.0 if ruin_cleared else 8.0
 		bl.position = Vector3(sgn, 1.5, -6.2)
 		floor_map.add_child(bl)
 	var gate_station := CampStation3D.new()
 	gate_station.position = Vector3(0.0, 0.0, -6.4)
-	gate_station.setup("camp_descent", "Stratum I · Fast Travel", "DESCEND / FAST TRAVEL", Color(0.45, 0.90, 1.0), 3.4, 3.4)
+	if ruin_cleared:
+		gate_station.setup("camp_descent", "%s · DELVE CLEARED" % ruin_name, "ENTER CLEARED RUIN / FAST TRAVEL", Color(1.0, 0.86, 0.40), 3.6, 3.4)
+		# Golden Guild Victory Obelisk & celebratory banner right beside the archway
+		var trophy_pos := Vector3(0.0, 0.0, -3.2)
+		var plinth := MeshInstance3D.new()
+		var pm_cyl := CylinderMesh.new()
+		pm_cyl.top_radius = 0.42
+		pm_cyl.bottom_radius = 0.56
+		pm_cyl.height = 1.05
+		plinth.mesh = pm_cyl
+		plinth.material_override = stone
+		plinth.position = trophy_pos + Vector3(0.0, 0.52, 0.0)
+		floor_map.add_child(plinth)
+		var crystal := MeshInstance3D.new()
+		var cm_prism := CylinderMesh.new()
+		cm_prism.top_radius = 0.02
+		cm_prism.bottom_radius = 0.26
+		cm_prism.height = 0.92
+		cm_prism.radial_segments = 6
+		crystal.mesh = cm_prism
+		var cmat := StandardMaterial3D.new()
+		cmat.albedo_color = Color(1.0, 0.88, 0.44)
+		cmat.emission_enabled = true
+		cmat.emission = Color(1.0, 0.82, 0.32)
+		cmat.emission_energy_multiplier = 2.4
+		crystal.material_override = cmat
+		crystal.position = trophy_pos + Vector3(0.0, 1.52, 0.0)
+		floor_map.add_child(crystal)
+		var banner_lbl := Label3D.new()
+		banner_lbl.text = "%s\nDELVE COMPLETE" % ruin_name.to_upper()
+		banner_lbl.font_size = 34
+		banner_lbl.pixel_size = 0.008
+		banner_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		banner_lbl.modulate = Color(1.0, 0.88, 0.44)
+		banner_lbl.outline_size = 10
+		banner_lbl.outline_modulate = Color(0.06, 0.05, 0.03, 0.96)
+		banner_lbl.position = trophy_pos + Vector3(0.0, 2.55, 0.0)
+		floor_map.add_child(banner_lbl)
+		var v_sparks := WorldParticles.create_forge_sparks(Color(1.0, 0.86, 0.38))
+		v_sparks.position = trophy_pos + Vector3(0.0, 1.4, 0.0)
+		floor_map.add_child(v_sparks)
+		_add_post(floor_map, trophy_pos, 0.65)
+	else:
+		gate_station.setup("camp_descent", "%s · Fast Travel" % ruin_name, "DESCEND / FAST TRAVEL", Color(0.45, 0.90, 1.0), 3.4, 3.4)
 	floor_map.add_child(gate_station)
 	floor_map.extra_interactables.append(gate_station)
 

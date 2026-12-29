@@ -278,6 +278,18 @@ func _die() -> void:
 	_glow_light.visible = false
 	collision_layer = 0
 	_play_anim("Death", true)
+	# Procedural stagger & heavy forward collapse as its resonance shatters
+	if is_instance_valid(_model_root):
+		var tw := create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(_model_root, "rotation:x", deg_to_rad(-18.0), 0.18).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_model_root, "position:y", -0.06, 0.18)
+		tw.chain().set_parallel(true)
+		tw.tween_property(_model_root, "rotation:x", deg_to_rad(84.0), 0.46).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+		tw.tween_property(_model_root, "rotation:z", deg_to_rad(16.0), 0.46)
+		tw.tween_property(_model_root, "position:y", 0.18, 0.46).set_ease(Tween.EASE_IN)
+	if get_parent() != null:
+		CombatVFX3D.spawn_self_pulse(get_parent(), global_position, 2.5, Color(0.76, 0.56, 1.0))
 	# Cantors carry resonant censer-shards: grant 1 bonus Strata Shard on kill!
 	GameState.inventory.shards += GameState.scale_found_shards(1)
 	GameState.inventory.changed.emit()

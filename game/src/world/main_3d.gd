@@ -277,6 +277,8 @@ func _load_floor(floor_number: int, at_anchor: bool) -> void:
 		_player.set_enemies(_floor.enemies)
 		_loot.enter_floor(_floor)
 
+		if GameState.delve.is_cleared(GameState.delve.current_ruin_id):
+			_arrival_notes.append("Delve Cleared · Ruin is quiet and empty")
 		var is_f1_survey := (floor_number == 1 and not GameState.delve.is_scouted(GameState.delve.current_ruin_id))
 		if _floor.anchor != null:
 			_floor.anchor.set_attuned(
@@ -459,6 +461,10 @@ func _use_camp_station(station: CampStation3D) -> void:
 			var maren := DelveTracker.get_crew_def("expedition_lead")
 			var act_id := String(GameState.delve.get_current_act().get("id", "act_1"))
 			var m_said := DataLoader.get_dialogue("maren", act_id, "camp")
+			var cur_rid := GameState.delve.current_ruin_id
+			if GameState.delve.is_cleared(cur_rid):
+				var cleared_name := String(DelveTracker.get_ruin_def(cur_rid).get("name", "the ruin"))
+				m_said = "We did it - %s is completely cleared out and the crew has raised the victory banner. Turn in any open tasks here, and head back onto the Pale Shelf whenever you're ready for the next ruin." % cleared_name
 			if station.linked_npc != null:
 				station.linked_npc.say(m_said if not m_said.is_empty() else String(maren.get("greeting", "")), 5.0)
 			if not maren.is_empty() and GameState.delve.is_deployed("expedition_lead"):

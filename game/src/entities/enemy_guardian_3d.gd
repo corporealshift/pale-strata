@@ -27,7 +27,7 @@ enum State { DORMANT, CHASE, WINDUP, RECOVER, SHIFT, DEAD }
 const SCULPTED_MODEL: String = "res://assets/models/stratum_guardian.glb"
 const FALLBACK_MODEL: String = "res://assets/models/calcified_husk.glb"
 const FALLBACK_SCALE: float = 1.85
-const MAX_HP: float = 1050.0
+const MAX_HP: float = 1320.0
 const MOVE_SPEED: float = 2.85
 const GRAVITY: float = 22.0
 const XP_REWARD: int = 320
@@ -889,6 +889,15 @@ func _die() -> void:
 	_glow_light.visible = false
 	collision_layer = 0
 	_play_anim("Death")
+	if not String(boss.get("model", "")).is_empty() and is_instance_valid(_model_root):
+		var tw := create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(_model_root, "rotation:x", deg_to_rad(-16.0), 0.28).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_model_root, "position:y", -0.10, 0.28)
+		tw.chain().set_parallel(true)
+		tw.tween_property(_model_root, "rotation:x", deg_to_rad(-84.0), 0.72).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BOUNCE)
+		tw.tween_property(_model_root, "rotation:z", deg_to_rad(14.0), 0.72)
+		tw.tween_property(_model_root, "position:y", 0.32, 0.72).set_ease(Tween.EASE_IN)
 	AudioManager.play_sfx("enemy_death", 0.03, 1.0, 50)
 	AudioManager.play_sfx("seismic_slam", 0.03, -2.0, 50)
 	shake_requested.emit(0.5)

@@ -11,7 +11,7 @@ enum State { IDLE, FLANK, WINDUP, RECOVER, HITSTUN, DEAD }
 const MOVE_SPEED: float = 4.85
 const AGGRO_RANGE: float = 12.5
 const ATTACK_RANGE: float = 2.05
-const MAX_HP: float = 68.0
+const MAX_HP: float = 88.0
 const GRAVITY: float = 22.0
 const XP_REWARD: int = 30
 const STALKER_SCALE: float = 0.88
@@ -197,7 +197,7 @@ func _physics_process(delta: float) -> void:
 					AudioManager.play_sfx("stalker_lunge", 0.10, -4.5, 120)
 					if dist <= ATTACK_RANGE + 0.55:
 						CombatVFX3D.spawn_hit_burst(get_parent(), target_player.global_position + Vector3(0.0, 1.1, 0.0), Color(1.0, 0.68, 0.28), false)
-						status.strike(target_player, 12.0 * damage_mult)
+						status.strike(target_player, 15.5 * damage_mult)
 				if _state_timer <= 0.0:
 					_telegraph_mesh.visible = false
 					_state = State.RECOVER
