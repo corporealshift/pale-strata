@@ -129,7 +129,10 @@
       "topic": "The Dry Aqueducts",
       "title": "The Dry Well",
       "author": "Archivist Orin",
-      "unlock": { "type": "start", "hint": "Known from the beginning" },
+      "unlock": {
+        "type": "start",
+        "hint": "Known from the beginning"
+      },
       "text": "On the first of the month the town well pulled up a bucket of milky water, and by the second day it was thick chalk paste. On the third morning, the bucket came up completely empty except for a single clean river stone tied to the handle with the exact same knot I use."
     },
     {
@@ -137,7 +140,11 @@
       "topic": "The Dry Aqueducts",
       "title": "Line and Level",
       "author": "Guild survey notes",
-      "unlock": { "type": "ruin_discovered", "ruin_id": "chalk_foundations", "hint": "Find Chalk Foundations" },
+      "unlock": {
+        "type": "ruin_discovered",
+        "ruin_id": "chalk_foundations",
+        "hint": "Find Chalk Foundations"
+      },
       "text": "The old aqueduct slopes gently downward for eleven miles across the Shelf without a single engineering flaw, until it drops underground and the slope actually reverses. For that last mile, the First Builders weren't bringing water up to the towns - they were draining it straight down below."
     },
     {
@@ -157,7 +164,11 @@
       "topic": "The Archivist Guild",
       "title": "A Note in Two Places",
       "author": "Sera",
-      "unlock": { "type": "secret_found", "secret_id": "resonance_conduit", "hint": "Find the Resonance Conduit" },
+      "unlock": {
+        "type": "secret_found",
+        "secret_id": "resonance_conduit",
+        "hint": "Find the Resonance Conduit"
+      },
       "text": "I struck my tuning fork right beside the Resonance Conduit and sent a runner back to town holding a matched second fork. He swears both forks went completely silent at the exact same second, even though I never told him I'd stopped mine with my own hand."
     },
     {
@@ -165,7 +176,11 @@
       "topic": "The First Builders",
       "title": "Names, Trades, One Date",
       "author": "Old Wen",
-      "unlock": { "type": "secret_found", "secret_id": "ossuary_slab", "hint": "Find the Ossuary Slab" },
+      "unlock": {
+        "type": "secret_found",
+        "secret_id": "ossuary_slab",
+        "hint": "Find the Ossuary Slab"
+      },
       "text": "Forty masons, sixty water-carriers, nine cooks, and a single bell-ringer, all listed under the exact same date on the slab. At first I thought it had to be a plague or a mine collapse, until I realized the names were carved in the exact order people would stand in a line."
     },
     {
@@ -173,7 +188,11 @@
       "topic": "The Subsidence",
       "title": "The Last Row",
       "author": "Corwin Ashlar",
-      "unlock": { "type": "secret_found", "secret_id": "structural_ledger", "hint": "Find the Structural Ledger" },
+      "unlock": {
+        "type": "secret_found",
+        "secret_id": "structural_ledger",
+        "hint": "Find the Structural Ledger"
+      },
       "text": "Any decent mason can calculate the weight of a building, but this ledger calculates the weight of everything resting on top of the plateau - soil, roads, markets, and people, with room left for the towns to grow. Going by their math, the Shelf hits its breaking point right about now."
     },
     {
@@ -181,7 +200,11 @@
       "topic": "The Dry Aqueducts",
       "title": "The Same Number",
       "author": "Haldor",
-      "unlock": { "type": "secret_found", "secret_id": "tide_register", "hint": "Find the Tide Register" },
+      "unlock": {
+        "type": "secret_found",
+        "secret_id": "tide_register",
+        "hint": "Find the Tide Register"
+      },
       "text": "A keeper recorded the water level in this book twice every day, and after him his daughter kept it up, and then hers. For the last thirty years the measurement never changed by a single mark, even though the handwriting keeps changing - which means people kept climbing down here to check anyway."
     },
     {
@@ -189,7 +212,11 @@
       "topic": "The First Builders",
       "title": "The Unfinished Pour",
       "author": "Tallow",
-      "unlock": { "type": "secret_found", "secret_id": "slag_crucible", "hint": "Find the Slag Crucible" },
+      "unlock": {
+        "type": "secret_found",
+        "secret_id": "slag_crucible",
+        "hint": "Find the Slag Crucible"
+      },
       "text": "Nobody in their right mind stops a bronze pour halfway through, because you ruin the metal, crack the mould, and usually burn yourself doing it. Whoever worked here shut it down mid-pour and still took the time to sweep the floor clean afterward - and the mould beside it is sized for a door hinge as long as my supply cart."
     },
     {
@@ -197,7 +224,12 @@
       "topic": "The First Builders",
       "title": "Walking Papers",
       "author": "Old Wen",
-      "unlock": { "type": "kill", "kind": "husk", "count": 25, "hint": "Break 25 Calcified Husks" },
+      "unlock": {
+        "type": "kill",
+        "kind": "husk",
+        "count": 25,
+        "hint": "Break 25 Calcified Husks"
+      },
       "text": "I started checking the pockets of the fallen husks out of curiosity, and most of them just carry bits of twine, chalk lumps, or stale crusts turned to stone. Almost every single one also had the same folded Guild slip tucked inside: 'Relieved of duty when the next shift arrives.'"
     },
     {
@@ -205,7 +237,12 @@
       "topic": "Copper Root",
       "title": "Clean Silt",
       "author": "Tallow",
-      "unlock": { "type": "kill", "kind": "dredger", "count": 10, "hint": "Fell 10 Verdigris Dredgers" },
+      "unlock": {
+        "type": "kill",
+        "kind": "dredger",
+        "count": 10,
+        "hint": "Fell 10 Verdigris Dredgers"
+      },
       "text": "The silt packed inside those bronze diving suits is definitely river silt, even though there hasn't been a surface river on the Shelf for centuries. When I dried a dish of it by the forge fire overnight, the fine grains had somehow settled hard against the north rim, which is downhill according to the oldest subterranean charts."
     },
     {
@@ -213,7 +250,12 @@
       "topic": "The First Builders",
       "title": "Sung on the Breath In",
       "author": "Sera",
-      "unlock": { "type": "kill", "kind": "acolyte", "count": 10, "hint": "Silence 10 Chalk Acolytes" },
+      "unlock": {
+        "type": "kill",
+        "kind": "acolyte",
+        "count": 10,
+        "hint": "Silence 10 Chalk Acolytes"
+      },
       "text": "I finally sat down and transcribed what the Chalk Acolytes are chanting, and it turns out to be an old hauling song for lifting stone blocks. Normally the leader calls, the crew pulls, and everyone rests on the final beat, except these acolytes just keep looping without ever singing the rest."
     },
     {
@@ -221,7 +263,11 @@
       "topic": "The Subsidence",
       "title": "Soundings",
       "author": "Vesper",
-      "unlock": { "type": "floor_reached", "floor": 3, "hint": "Reach Floor 3" },
+      "unlock": {
+        "type": "floor_reached",
+        "floor": 3,
+        "hint": "Reach Floor 3"
+      },
       "text": "I dropped a weighted sounding line down the stairwell on Floor 3 and marked the depth, then checked it again after supper. Either my hemp rope magically shrank overnight or the lower floor has actually shifted upward, and I know for a fact my rope is good."
     },
     {
@@ -254,7 +300,11 @@
       "topic": "Copper Root",
       "title": "Green Light",
       "author": "Maren Tolliver",
-      "unlock": { "type": "floor_reached", "floor": 5, "hint": "Reach Floor 5" },
+      "unlock": {
+        "type": "floor_reached",
+        "floor": 5,
+        "hint": "Reach Floor 5"
+      },
       "text": "First day setting up camp below the footings, and all our oil lamps are burning with a faint greenish tint from the mineral air down here. The thick copper veins running through the walls are strangely warm to the touch - Ibbet scraped a sample off one, smelled the residue, and immediately asked if we could pack up and go home."
     },
     {
@@ -262,7 +312,11 @@
       "topic": "Copper Root",
       "title": "Standing Orders for the Sluices",
       "author": "Etched on a valve plate",
-      "unlock": { "type": "floor_reached", "floor": 6, "hint": "Reach Floor 6" },
+      "unlock": {
+        "type": "floor_reached",
+        "floor": 6,
+        "hint": "Reach Floor 6"
+      },
       "text": "Open the main valves by thirds so the copper root drinks before the towns draw water. If a settlement above has to be abandoned, shut off its waterline the evening beforehand so nobody is standing at the wells when the ground gives way - log it as a precaution."
     },
     {
@@ -283,7 +337,11 @@
       "topic": "The First Builders",
       "title": "The Last Ones Through",
       "author": "Archivist Orin",
-      "unlock": { "type": "lead_complete", "lead_id": "break_the_seal", "hint": "Finish Act III" },
+      "unlock": {
+        "type": "lead_complete",
+        "lead_id": "break_the_seal",
+        "hint": "Finish Act III"
+      },
       "text": "So that explains all of it: the First Builders kept building upward to escape what the ground was doing, and when they couldn't shore up the Shelf any higher, they built a massive sealed door and walked through it in orderly groups - masons, water-carriers, cooks, with the bell-ringer staying last to signal when it was shut. At least the town well is running clean again, so I can finally throw out my labelled sample buckets."
     },
     {
@@ -291,7 +349,11 @@
       "topic": "The Sluice Vaults",
       "title": "The Patience of Valves",
       "author": "Guild survey notes",
-      "unlock": { "type": "ruin_discovered", "ruin_id": "sluice_vaults", "hint": "Find The Sluice Vaults" },
+      "unlock": {
+        "type": "ruin_discovered",
+        "ruin_id": "sluice_vaults",
+        "hint": "Find The Sluice Vaults"
+      },
       "text": "Every public fountain on the Pale Shelf was once fed from these pressure chambers, and every single valve was controlled by a hand crank. Nobody has touched those cranks in two hundred years, yet the pipes are still under pressure, which means something much deeper is still pumping water up from below."
     },
     {
@@ -299,7 +361,11 @@
       "topic": "The Sunken Spillway",
       "title": "The Long Way Down",
       "author": "Archivist Orin",
-      "unlock": { "type": "ruin_discovered", "ruin_id": "sunken_spillway", "hint": "Find The Sunken Spillway" },
+      "unlock": {
+        "type": "ruin_discovered",
+        "ruin_id": "sunken_spillway",
+        "hint": "Find The Sunken Spillway"
+      },
       "text": "The stone stairs under Moonwell Hollow keep descending far deeper than any normal mine would ever bother digging, all the way down to the master spillway that stabilizes the entire plateau. The water rushing through it definitely isn't rainwater runoff, and strangely enough it seems to get warmer the deeper you go."
     },
     {
@@ -307,7 +373,11 @@
       "topic": "The Singing Ossuary",
       "title": "Four Parts",
       "author": "Vesper",
-      "unlock": { "type": "ruin_scouted", "ruin_id": "singing_ossuary", "hint": "Attune the Floor 1 Anchor in The Singing Ossuary" },
+      "unlock": {
+        "type": "ruin_scouted",
+        "ruin_id": "singing_ossuary",
+        "hint": "Attune the Floor 1 Anchor in The Singing Ossuary"
+      },
       "text": "The lavender stone in the Singing Ossuary resonates in four clear harmonic parts. When I asked the old Guild caretaker what each voice was meant to honor, he told me the builders didn't tune the chambers for visitors at all - the stone just carries the echoes of the burial choir, and we only happen to overhear it."
     },
     {
@@ -315,8 +385,98 @@
       "topic": "The Kiln Shaft",
       "title": "The Furnaces Never Cooled",
       "author": "Guild survey notes",
-      "unlock": { "type": "ruin_discovered", "ruin_id": "kiln_shaft", "hint": "Find The Kiln Shaft" },
+      "unlock": {
+        "type": "ruin_discovered",
+        "ruin_id": "kiln_shaft",
+        "hint": "Find The Kiln Shaft"
+      },
       "text": "Deep beneath Kiln Hollow, the First Builders cast massive bronze ribs to reinforce the Shelf, keeping the furnaces burning hot enough to set the metal. The old ledger says the fires were banked for winter, even though there's no winter that far underground, and somehow the deep coals have stayed hot ever since."
+    },
+    {
+      "id": "the_arch_calcinator",
+      "topic": "The Chalk Foundations",
+      "title": "The Arch-Calcinator",
+      "author": "Archivist Orin",
+      "unlock": {
+        "type": "secret_found",
+        "secret_id": "resonance_conduit",
+        "hint": "Find the Resonance Conduit"
+      },
+      "text": "The Resonance Conduit hums at the same note as the town well, and when I traced that note down through the Foundations I found the hall where the Arch-Calcinator keeps its furnace guard. Orin does not claim to know what it was built to burn, only that the foundations below it are older than the town above them, and that the guard wakes when the hall is disturbed."
+    },
+    {
+      "id": "the_drowned_regulator",
+      "topic": "The Sluice Vaults",
+      "title": "The Drowned Regulator",
+      "author": "Haldor",
+      "unlock": {
+        "type": "secret_found",
+        "secret_id": "tide_register",
+        "hint": "Find the Tide Register"
+      },
+      "text": "The Tide Register records the water level twice a day for two hundred years, and the last entries are all the same number. Haldor checked the valves himself and found the Regulator still holding that level by hand cranks nobody has touched. He does not claim the Regulator was built to starve the wells, only that it has held them at exactly the level the register kept, and that the level never changed while the town dried."
+    },
+    {
+      "id": "the_choir_sovereign",
+      "topic": "The Singing Ossuary",
+      "title": "The Choir Sovereign",
+      "author": "Old Wen",
+      "unlock": {
+        "type": "secret_found",
+        "secret_id": "ossuary_slab",
+        "hint": "Find the Ossuary Slab"
+      },
+      "text": "The Ossuary Slab lists forty masons, sixty water-carriers, nine cooks, and a single bell-ringer under one date, and the Sovereign keeps singing over the names. Old Wen does not claim the Sovereign was built to keep the dead upright, only that it still sings the hauling song the Acolytes use, and that the name scratched out on the slab is the one the Sovereign seems to be guarding."
+    },
+    {
+      "id": "the_slag_colossus",
+      "topic": "The Kiln Shaft",
+      "title": "The Slag Colossus",
+      "author": "Tallow",
+      "unlock": {
+        "type": "secret_found",
+        "secret_id": "slag_crucible",
+        "hint": "Find the Slag Crucible"
+      },
+      "text": "The Slag Crucible holds a bronze pour abandoned halfway, with a mould beside it the size of a door. Tallow does not claim the Colossus was built to tend the crucibles, only that it still guards the pour, and that the mould was left unfinished because whoever worked there stopped mid-pour and swept the floor before leaving."
+    },
+    {
+      "id": "the_water_carriers_rota",
+      "topic": "The Sluice Vaults",
+      "title": "The Water-Carriers' Rota",
+      "author": "Guild survey notes",
+      "unlock": {
+        "type": "ruin_scouted",
+        "ruin_id": "sluice_vaults",
+        "hint": "Attune the Floor 1 Anchor in The Sluice Vaults"
+      },
+      "text": "The pressure chambers under the Glass Field were worked by water-carriers on a rota, and the cranks were numbered in the order the carriers took them. Nobody has touched those cranks in two hundred years, yet the pipes are still under pressure, which suggests the rota was never actually ended, only abandoned."
+    },
+    {
+      "id": "the_hounds_watch",
+      "topic": "The Kiln Shaft",
+      "title": "The Hounds' Watch",
+      "author": "Tallow",
+      "unlock": {
+        "type": "kill",
+        "kind": "hound",
+        "count": 10,
+        "hint": "Fell 10 Kiln Hounds"
+      },
+      "text": "Kiln Hounds patrol the hot sluice chambers where men could not stay an hour, and they still walk the same beats the First Builders set. Tallow does not claim they were built to guard anything in particular, only that they turn back toward the furnaces whenever they are disturbed, and that their furnace bellies stay warm long after the rooms around them cool."
+    },
+    {
+      "id": "the_fourth_voice",
+      "topic": "The Singing Ossuary",
+      "title": "The Fourth Voice",
+      "author": "Sera",
+      "unlock": {
+        "type": "kill",
+        "kind": "cantor",
+        "count": 10,
+        "hint": "Silence 10 Choir Cantors"
+      },
+      "text": "The lavender stone in the Singing Ossuary resonates in four clear parts, and Sera transcribed the fourth voice after silencing ten Cantors. She does not claim the fourth voice was meant for visitors, only that it sounds like a call to gather, and that the Cantors sing it before they shield the rest of the choir."
     }
   ]
 }

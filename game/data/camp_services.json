@@ -5,9 +5,9 @@
     "member": "metallurgist",
     "name": "Gear Tempering",
     "tab": "TEMPER",
-    "pitch": "Three heats, no more. A fourth and you are holding gravel.",
+    "pitch": "Three heats, no more. A fourth, and you will be holding gravel instead of a blade.",
     "max_level": 3,
-    "weapon_pct": 0.10,
+    "weapon_pct": 0.1,
     "armor_pct": 0.12,
     "gold_per_level": 45,
     "gold_per_item_level": 6,
@@ -17,17 +17,21 @@
     "member": "bone_reader",
     "name": "Affix Reforging",
     "tab": "REFORGE",
-    "pitch": "Every made thing remembers one wrong word. I can take it out. I cannot choose what it says instead.",
+    "pitch": "Every made thing remembers one wrong word. I can take it out, but I cannot choose what it says instead.",
     "gold_base": 30,
     "gold_per_item_level": 6,
-    "shards": { "magic": 3, "rare": 5, "unique": 8 }
+    "shards": {
+      "magic": 3,
+      "rare": 5,
+      "unique": 8
+    }
   },
   "survey_chart": {
     "member": "cartographer",
     "name": "Survey Chart",
     "tab": "CHARTS",
-    "pitch": "One floor, drawn before you stand on it. I do not draw what is hidden, only what is there.",
-    "description": "Reveals every room, shrine and chest on the next charted floor you enter. Hidden relics stay hidden.",
+    "pitch": "One floor, drawn before you stand on it. I draw what is there, and I do not draw what is hidden.",
+    "description": "Reveals every room, shrine and chest on the next charted floor you enter. Hidden relics stay hidden, because I have not seen them.",
     "gold": 60
   },
   "blessings": [
@@ -37,13 +41,19 @@
       "name": "Masonry Ward",
       "short_label": "WARD",
       "tab": "BLESSING",
-      "pitch": "I will mark you the way we mark a wall that has to stand. Try to behave like one.",
+      "pitch": "I will mark you the way we mark a wall that has to stand, and then I will expect you to behave like one.",
       "color_hex": "#ffb454",
       "gold": 75,
-      "description": "+18% Armor and +15% maximum health for the delve.",
+      "description": "+18% Armor and +15% maximum health for the whole delve.",
       "modifiers": [
-        { "key": "damage_taken_pct", "value": -0.18 },
-        { "key": "max_health_pct", "value": 0.15 }
+        {
+          "key": "damage_taken_pct",
+          "value": -0.18
+        },
+        {
+          "key": "max_health_pct",
+          "value": 0.15
+        }
       ]
     },
     {
@@ -57,8 +67,14 @@
       "gold": 70,
       "description": "+25% energy regeneration and +12% movement speed for the delve.",
       "modifiers": [
-        { "key": "energy_regen_pct", "value": 0.25 },
-        { "key": "move_speed_pct", "value": 0.12 }
+        {
+          "key": "energy_regen_pct",
+          "value": 0.25
+        },
+        {
+          "key": "move_speed_pct",
+          "value": 0.12
+        }
       ]
     }
   ],
@@ -66,8 +82,8 @@
     "member": "tonic_brewer",
     "name": "Field Still",
     "tab": "FIELD STILL",
-    "pitch": "One more flask in every pack. I tasted it first. You are welcome.",
-    "description": "While Ibbet works at camp you carry one more Health Flask.",
+    "pitch": "One more flask in every pack. I tasted it first, and you are welcome to try it too.",
+    "description": "While Ibbet works at camp, you carry one more Health Flask, because she brews the extra one herself.",
     "extra_health_flasks": 1
   }
 }

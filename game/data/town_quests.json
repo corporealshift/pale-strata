@@ -14,18 +14,35 @@
       "npc": "orin",
       "name": "Echoes in the Dry Channel",
       "brief": "There is a second channel under the eastern overlook, and on still nights it repeats what is said in the town square. Last night it repeated something nobody had said. Chart the first floor of the cistern it runs into, and write down anything you hear before you answer it.",
-      "objective": { "type": "scout", "ruin": "collapsed_cistern", "count": 1, "text": "Survey Floor 1 of the Collapsed Cistern" },
+      "objective": {
+        "type": "scout",
+        "ruin": "collapsed_cistern",
+        "count": 1,
+        "text": "Survey Floor 1 of the Collapsed Cistern"
+      },
       "thanks": "So those echoes were counting down the whole time, not talking. That's honestly a lot more worrying than I hoped.",
-      "reward": { "gold": 140, "shards": 5, "feat_points": 1 }
+      "reward": {
+        "gold": 140,
+        "shards": 5,
+        "feat_points": 1
+      }
     },
     {
       "id": "clean_ore_from_the_ridge",
       "npc": "sera",
       "name": "Clean Ore from the Ridge",
       "brief": "The ore they cart down to me now is half chalk, so it just goes dead under the hammer. The metal you pull off the ridge still has a clean ring to it. If you break down whatever spare gear you don't need, I'll be able to use the shards right here at the forge.",
-      "objective": { "type": "salvage", "count": 6, "text": "Salvage gear for clean ore" },
+      "objective": {
+        "type": "salvage",
+        "count": 6,
+        "text": "Salvage gear for clean ore"
+      },
       "thanks": "Listen to how clean that rings when I tap it - that's real ore, not the chalky stuff we've been stuck with. Thanks for hauling it in.",
-      "reward": { "gold": 60, "shards": 8, "gear": "magic" }
+      "reward": {
+        "gold": 60,
+        "shards": 8,
+        "gear": "magic"
+      }
     },
     {
       "id": "roadside_scavengers",
@@ -33,12 +50,27 @@
       "name": "Roadside Scavengers",
       "brief": "Three carts went out this week and only two came back, and one of those was barely holding together. Things from the shafts have been coming up onto the Shelf road and tearing into my supply crates. Clear eight of them off for me - I'd say it's for the town, but really it's for the crates.",
       "objective": {
-        "type": "kill", "enemies": ["stalker", "husk"], "count": 8,
-        "places": [{ "ruin": "overworld" }],
+        "type": "kill",
+        "enemies": [
+          "stalker",
+          "husk"
+        ],
+        "count": 8,
+        "places": [
+          {
+            "ruin": "overworld"
+          }
+        ],
         "text": "Clear Stalkers and Husks from the Pale Shelf"
       },
       "thanks": "That should keep the road clear for a few days, at least. My porters already hauled back most of the crates, so here's your pay and a tonic for the road.",
-      "reward": { "gold": 130, "tonic": { "id": "stone_skin", "count": 1 } }
+      "reward": {
+        "gold": 130,
+        "tonic": {
+          "id": "stone_skin",
+          "count": 1
+        }
+      }
     },
     {
       "id": "chalk_root_and_cistern_moss",
@@ -46,15 +78,38 @@
       "name": "Chalk-Root & Cistern Moss",
       "brief": "Half the people in town have a white chalk cough right now, and the only moss that really clears it grows down in the damp around the ruins. If you're heading into the Collapsed Cistern or down to the second floor of the Foundations, scrape off whatever you can from the creatures you clear out.",
       "objective": {
-        "type": "kill", "enemies": ["any"], "count": 14,
+        "type": "kill",
+        "enemies": [
+          "any"
+        ],
+        "count": 14,
         "places": [
-          { "ruin": "collapsed_cistern", "floors": [1, 2] },
-          { "ruin": "chalk_foundations", "floors": [2, 2] }
+          {
+            "ruin": "collapsed_cistern",
+            "floors": [
+              1,
+              2
+            ]
+          },
+          {
+            "ruin": "chalk_foundations",
+            "floors": [
+              2,
+              2
+            ]
+          }
         ],
         "text": "Gather moss from the fallen: the Cistern, or Floor 2"
       },
       "thanks": "It's still nice and fresh, which is exactly what I needed for the next batch of tea. Maybe don't mention where it came from if you're chatting at The Sunken Flask, though.",
-      "reward": { "gold": 80, "shards": 3, "tonic": { "id": "resonance_surge", "count": 2 } }
+      "reward": {
+        "gold": 80,
+        "shards": 3,
+        "tonic": {
+          "id": "resonance_surge",
+          "count": 2
+        }
+      }
     },
     {
       "id": "quiet_the_cellar_tremors",
@@ -62,40 +117,90 @@
       "name": "Quiet the Cellar Tremors",
       "brief": "Every single barrel in my cellar has rattled a hand's width north since the spring thaw, because something down under us is shaking the floorboards. If you can thin out whatever's stomping around on the first two floors, or go take down the big Guardian leading them, I'd really appreciate getting a quiet night's sleep again.",
       "objective": {
-        "type": "kill", "enemies": ["any"], "count": 24,
-        "places": [{ "ruin": "chalk_foundations", "floors": [1, 2] }],
-        "or_guardian": { "ruin": "chalk_foundations", "floor": 4 },
+        "type": "kill",
+        "enemies": [
+          "any"
+        ],
+        "count": 24,
+        "places": [
+          {
+            "ruin": "chalk_foundations",
+            "floors": [
+              1,
+              2
+            ]
+          }
+        ],
+        "or_guardian": {
+          "ruin": "chalk_foundations",
+          "floor": 4
+        },
         "text": "Clear Floors 1-2 of Chalk Foundations, or fell the Floor 4 Guardian"
       },
       "thanks": "I actually slept through the whole night for the first time since spring, and the barrels stayed right where I put them. Here's your reward, and your next mug is on the house.",
-      "reward": { "gold": 180, "shards": 4, "gear": "rare" }
+      "reward": {
+        "gold": 180,
+        "shards": 4,
+        "gear": "rare"
+      }
     },
     {
       "id": "the_downhill_side",
       "npc": "bram",
       "name": "The Downhill Side",
       "brief": "The market square dropped another inch this week, and green copper started pushing up right through the cracks in the stone. I've traded metal my whole life and I've never seen copper grow like a vine. Those bronze monsters down below are tending it like a garden, so clear some of them out for me before my whole stall slides downhill.",
-      "needs": { "act": "act_2" },
+      "needs": {
+        "act": "act_2"
+      },
       "objective": {
-        "type": "kill", "enemies": ["dredger", "colossus"], "count": 10,
-        "places": [{ "ruin": "chalk_foundations", "floors": [5, 8] }],
+        "type": "kill",
+        "enemies": [
+          "dredger",
+          "colossus"
+        ],
+        "count": 10,
+        "places": [
+          {
+            "ruin": "chalk_foundations",
+            "floors": [
+              5,
+              8
+            ]
+          }
+        ],
         "text": "Fell Dredgers and Colossi below Floor 4"
       },
       "thanks": "The shaking finally eased off this morning, and the counter stayed level when I tested it. You have no idea how much of a relief that is - here's your coin.",
-      "reward": { "gold": 340, "shards": 8, "gear": "rare" }
+      "reward": {
+        "gold": 340,
+        "shards": 8,
+        "gear": "rare"
+      }
     },
     {
       "id": "last_orders",
       "npc": "innkeeper",
       "name": "Last Orders",
       "brief": "Half the town is drinking up early and settling their tabs, which in my line of work means folks think the end is coming. I won't pretend to understand what's down at the bottom, so I'm asking you to put it down and walk back through my front door in one piece so everyone here can see that Chalkhead is going to make it.",
-      "needs": { "act": "act_3", "quest": "quiet_the_cellar_tremors" },
+      "needs": {
+        "act": "act_3",
+        "quest": "quiet_the_cellar_tremors"
+      },
       "objective": {
-        "type": "guardian", "ruin": "chalk_foundations", "floor": 8, "count": 1, "fresh": true,
+        "type": "guardian",
+        "ruin": "chalk_foundations",
+        "floor": 8,
+        "count": 1,
+        "fresh": true,
         "text": "Fell the Floor 8 Guardian, and come back"
       },
       "thanks": "Look at that, half the tavern turned around to cheer when you came through the door. Pull up a chair and grab a drink before somebody tries to make a speech.",
-      "reward": { "gold": 500, "shards": 15, "feat_points": 1, "gear": "unique" }
+      "reward": {
+        "gold": 500,
+        "shards": 15,
+        "feat_points": 1,
+        "gear": "unique"
+      }
     },
     {
       "id": "the_map_is_wrong",
@@ -188,6 +293,160 @@
       "reward": {
         "gold": 240,
         "shards": 7
+      }
+    },
+    {
+      "id": "moss_from_the_kiln",
+      "npc": "mira",
+      "name": "Moss From the Kiln",
+      "brief": "The kiln shaft air is dry enough that the usual moss shrivels, but the damp pockets on the first three floors still grow the kind that clears a chalk cough. If you are heading down there, scrape whatever you can from the creatures you clear out and bring it back before it dries.",
+      "objective": {
+        "type": "kill",
+        "enemies": [
+          "any"
+        ],
+        "count": 12,
+        "places": [
+          {
+            "ruin": "kiln_shaft",
+            "floors": [
+              1,
+              3
+            ]
+          }
+        ],
+        "text": "Gather moss in the Kiln Shaft, Floors 1-3"
+      },
+      "thanks": "That is still damp enough for a fresh batch, which is exactly what I needed. Thanks for bringing it up before it dried out.",
+      "reward": {
+        "gold": 90,
+        "shards": 4,
+        "tonic": {
+          "id": "piercing_sight",
+          "count": 1
+        }
+      },
+      "needs": {
+        "quest": "chalk_root_and_cistern_moss"
+      }
+    },
+    {
+      "id": "the_spillway_ledger",
+      "npc": "orin",
+      "name": "The Spillway Ledger",
+      "brief": "The stairs under Moonwell Hollow keep going deeper than any mine we have ever dug, and the old charts do not agree on where they end. Survey the first floor of the Sunken Spillway and write down what the water is doing there, because I would rather have a reading than a guess.",
+      "objective": {
+        "type": "scout",
+        "ruin": "sunken_spillway",
+        "count": 1,
+        "text": "Survey Floor 1 of the Sunken Spillway"
+      },
+      "needs": {
+        "quest": "what_the_sluice_kept"
+      },
+      "thanks": "Thank you for checking it out. I have logged those readings in the Guild register, because the water down there is doing something the charts do not explain.",
+      "reward": {
+        "gold": 280,
+        "shards": 10
+      }
+    },
+    {
+      "id": "salt_on_the_pans",
+      "npc": "bram",
+      "name": "Salt on the Pans",
+      "brief": "Skitterers have been nesting around the salt pans and eating the crust off my wagons before the salt even reaches town. Clear ten of them out of the lower floors of the Sunken Spillway, and I will pay you for the haul, because the salt has to get through.",
+      "objective": {
+        "type": "kill",
+        "enemies": [
+          "skitterer"
+        ],
+        "count": 10,
+        "places": [
+          {
+            "ruin": "sunken_spillway",
+            "floors": [
+              1,
+              3
+            ]
+          }
+        ],
+        "text": "Clear Salt Skitterers from the Sunken Spillway"
+      },
+      "thanks": "That should keep the pans clear for a few days, at least. Here is your pay, and the salt will get through this week.",
+      "reward": {
+        "gold": 150,
+        "shards": 5
+      },
+      "needs": {
+        "quest": "roadside_scavengers"
+      }
+    },
+    {
+      "id": "the_fourth_note",
+      "npc": "sera",
+      "name": "The Fourth Note",
+      "brief": "The ossuary hums in four parts, and the fourth note only comes when a Cantor sings. Take four Cantors down in the Singing Ossuary and bring me the notes they were holding, because I want to hear what the fourth part is actually saying.",
+      "objective": {
+        "type": "kill",
+        "enemies": [
+          "cantor"
+        ],
+        "count": 4,
+        "places": [
+          {
+            "ruin": "singing_ossuary",
+            "floors": [
+              1,
+              5
+            ]
+          }
+        ],
+        "text": "Silence Choir Cantors in the Singing Ossuary"
+      },
+      "thanks": "So the fourth note was a call, not a warning. I will study the notes you brought back, and here is some gear for your trouble.",
+      "reward": {
+        "gold": 170,
+        "shards": 6,
+        "gear": "rare"
+      },
+      "needs": {
+        "quest": "the_ossuary_answers"
+      }
+    },
+    {
+      "id": "quiet_the_spillway",
+      "npc": "innkeeper",
+      "name": "Quiet the Spillway",
+      "brief": "The spillway under Moonwell Hollow keeps shaking the floorboards under my cellar, and I would really appreciate a quiet night. Thin out whatever is stomping around on the first two floors, or take down the big boss on Floor 4, and I will put your next mug on the house.",
+      "objective": {
+        "type": "kill",
+        "enemies": [
+          "any"
+        ],
+        "count": 20,
+        "places": [
+          {
+            "ruin": "sunken_spillway",
+            "floors": [
+              1,
+              2
+            ]
+          }
+        ],
+        "or_guardian": {
+          "ruin": "sunken_spillway",
+          "floor": 4
+        },
+        "text": "Clear Floors 1-2 of the Sunken Spillway, or fell the Floor 4 boss"
+      },
+      "thanks": "I actually slept through the whole night, and the barrels stayed where I put them. Here is your reward, and your next mug is on the house.",
+      "reward": {
+        "gold": 190,
+        "shards": 5,
+        "gear": "rare"
+      },
+      "needs": {
+        "quest": "quiet_the_cellar_tremors"
       }
     }
   ]

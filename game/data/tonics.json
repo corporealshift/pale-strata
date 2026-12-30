@@ -9,10 +9,17 @@
       "duration": 25.0,
       "gold_cost": 30,
       "max_stack": 3,
-      "description": "-30% damage taken & +22% Quake damage for 25s",
+      "description": "-30% damage taken and +22% Quake damage for 25 seconds",
       "modifiers": [
-        {"key": "damage_taken_pct", "value": -0.30},
-        {"key": "damage_pct", "skill_tag": "quake", "value": 0.22}
+        {
+          "key": "damage_taken_pct",
+          "value": -0.3
+        },
+        {
+          "key": "damage_pct",
+          "skill_tag": "quake",
+          "value": 0.22
+        }
       ]
     },
     {
@@ -23,11 +30,21 @@
       "duration": 25.0,
       "gold_cost": 35,
       "max_stack": 3,
-      "description": "+65% energy regen, +25% Harmonic dmg & -20% cooldowns for 25s",
+      "description": "+65% energy regeneration, +25% Harmonic damage, and -20% cooldowns for 25 seconds",
       "modifiers": [
-        {"key": "energy_regen_pct", "value": 0.65},
-        {"key": "damage_pct", "skill_tag": "harmonic", "value": 0.25},
-        {"key": "cooldown_pct", "value": -0.20}
+        {
+          "key": "energy_regen_pct",
+          "value": 0.65
+        },
+        {
+          "key": "damage_pct",
+          "skill_tag": "harmonic",
+          "value": 0.25
+        },
+        {
+          "key": "cooldown_pct",
+          "value": -0.2
+        }
       ]
     },
     {
@@ -38,11 +55,20 @@
       "duration": 25.0,
       "gold_cost": 35,
       "max_stack": 3,
-      "description": "+18% crit chance, +35% crit dmg & +12% move speed for 25s",
+      "description": "+18% critical chance, +35% critical damage, and +12% movement speed for 25 seconds",
       "modifiers": [
-        {"key": "crit_chance", "value": 0.18},
-        {"key": "crit_damage", "value": 0.35},
-        {"key": "move_speed_pct", "value": 0.12}
+        {
+          "key": "crit_chance",
+          "value": 0.18
+        },
+        {
+          "key": "crit_damage",
+          "value": 0.35
+        },
+        {
+          "key": "move_speed_pct",
+          "value": 0.12
+        }
       ]
     },
     {
@@ -53,12 +79,24 @@
       "duration": 45.0,
       "gold_cost": 999,
       "max_stack": 3,
-      "description": "Crucible brew: -22% dmg taken, +20% all dmg, +15% crit & +45% energy regen for 45s",
+      "description": "A crucible brew: -22% damage taken, +20% damage of all kinds, +15% critical chance, and +45% energy regeneration for 45 seconds",
       "modifiers": [
-        {"key": "damage_taken_pct", "value": -0.22},
-        {"key": "damage_pct", "value": 0.20},
-        {"key": "crit_chance", "value": 0.15},
-        {"key": "energy_regen_pct", "value": 0.45}
+        {
+          "key": "damage_taken_pct",
+          "value": -0.22
+        },
+        {
+          "key": "damage_pct",
+          "value": 0.2
+        },
+        {
+          "key": "crit_chance",
+          "value": 0.15
+        },
+        {
+          "key": "energy_regen_pct",
+          "value": 0.45
+        }
       ]
     }
   ]

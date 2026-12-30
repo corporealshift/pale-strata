@@ -8,10 +8,16 @@
         "name": "Serrated Edge",
         "unlock_rank": 2,
         "color_hex": "#e85c4a",
-        "summary": "Hits inflict 35% Bleed over 3s and gain +6% Crit Chance.",
+        "summary": "Hits bleed for 35% over 3 seconds, and your Critical Chance rises by 6%.",
         "modifiers": [
-          {"key": "bleed_on_hit", "value": 0.35},
-          {"key": "crit_chance", "value": 0.06}
+          {
+            "key": "bleed_on_hit",
+            "value": 0.35
+          },
+          {
+            "key": "crit_chance",
+            "value": 0.06
+          }
         ],
         "triggers": []
       },
@@ -20,11 +26,20 @@
         "name": "Quarry Siphon",
         "unlock_rank": 3,
         "color_hex": "#63db8a",
-        "summary": "Restores 3 Health and 3 Energy per enemy hit (-8% damage).",
+        "summary": "Restores 3 Health and 3 Energy per enemy hit, at the cost of 8% less damage.",
         "modifiers": [
-          {"key": "health_on_hit", "value": 3.0},
-          {"key": "energy_on_hit", "value": 3.0},
-          {"key": "damage_pct", "value": -0.08}
+          {
+            "key": "health_on_hit",
+            "value": 3.0
+          },
+          {
+            "key": "energy_on_hit",
+            "value": 3.0
+          },
+          {
+            "key": "damage_pct",
+            "value": -0.08
+          }
         ],
         "triggers": []
       },
@@ -33,12 +48,27 @@
         "name": "Cleaving Tremor",
         "unlock_rank": 5,
         "color_hex": "#ffbe4f",
-        "summary": "+28% reach; every 3rd cast unleashes a staggering shockwave nova.",
+        "summary": "+28% reach, and every third cast unleashes a staggering shockwave nova.",
         "modifiers": [
-          {"key": "range_pct", "value": 0.28}
+          {
+            "key": "range_pct",
+            "value": 0.28
+          }
         ],
         "triggers": [
-          {"on": "cast", "every_nth": 3, "cooldown": 1.0, "effects": [{"type": "nova", "damage": 0.65, "radius": 3.6, "heavy": true}]}
+          {
+            "on": "cast",
+            "every_nth": 3,
+            "cooldown": 1.0,
+            "effects": [
+              {
+                "type": "nova",
+                "damage": 0.65,
+                "radius": 3.6,
+                "heavy": true
+              }
+            ]
+          }
         ]
       }
     ],
@@ -48,13 +78,28 @@
         "name": "Undertow",
         "unlock_rank": 2,
         "color_hex": "#9b82f5",
-        "summary": "Draws nearby foes inward on cast and slows them by 35% (-10% damage).",
+        "summary": "Draws nearby foes inward on cast and slows them by 35%, at the cost of 10% less damage.",
         "modifiers": [
-          {"key": "slow_on_hit", "value": 0.35},
-          {"key": "damage_pct", "value": -0.10}
+          {
+            "key": "slow_on_hit",
+            "value": 0.35
+          },
+          {
+            "key": "damage_pct",
+            "value": -0.1
+          }
         ],
         "triggers": [
-          {"on": "cast", "cooldown": 1.5, "effects": [{"type": "pull", "radius": 5.2}]}
+          {
+            "on": "cast",
+            "cooldown": 1.5,
+            "effects": [
+              {
+                "type": "pull",
+                "radius": 5.2
+              }
+            ]
+          }
         ]
       },
       {
@@ -62,10 +107,16 @@
         "name": "Cracked Seam",
         "unlock_rank": 3,
         "color_hex": "#ff6e42",
-        "summary": "Sunders armor (+22% damage taken) and echoes for 40% damage after a beat.",
+        "summary": "Sunders armor so the target takes 22% more damage, and echoes for 40% damage after a beat.",
         "modifiers": [
-          {"key": "sunder_on_hit", "value": 0.22},
-          {"key": "echo", "value": 0.40}
+          {
+            "key": "sunder_on_hit",
+            "value": 0.22
+          },
+          {
+            "key": "echo",
+            "value": 0.4
+          }
         ],
         "triggers": []
       },
@@ -74,13 +125,29 @@
         "name": "Bedrock Eruption",
         "unlock_rank": 5,
         "color_hex": "#ffaa38",
-        "summary": "+20% reach and raises a 2-pulse Seismic Pillar where it strikes (+15% cooldown).",
+        "summary": "+20% reach, and raises a 2-pulse Seismic Pillar where it strikes, at the cost of 15% longer cooldown.",
         "modifiers": [
-          {"key": "range_pct", "value": 0.20},
-          {"key": "cooldown_pct", "value": 0.15}
+          {
+            "key": "range_pct",
+            "value": 0.2
+          },
+          {
+            "key": "cooldown_pct",
+            "value": 0.15
+          }
         ],
         "triggers": [
-          {"on": "hit", "cooldown": 2.0, "effects": [{"type": "pillar", "damage": 0.55, "count": 2}]}
+          {
+            "on": "hit",
+            "cooldown": 2.0,
+            "effects": [
+              {
+                "type": "pillar",
+                "damage": 0.55,
+                "count": 2
+              }
+            ]
+          }
         ]
       }
     ],
@@ -92,10 +159,24 @@
         "color_hex": "#d99254",
         "summary": "Hits taken while guarding release a bleeding counter-nova.",
         "modifiers": [
-          {"key": "damage_pct", "value": 0.25}
+          {
+            "key": "damage_pct",
+            "value": 0.25
+          }
         ],
         "triggers": [
-          {"on": "guarded_hit", "cooldown": 1.2, "effects": [{"type": "nova", "damage": 0.75, "radius": 3.4, "bleed": 0.4}]}
+          {
+            "on": "guarded_hit",
+            "cooldown": 1.2,
+            "effects": [
+              {
+                "type": "nova",
+                "damage": 0.75,
+                "radius": 3.4,
+                "bleed": 0.4
+              }
+            ]
+          }
         ]
       },
       {
@@ -103,12 +184,24 @@
         "name": "Stone Breath",
         "unlock_rank": 3,
         "color_hex": "#6fe6b8",
-        "summary": "Guarding lasts 1.2s longer and restores 12% Max Health on cast.",
+        "summary": "Guarding lasts 1.2 seconds longer, and casting restores 12% of your maximum Health.",
         "modifiers": [
-          {"key": "guard_seconds", "value": 1.2}
+          {
+            "key": "guard_seconds",
+            "value": 1.2
+          }
         ],
         "triggers": [
-          {"on": "guard", "cooldown": 4.0, "effects": [{"type": "refund", "health_part": 0.12}]}
+          {
+            "on": "guard",
+            "cooldown": 4.0,
+            "effects": [
+              {
+                "type": "refund",
+                "health_part": 0.12
+              }
+            ]
+          }
         ]
       },
       {
@@ -116,12 +209,24 @@
         "name": "Unyielding Ward",
         "unlock_rank": 5,
         "color_hex": "#92c4ff",
-        "summary": "Absorbs 1 full hit cleanly as a Ward and cuts Iron Brace cooldown by 20%.",
+        "summary": "Absorbs 1 full hit cleanly as a Ward, and cuts Iron Brace cooldown by 20%.",
         "modifiers": [
-          {"key": "cooldown_pct", "value": -0.20}
+          {
+            "key": "cooldown_pct",
+            "value": -0.2
+          }
         ],
         "triggers": [
-          {"on": "guard", "cooldown": 4.0, "effects": [{"type": "ward", "hits": 1}]}
+          {
+            "on": "guard",
+            "cooldown": 4.0,
+            "effects": [
+              {
+                "type": "ward",
+                "hits": 1
+              }
+            ]
+          }
         ]
       }
     ],
@@ -133,10 +238,22 @@
         "color_hex": "#d6b0ff",
         "summary": "Pulls enemies into the spin and widens reach by 22%.",
         "modifiers": [
-          {"key": "range_pct", "value": 0.22}
+          {
+            "key": "range_pct",
+            "value": 0.22
+          }
         ],
         "triggers": [
-          {"on": "cast", "cooldown": 1.5, "effects": [{"type": "pull", "radius": 4.8}]}
+          {
+            "on": "cast",
+            "cooldown": 1.5,
+            "effects": [
+              {
+                "type": "pull",
+                "radius": 4.8
+              }
+            ]
+          }
         ]
       },
       {
@@ -146,8 +263,14 @@
         "color_hex": "#f26052",
         "summary": "Inflicts 45% Bleed and heals 4 Health per enemy struck.",
         "modifiers": [
-          {"key": "bleed_on_hit", "value": 0.45},
-          {"key": "health_on_hit", "value": 4.0}
+          {
+            "key": "bleed_on_hit",
+            "value": 0.45
+          },
+          {
+            "key": "health_on_hit",
+            "value": 4.0
+          }
         ],
         "triggers": []
       },
@@ -156,12 +279,24 @@
         "name": "Quarry Tempest",
         "unlock_rank": 5,
         "color_hex": "#ffd35c",
-        "summary": "Triggers a second echo spin for 50% damage and refunds 8 Energy per kill.",
+        "summary": "Triggers a second echo spin for 50% damage, and refunds 8 Energy per kill.",
         "modifiers": [
-          {"key": "echo", "value": 0.50}
+          {
+            "key": "echo",
+            "value": 0.5
+          }
         ],
         "triggers": [
-          {"on": "kill", "cooldown": 0.4, "effects": [{"type": "refund", "energy": 8}]}
+          {
+            "on": "kill",
+            "cooldown": 0.4,
+            "effects": [
+              {
+                "type": "refund",
+                "energy": 8
+              }
+            ]
+          }
         ]
       }
     ],
@@ -173,10 +308,23 @@
         "color_hex": "#70e8ff",
         "summary": "Hits chain resonant shrapnel to 2 nearby foes.",
         "modifiers": [
-          {"key": "range_pct", "value": 0.18}
+          {
+            "key": "range_pct",
+            "value": 0.18
+          }
         ],
         "triggers": [
-          {"on": "hit", "cooldown": 1.2, "effects": [{"type": "chain", "damage": 0.50, "jumps": 2}]}
+          {
+            "on": "hit",
+            "cooldown": 1.2,
+            "effects": [
+              {
+                "type": "chain",
+                "damage": 0.5,
+                "jumps": 2
+              }
+            ]
+          }
         ]
       },
       {
@@ -184,10 +332,16 @@
         "name": "Execution Spike",
         "unlock_rank": 3,
         "color_hex": "#ff6a4f",
-        "summary": "+40% execute damage vs staggered/wounded foes and +12% Crit Chance.",
+        "summary": "+40% execute damage against staggered or wounded foes, and +12% Critical Chance.",
         "modifiers": [
-          {"key": "execute_pct", "value": 0.40},
-          {"key": "crit_chance", "value": 0.12}
+          {
+            "key": "execute_pct",
+            "value": 0.4
+          },
+          {
+            "key": "crit_chance",
+            "value": 0.12
+          }
         ],
         "triggers": []
       },
@@ -196,11 +350,20 @@
         "name": "Double Upheaval",
         "unlock_rank": 5,
         "color_hex": "#ffba42",
-        "summary": "Echoes for 55% damage and sunders armor by 20% (+15% energy cost).",
+        "summary": "Echoes for 55% damage and sunders armor by 20%, at the cost of 15% more energy.",
         "modifiers": [
-          {"key": "echo", "value": 0.55},
-          {"key": "sunder_on_hit", "value": 0.20},
-          {"key": "energy_cost_pct", "value": 0.15}
+          {
+            "key": "echo",
+            "value": 0.55
+          },
+          {
+            "key": "sunder_on_hit",
+            "value": 0.2
+          },
+          {
+            "key": "energy_cost_pct",
+            "value": 0.15
+          }
         ],
         "triggers": []
       }
@@ -211,10 +374,16 @@
         "name": "Iron Ram",
         "unlock_rank": 2,
         "color_hex": "#ff8c42",
-        "summary": "+30% charge reach and sunders armor by 22% on impact.",
+        "summary": "+30% charge reach, and sunders armor by 22% on impact.",
         "modifiers": [
-          {"key": "range_pct", "value": 0.30},
-          {"key": "sunder_on_hit", "value": 0.22}
+          {
+            "key": "range_pct",
+            "value": 0.3
+          },
+          {
+            "key": "sunder_on_hit",
+            "value": 0.22
+          }
         ],
         "triggers": []
       },
@@ -223,10 +392,31 @@
         "name": "Bulwark Rush",
         "unlock_rank": 3,
         "color_hex": "#8ec5ff",
-        "summary": "Grants 1 Ward hit and +15% damage reduction for 4s after charging.",
+        "summary": "Grants 1 Ward hit and +15% damage reduction for 4 seconds after charging.",
         "modifiers": [],
         "triggers": [
-          {"on": "cast", "cooldown": 3.0, "effects": [{"type": "ward", "hits": 1}, {"type": "buff", "id": "rune_bulwark_rush", "label": "Rush Guard", "seconds": 4.0, "modifiers": [{"key": "damage_taken_pct", "value": -0.15}]}]}
+          {
+            "on": "cast",
+            "cooldown": 3.0,
+            "effects": [
+              {
+                "type": "ward",
+                "hits": 1
+              },
+              {
+                "type": "buff",
+                "id": "rune_bulwark_rush",
+                "label": "Rush Guard",
+                "seconds": 4.0,
+                "modifiers": [
+                  {
+                    "key": "damage_taken_pct",
+                    "value": -0.15
+                  }
+                ]
+              }
+            ]
+          }
         ]
       },
       {
@@ -234,12 +424,33 @@
         "name": "Avalanche Trample",
         "unlock_rank": 5,
         "color_hex": "#ffcf52",
-        "summary": "Staggering foes cuts Breach Charge cooldown by 2.0s and triggers a 70% nova.",
+        "summary": "Staggering foes cuts Breach Charge cooldown by 2.0 seconds and triggers a 70% nova.",
         "modifiers": [
-          {"key": "damage_pct", "value": 0.18}
+          {
+            "key": "damage_pct",
+            "value": 0.18
+          }
         ],
         "triggers": [
-          {"on": "stagger", "cooldown": 1.2, "effects": [{"type": "cooldowns", "seconds": 2.0, "skills": ["battering_charge"]}, {"type": "nova", "damage": 0.70, "radius": 3.8, "heavy": true}]}
+          {
+            "on": "stagger",
+            "cooldown": 1.2,
+            "effects": [
+              {
+                "type": "cooldowns",
+                "seconds": 2.0,
+                "skills": [
+                  "battering_charge"
+                ]
+              },
+              {
+                "type": "nova",
+                "damage": 0.7,
+                "radius": 3.8,
+                "heavy": true
+              }
+            ]
+          }
         ]
       }
     ],
@@ -251,8 +462,14 @@
         "color_hex": "#e84848",
         "summary": "Adds 60% Bleed and +12% extra Armor Sunder.",
         "modifiers": [
-          {"key": "bleed_on_hit", "value": 0.60},
-          {"key": "sunder_on_hit", "value": 0.12}
+          {
+            "key": "bleed_on_hit",
+            "value": 0.6
+          },
+          {
+            "key": "sunder_on_hit",
+            "value": 0.12
+          }
         ],
         "triggers": []
       },
@@ -261,12 +478,25 @@
         "name": "Headsman's Toll",
         "unlock_rank": 3,
         "color_hex": "#ff9e4a",
-        "summary": "+40% execute damage; kills refund 50% energy cost and heal 8% Max Health.",
+        "summary": "+40% execute damage; kills refund 50% of the energy cost and heal 8% of your maximum Health.",
         "modifiers": [
-          {"key": "execute_pct", "value": 0.40}
+          {
+            "key": "execute_pct",
+            "value": 0.4
+          }
         ],
         "triggers": [
-          {"on": "kill", "cooldown": 0.8, "effects": [{"type": "refund", "cost_part": 0.50, "health_part": 0.08}]}
+          {
+            "on": "kill",
+            "cooldown": 0.8,
+            "effects": [
+              {
+                "type": "refund",
+                "cost_part": 0.5,
+                "health_part": 0.08
+              }
+            ]
+          }
         ]
       },
       {
@@ -274,13 +504,31 @@
         "name": "World-Breaker",
         "unlock_rank": 5,
         "color_hex": "#ffd04f",
-        "summary": "Crits detonate an 85% heavy shockwave nova around the target (+15% cooldown).",
+        "summary": "Critical hits detonate an 85% heavy shockwave nova around the target, at the cost of 15% longer cooldown.",
         "modifiers": [
-          {"key": "crit_chance", "value": 0.14},
-          {"key": "cooldown_pct", "value": 0.15}
+          {
+            "key": "crit_chance",
+            "value": 0.14
+          },
+          {
+            "key": "cooldown_pct",
+            "value": 0.15
+          }
         ],
         "triggers": [
-          {"on": "crit", "cooldown": 1.5, "effects": [{"type": "nova", "damage": 0.85, "radius": 4.4, "at": "target", "heavy": true}]}
+          {
+            "on": "crit",
+            "cooldown": 1.5,
+            "effects": [
+              {
+                "type": "nova",
+                "damage": 0.85,
+                "radius": 4.4,
+                "at": "target",
+                "heavy": true
+              }
+            ]
+          }
         ]
       }
     ],
@@ -292,10 +540,23 @@
         "color_hex": "#b48eff",
         "summary": "Pulls nearby enemies toward the pillar on placement and slows hits by 35%.",
         "modifiers": [
-          {"key": "slow_on_hit", "value": 0.35}
+          {
+            "key": "slow_on_hit",
+            "value": 0.35
+          }
         ],
         "triggers": [
-          {"on": "cast", "cooldown": 2.0, "effects": [{"type": "pull", "radius": 5.0, "at": "target"}]}
+          {
+            "on": "cast",
+            "cooldown": 2.0,
+            "effects": [
+              {
+                "type": "pull",
+                "radius": 5.0,
+                "at": "target"
+              }
+            ]
+          }
         ]
       },
       {
@@ -305,8 +566,14 @@
         "color_hex": "#ffb54a",
         "summary": "+2 extra shockwave pulses and +20% pulse radius.",
         "modifiers": [
-          {"key": "effect_count", "value": 2},
-          {"key": "range_pct", "value": 0.20}
+          {
+            "key": "effect_count",
+            "value": 2
+          },
+          {
+            "key": "range_pct",
+            "value": 0.2
+          }
         ],
         "triggers": []
       },
@@ -315,11 +582,20 @@
         "name": "Shattering Core",
         "unlock_rank": 5,
         "color_hex": "#ff6e52",
-        "summary": "Pulses sunder armor (+15%) and cuts pillar cooldown by 22%.",
+        "summary": "Pulses sunder armor by 15% and cut pillar cooldown by 22%.",
         "modifiers": [
-          {"key": "sunder_on_hit", "value": 0.15},
-          {"key": "cooldown_pct", "value": -0.22},
-          {"key": "damage_pct", "value": 0.15}
+          {
+            "key": "sunder_on_hit",
+            "value": 0.15
+          },
+          {
+            "key": "cooldown_pct",
+            "value": -0.22
+          },
+          {
+            "key": "damage_pct",
+            "value": 0.15
+          }
         ],
         "triggers": []
       }
@@ -330,10 +606,20 @@
         "name": "Splinter Arc",
         "unlock_rank": 2,
         "color_hex": "#8ff7ff",
-        "summary": "Hits splinter into a chain arc jumping to 1 extra foe (0.6s CD).",
+        "summary": "Hits splinter into a chain arc jumping to 1 extra foe, at most once every 0.6 seconds.",
         "modifiers": [],
         "triggers": [
-          {"on": "hit", "cooldown": 0.6, "effects": [{"type": "chain", "damage": 0.45, "jumps": 1}]}
+          {
+            "on": "hit",
+            "cooldown": 0.6,
+            "effects": [
+              {
+                "type": "chain",
+                "damage": 0.45,
+                "jumps": 1
+              }
+            ]
+          }
         ]
       },
       {
@@ -341,10 +627,16 @@
         "name": "Siphon Chord",
         "unlock_rank": 3,
         "color_hex": "#5cb2ff",
-        "summary": "-30% energy cost and restores 4 Energy per enemy struck.",
+        "summary": "Costs 30% less energy, and restores 4 Energy per enemy struck.",
         "modifiers": [
-          {"key": "energy_cost_pct", "value": -0.30},
-          {"key": "energy_on_hit", "value": 4.0}
+          {
+            "key": "energy_cost_pct",
+            "value": -0.3
+          },
+          {
+            "key": "energy_on_hit",
+            "value": 4.0
+          }
         ],
         "triggers": []
       },
@@ -353,10 +645,16 @@
         "name": "Harmonic Piercer",
         "unlock_rank": 5,
         "color_hex": "#c996ff",
-        "summary": "Sunders armor (+18%) and deals +30% execute damage to wounded/staggered foes.",
+        "summary": "Sunders armor by 18% and deals +30% execute damage to wounded or staggered foes.",
         "modifiers": [
-          {"key": "sunder_on_hit", "value": 0.18},
-          {"key": "execute_pct", "value": 0.30}
+          {
+            "key": "sunder_on_hit",
+            "value": 0.18
+          },
+          {
+            "key": "execute_pct",
+            "value": 0.3
+          }
         ],
         "triggers": []
       }
@@ -369,7 +667,10 @@
         "color_hex": "#66d2ff",
         "summary": "Repeats along the impact zone for 45% echo damage.",
         "modifiers": [
-          {"key": "echo", "value": 0.45}
+          {
+            "key": "echo",
+            "value": 0.45
+          }
         ],
         "triggers": []
       },
@@ -380,9 +681,18 @@
         "color_hex": "#a88cff",
         "summary": "Slows enemies by 45%, reaches 25% farther, and cuts cooldown by 15%.",
         "modifiers": [
-          {"key": "slow_on_hit", "value": 0.45},
-          {"key": "range_pct", "value": 0.25},
-          {"key": "cooldown_pct", "value": -0.15}
+          {
+            "key": "slow_on_hit",
+            "value": 0.45
+          },
+          {
+            "key": "range_pct",
+            "value": 0.25
+          },
+          {
+            "key": "cooldown_pct",
+            "value": -0.15
+          }
         ],
         "triggers": []
       },
@@ -393,10 +703,24 @@
         "color_hex": "#ffcf73",
         "summary": "Hits arc to 2 nearby foes and refund 4 Energy per bounce.",
         "modifiers": [
-          {"key": "damage_pct", "value": 0.15}
+          {
+            "key": "damage_pct",
+            "value": 0.15
+          }
         ],
         "triggers": [
-          {"on": "hit", "cooldown": 1.2, "effects": [{"type": "chain", "damage": 0.50, "jumps": 2, "energy_each": 4.0}]}
+          {
+            "on": "hit",
+            "cooldown": 1.2,
+            "effects": [
+              {
+                "type": "chain",
+                "damage": 0.5,
+                "jumps": 2,
+                "energy_each": 4.0
+              }
+            ]
+          }
         ]
       }
     ],
@@ -406,12 +730,24 @@
         "name": "Prism Shell",
         "unlock_rank": 2,
         "color_hex": "#8ff7e8",
-        "summary": "Adds 1 full Ward absorption hit on cast and extends guard by 1.0s.",
+        "summary": "Adds 1 full Ward absorption hit on cast and extends the guard by 1.0 second.",
         "modifiers": [
-          {"key": "guard_seconds", "value": 1.0}
+          {
+            "key": "guard_seconds",
+            "value": 1.0
+          }
         ],
         "triggers": [
-          {"on": "guard", "cooldown": 4.0, "effects": [{"type": "ward", "hits": 1}]}
+          {
+            "on": "guard",
+            "cooldown": 4.0,
+            "effects": [
+              {
+                "type": "ward",
+                "hits": 1
+              }
+            ]
+          }
         ]
       },
       {
@@ -422,7 +758,18 @@
         "summary": "When struck while guarding, chains a 75% harmonic arc to 3 nearby enemies.",
         "modifiers": [],
         "triggers": [
-          {"on": "guarded_hit", "cooldown": 1.0, "effects": [{"type": "chain", "damage": 0.75, "jumps": 3, "energy_each": 4.0}]}
+          {
+            "on": "guarded_hit",
+            "cooldown": 1.0,
+            "effects": [
+              {
+                "type": "chain",
+                "damage": 0.75,
+                "jumps": 3,
+                "energy_each": 4.0
+              }
+            ]
+          }
         ]
       },
       {
@@ -430,12 +777,37 @@
         "name": "Resonant Clarity",
         "unlock_rank": 5,
         "color_hex": "#ffd670",
-        "summary": "Casting grants +25% Harmonic damage & +25% Energy Regen for 5s.",
+        "summary": "Casting grants +25% Harmonic damage and +25% Energy Regeneration for 5 seconds.",
         "modifiers": [
-          {"key": "cooldown_pct", "value": -0.15}
+          {
+            "key": "cooldown_pct",
+            "value": -0.15
+          }
         ],
         "triggers": [
-          {"on": "guard", "cooldown": 4.0, "effects": [{"type": "buff", "id": "rune_clarity", "label": "Clarity", "seconds": 5.0, "modifiers": [{"key": "damage_pct", "skill_tag": "harmonic", "value": 0.25}, {"key": "energy_regen_pct", "value": 0.25}]}]}
+          {
+            "on": "guard",
+            "cooldown": 4.0,
+            "effects": [
+              {
+                "type": "buff",
+                "id": "rune_clarity",
+                "label": "Clarity",
+                "seconds": 5.0,
+                "modifiers": [
+                  {
+                    "key": "damage_pct",
+                    "skill_tag": "harmonic",
+                    "value": 0.25
+                  },
+                  {
+                    "key": "energy_regen_pct",
+                    "value": 0.25
+                  }
+                ]
+              }
+            ]
+          }
         ]
       }
     ],
@@ -447,10 +819,22 @@
         "color_hex": "#b48aff",
         "summary": "Pulls enemies inward before detonating and expands radius by 20%.",
         "modifiers": [
-          {"key": "range_pct", "value": 0.20}
+          {
+            "key": "range_pct",
+            "value": 0.2
+          }
         ],
         "triggers": [
-          {"on": "cast", "cooldown": 1.5, "effects": [{"type": "pull", "radius": 5.6}]}
+          {
+            "on": "cast",
+            "cooldown": 1.5,
+            "effects": [
+              {
+                "type": "pull",
+                "radius": 5.6
+              }
+            ]
+          }
         ]
       },
       {
@@ -460,8 +844,14 @@
         "color_hex": "#5ce8b0",
         "summary": "Restores 5 Health and 5 Energy for every enemy struck.",
         "modifiers": [
-          {"key": "health_on_hit", "value": 5.0},
-          {"key": "energy_on_hit", "value": 5.0}
+          {
+            "key": "health_on_hit",
+            "value": 5.0
+          },
+          {
+            "key": "energy_on_hit",
+            "value": 5.0
+          }
         ],
         "triggers": []
       },
@@ -472,8 +862,14 @@
         "color_hex": "#7cf8ff",
         "summary": "Echoes a second pulse for 55% damage and sunders armor by 20%.",
         "modifiers": [
-          {"key": "echo", "value": 0.55},
-          {"key": "sunder_on_hit", "value": 0.20}
+          {
+            "key": "echo",
+            "value": 0.55
+          },
+          {
+            "key": "sunder_on_hit",
+            "value": 0.2
+          }
         ],
         "triggers": []
       }
@@ -484,12 +880,24 @@
         "name": "Diamond Facet",
         "unlock_rank": 2,
         "color_hex": "#a8f7ff",
-        "summary": "Grants 2 full Ward hits and lasts 1.2s longer.",
+        "summary": "Grants 2 full Ward hits and lasts 1.2 seconds longer.",
         "modifiers": [
-          {"key": "guard_seconds", "value": 1.2}
+          {
+            "key": "guard_seconds",
+            "value": 1.2
+          }
         ],
         "triggers": [
-          {"on": "guard", "cooldown": 4.0, "effects": [{"type": "ward", "hits": 2}]}
+          {
+            "on": "guard",
+            "cooldown": 4.0,
+            "effects": [
+              {
+                "type": "ward",
+                "hits": 2
+              }
+            ]
+          }
         ]
       },
       {
@@ -500,7 +908,18 @@
         "summary": "When a Ward breaks, unleashes a 110% damage slowing nova.",
         "modifiers": [],
         "triggers": [
-          {"on": "ward_break", "cooldown": 1.5, "effects": [{"type": "nova", "damage": 1.10, "radius": 4.6, "slow": 0.45}]}
+          {
+            "on": "ward_break",
+            "cooldown": 1.5,
+            "effects": [
+              {
+                "type": "nova",
+                "damage": 1.1,
+                "radius": 4.6,
+                "slow": 0.45
+              }
+            ]
+          }
         ]
       },
       {
@@ -508,12 +927,25 @@
         "name": "Mending Prism",
         "unlock_rank": 5,
         "color_hex": "#72f0a8",
-        "summary": "-20% cooldown and restores 14% Max Health & 15 Energy on cast.",
+        "summary": "Cuts cooldown by 20% and restores 14% of your maximum Health and 15 Energy on cast.",
         "modifiers": [
-          {"key": "cooldown_pct", "value": -0.20}
+          {
+            "key": "cooldown_pct",
+            "value": -0.2
+          }
         ],
         "triggers": [
-          {"on": "guard", "cooldown": 4.0, "effects": [{"type": "refund", "health_part": 0.14, "energy": 15}]}
+          {
+            "on": "guard",
+            "cooldown": 4.0,
+            "effects": [
+              {
+                "type": "refund",
+                "health_part": 0.14,
+                "energy": 15
+              }
+            ]
+          }
         ]
       }
     ],
@@ -526,7 +958,18 @@
         "summary": "Leaves behind a 75% damage slowing nova when you blink.",
         "modifiers": [],
         "triggers": [
-          {"on": "dash", "cooldown": 1.5, "effects": [{"type": "nova", "damage": 0.75, "radius": 3.8, "slow": 0.35}]}
+          {
+            "on": "dash",
+            "cooldown": 1.5,
+            "effects": [
+              {
+                "type": "nova",
+                "damage": 0.75,
+                "radius": 3.8,
+                "slow": 0.35
+              }
+            ]
+          }
         ]
       },
       {
@@ -534,12 +977,27 @@
         "name": "Phase Veil",
         "unlock_rank": 3,
         "color_hex": "#c89eff",
-        "summary": "Grants 0.6s untouchable phase window and guarantees your next attack Crits.",
+        "summary": "Grants 0.6 seconds untouchable phase, and guarantees your next attack Crits.",
         "modifiers": [
-          {"key": "cooldown_pct", "value": -0.15}
+          {
+            "key": "cooldown_pct",
+            "value": -0.15
+          }
         ],
         "triggers": [
-          {"on": "dash", "cooldown": 2.0, "effects": [{"type": "invuln", "seconds": 0.6}, {"type": "next_crit"}]}
+          {
+            "on": "dash",
+            "cooldown": 2.0,
+            "effects": [
+              {
+                "type": "invuln",
+                "seconds": 0.6
+              },
+              {
+                "type": "next_crit"
+              }
+            ]
+          }
         ]
       },
       {
@@ -549,10 +1007,27 @@
         "color_hex": "#ffe074",
         "summary": "Blinking chains harmonic lightning to 3 nearby foes and refunds 12 Energy.",
         "modifiers": [
-          {"key": "energy_cost_pct", "value": -0.20}
+          {
+            "key": "energy_cost_pct",
+            "value": -0.2
+          }
         ],
         "triggers": [
-          {"on": "dash", "cooldown": 1.5, "effects": [{"type": "chain", "damage": 0.65, "jumps": 3}, {"type": "refund", "energy": 12}]}
+          {
+            "on": "dash",
+            "cooldown": 1.5,
+            "effects": [
+              {
+                "type": "chain",
+                "damage": 0.65,
+                "jumps": 3
+              },
+              {
+                "type": "refund",
+                "energy": 12
+              }
+            ]
+          }
         ]
       }
     ],
@@ -564,8 +1039,14 @@
         "color_hex": "#66f5ff",
         "summary": "+2 additional chain jumps and +20% jump radius.",
         "modifiers": [
-          {"key": "effect_count", "value": 2},
-          {"key": "range_pct", "value": 0.20}
+          {
+            "key": "effect_count",
+            "value": 2
+          },
+          {
+            "key": "range_pct",
+            "value": 0.2
+          }
         ],
         "triggers": []
       },
@@ -574,10 +1055,16 @@
         "name": "Singing Seams",
         "unlock_rank": 3,
         "color_hex": "#c98eff",
-        "summary": "Sunders armor (+18%) and slows struck enemies by 30%.",
+        "summary": "Sunders armor by 18% and slows struck enemies by 30%.",
         "modifiers": [
-          {"key": "sunder_on_hit", "value": 0.18},
-          {"key": "slow_on_hit", "value": 0.30}
+          {
+            "key": "sunder_on_hit",
+            "value": 0.18
+          },
+          {
+            "key": "slow_on_hit",
+            "value": 0.3
+          }
         ],
         "triggers": []
       },
@@ -586,12 +1073,33 @@
         "name": "Overloaded Chord",
         "unlock_rank": 5,
         "color_hex": "#ffe066",
-        "summary": "Crits trigger a 65% target nova and trim Chain Resonance cooldown by 1.0s.",
+        "summary": "Critical hits trigger a 65% target nova and trim Chain Resonance cooldown by 1.0 second.",
         "modifiers": [
-          {"key": "crit_chance", "value": 0.10}
+          {
+            "key": "crit_chance",
+            "value": 0.1
+          }
         ],
         "triggers": [
-          {"on": "crit", "cooldown": 1.0, "effects": [{"type": "nova", "damage": 0.65, "radius": 3.4, "at": "target"}, {"type": "cooldowns", "seconds": 1.0, "skills": ["chain_resonance"]}]}
+          {
+            "on": "crit",
+            "cooldown": 1.0,
+            "effects": [
+              {
+                "type": "nova",
+                "damage": 0.65,
+                "radius": 3.4,
+                "at": "target"
+              },
+              {
+                "type": "cooldowns",
+                "seconds": 1.0,
+                "skills": [
+                  "chain_resonance"
+                ]
+              }
+            ]
+          }
         ]
       }
     ],
@@ -601,10 +1109,16 @@
         "name": "Deep Well",
         "unlock_rank": 2,
         "color_hex": "#a87eff",
-        "summary": "+30% pull & blast radius and slows foes by 45%.",
+        "summary": "+30% pull and blast radius, and slows foes by 45%.",
         "modifiers": [
-          {"key": "range_pct", "value": 0.30},
-          {"key": "slow_on_hit", "value": 0.45}
+          {
+            "key": "range_pct",
+            "value": 0.3
+          },
+          {
+            "key": "slow_on_hit",
+            "value": 0.45
+          }
         ],
         "triggers": []
       },
@@ -613,10 +1127,16 @@
         "name": "Crushing Silence",
         "unlock_rank": 3,
         "color_hex": "#ff789e",
-        "summary": "+28% damage and sunders armor (+25%) on detonation.",
+        "summary": "+28% damage, and sunders armor by 25% on detonation.",
         "modifiers": [
-          {"key": "damage_pct", "value": 0.28},
-          {"key": "sunder_on_hit", "value": 0.25}
+          {
+            "key": "damage_pct",
+            "value": 0.28
+          },
+          {
+            "key": "sunder_on_hit",
+            "value": 0.25
+          }
         ],
         "triggers": []
       },
@@ -627,10 +1147,27 @@
         "color_hex": "#6fe8ff",
         "summary": "Detonation chains to 3 targets and refunds 35% of the energy spent.",
         "modifiers": [
-          {"key": "cooldown_pct", "value": -0.15}
+          {
+            "key": "cooldown_pct",
+            "value": -0.15
+          }
         ],
         "triggers": [
-          {"on": "hit", "cooldown": 2.0, "effects": [{"type": "chain", "damage": 0.55, "jumps": 3}, {"type": "refund", "cost_part": 0.35}]}
+          {
+            "on": "hit",
+            "cooldown": 2.0,
+            "effects": [
+              {
+                "type": "chain",
+                "damage": 0.55,
+                "jumps": 3
+              },
+              {
+                "type": "refund",
+                "cost_part": 0.35
+              }
+            ]
+          }
         ]
       }
     ],
@@ -640,10 +1177,16 @@
         "name": "Twin Obelisks",
         "unlock_rank": 2,
         "color_hex": "#ffd670",
-        "summary": "Conjures 1 additional Tuning Spire side-by-side (-15% damage per bolt).",
+        "summary": "Conjures 1 additional Tuning Spire side by side, at the cost of 15% less damage per bolt.",
         "modifiers": [
-          {"key": "effect_count", "value": 1},
-          {"key": "damage_pct", "value": -0.15}
+          {
+            "key": "effect_count",
+            "value": 1
+          },
+          {
+            "key": "damage_pct",
+            "value": -0.15
+          }
         ],
         "triggers": []
       },
@@ -652,11 +1195,20 @@
         "name": "Sustained Chord",
         "unlock_rank": 3,
         "color_hex": "#6ee8ff",
-        "summary": "Lasts 3.5s longer, +20% range, and -18% cooldown.",
+        "summary": "Lasts 3.5 seconds longer, reaches 20% farther, and cuts cooldown by 18%.",
         "modifiers": [
-          {"key": "effect_seconds", "value": 3.5},
-          {"key": "range_pct", "value": 0.20},
-          {"key": "cooldown_pct", "value": -0.18}
+          {
+            "key": "effect_seconds",
+            "value": 3.5
+          },
+          {
+            "key": "range_pct",
+            "value": 0.2
+          },
+          {
+            "key": "cooldown_pct",
+            "value": -0.18
+          }
         ],
         "triggers": []
       },
@@ -665,12 +1217,25 @@
         "name": "Storm Monolith",
         "unlock_rank": 5,
         "color_hex": "#c894ff",
-        "summary": "Spire bolts arc to 2 extra foes (1.0s CD) and grant +15% Crit Chance.",
+        "summary": "Spire bolts arc to 2 extra foes, at most once every 1.0 second, and grant +15% Critical Chance.",
         "modifiers": [
-          {"key": "crit_chance", "value": 0.15}
+          {
+            "key": "crit_chance",
+            "value": 0.15
+          }
         ],
         "triggers": [
-          {"on": "hit", "cooldown": 1.0, "effects": [{"type": "chain", "damage": 0.55, "jumps": 2}]}
+          {
+            "on": "hit",
+            "cooldown": 1.0,
+            "effects": [
+              {
+                "type": "chain",
+                "damage": 0.55,
+                "jumps": 2
+              }
+            ]
+          }
         ]
       }
     ],
@@ -680,10 +1245,16 @@
         "name": "Rip-Hook",
         "unlock_rank": 2,
         "color_hex": "#e8685a",
-        "summary": "Bolts inflict 45% Bleed over 3s and slow targets by 25%.",
+        "summary": "Bolts bleed for 45% over 3 seconds and slow targets by 25%.",
         "modifiers": [
-          {"key": "bleed_on_hit", "value": 0.45},
-          {"key": "slow_on_hit", "value": 0.25}
+          {
+            "key": "bleed_on_hit",
+            "value": 0.45
+          },
+          {
+            "key": "slow_on_hit",
+            "value": 0.25
+          }
         ],
         "triggers": []
       },
@@ -692,12 +1263,25 @@
         "name": "Ricochet Feather",
         "unlock_rank": 3,
         "color_hex": "#9ef078",
-        "summary": "Critical hits loose an extra homing bolt for 65% damage (0.6s CD).",
+        "summary": "Critical hits loose an extra homing bolt for 65% damage, at most once every 0.6 seconds.",
         "modifiers": [
-          {"key": "crit_chance", "value": 0.05}
+          {
+            "key": "crit_chance",
+            "value": 0.05
+          }
         ],
         "triggers": [
-          {"on": "crit", "cooldown": 0.6, "effects": [{"type": "bolts", "count": 1, "damage": 0.65}]}
+          {
+            "on": "crit",
+            "cooldown": 0.6,
+            "effects": [
+              {
+                "type": "bolts",
+                "count": 1,
+                "damage": 0.65
+              }
+            ]
+          }
         ]
       },
       {
@@ -705,12 +1289,24 @@
         "name": "Deadeye Notch",
         "unlock_rank": 5,
         "color_hex": "#ffe066",
-        "summary": "+12% Crit Chance, +22% range, and +25% execute damage (+12% cooldown).",
+        "summary": "+12% Critical Chance, +22% range, and +25% execute damage, at the cost of 12% longer cooldown.",
         "modifiers": [
-          {"key": "crit_chance", "value": 0.12},
-          {"key": "range_pct", "value": 0.22},
-          {"key": "execute_pct", "value": 0.25},
-          {"key": "cooldown_pct", "value": 0.12}
+          {
+            "key": "crit_chance",
+            "value": 0.12
+          },
+          {
+            "key": "range_pct",
+            "value": 0.22
+          },
+          {
+            "key": "execute_pct",
+            "value": 0.25
+          },
+          {
+            "key": "cooldown_pct",
+            "value": 0.12
+          }
         ],
         "triggers": []
       }
@@ -721,10 +1317,16 @@
         "name": "Barbed Wire",
         "unlock_rank": 2,
         "color_hex": "#e8705e",
-        "summary": "Snared enemies bleed for 55% damage and take 18% more damage (Sunder).",
+        "summary": "Snared enemies bleed for 55% damage and take 18% more damage from Sunder.",
         "modifiers": [
-          {"key": "bleed_on_hit", "value": 0.55},
-          {"key": "sunder_on_hit", "value": 0.18}
+          {
+            "key": "bleed_on_hit",
+            "value": 0.55
+          },
+          {
+            "key": "sunder_on_hit",
+            "value": 0.18
+          }
         ],
         "triggers": []
       },
@@ -733,12 +1335,25 @@
         "name": "Pitfall Pull",
         "unlock_rank": 3,
         "color_hex": "#8ae0b8",
-        "summary": "Yanks nearby foes into the snare center and slows by 50%.",
+        "summary": "Yanks nearby foes into the snare center and slows them by 50%.",
         "modifiers": [
-          {"key": "slow_on_hit", "value": 0.50}
+          {
+            "key": "slow_on_hit",
+            "value": 0.5
+          }
         ],
         "triggers": [
-          {"on": "cast", "cooldown": 1.5, "effects": [{"type": "pull", "radius": 4.8, "at": "target"}]}
+          {
+            "on": "cast",
+            "cooldown": 1.5,
+            "effects": [
+              {
+                "type": "pull",
+                "radius": 4.8,
+                "at": "target"
+              }
+            ]
+          }
         ]
       },
       {
@@ -748,10 +1363,24 @@
         "color_hex": "#ffaa44",
         "summary": "Drops an armed Shale Mine inside the snare and trims cooldown by 18%.",
         "modifiers": [
-          {"key": "cooldown_pct", "value": -0.18}
+          {
+            "key": "cooldown_pct",
+            "value": -0.18
+          }
         ],
         "triggers": [
-          {"on": "cast", "cooldown": 2.0, "effects": [{"type": "mines", "count": 1, "damage": 0.80, "at": "target"}]}
+          {
+            "on": "cast",
+            "cooldown": 2.0,
+            "effects": [
+              {
+                "type": "mines",
+                "count": 1,
+                "damage": 0.8,
+                "at": "target"
+              }
+            ]
+          }
         ]
       }
     ],
@@ -761,10 +1390,31 @@
         "name": "Ghost Step",
         "unlock_rank": 2,
         "color_hex": "#7ef0d6",
-        "summary": "Grants 0.55s untouchable dodge window and +20% Move Speed for 3s.",
+        "summary": "Grants a 0.55 second untouchable dodge window and +20% Move Speed for 3 seconds.",
         "modifiers": [],
         "triggers": [
-          {"on": "dash", "cooldown": 1.5, "effects": [{"type": "invuln", "seconds": 0.55}, {"type": "buff", "id": "rune_ghost_step", "label": "Fleet", "seconds": 3.0, "modifiers": [{"key": "move_speed_pct", "value": 0.20}]}]}
+          {
+            "on": "dash",
+            "cooldown": 1.5,
+            "effects": [
+              {
+                "type": "invuln",
+                "seconds": 0.55
+              },
+              {
+                "type": "buff",
+                "id": "rune_ghost_step",
+                "label": "Fleet",
+                "seconds": 3.0,
+                "modifiers": [
+                  {
+                    "key": "move_speed_pct",
+                    "value": 0.2
+                  }
+                ]
+              }
+            ]
+          }
         ]
       },
       {
@@ -772,10 +1422,23 @@
         "name": "Parting Shot",
         "unlock_rank": 3,
         "color_hex": "#c8eb78",
-        "summary": "Fires 2 homing bolts as you dash and guarantees your next attack Crits.",
+        "summary": "Fires 2 homing bolts as you dash, and guarantees your next attack Crits.",
         "modifiers": [],
         "triggers": [
-          {"on": "dash", "cooldown": 1.5, "effects": [{"type": "bolts", "count": 2, "damage": 0.65}, {"type": "next_crit"}]}
+          {
+            "on": "dash",
+            "cooldown": 1.5,
+            "effects": [
+              {
+                "type": "bolts",
+                "count": 2,
+                "damage": 0.65
+              },
+              {
+                "type": "next_crit"
+              }
+            ]
+          }
         ]
       },
       {
@@ -785,10 +1448,23 @@
         "color_hex": "#ffad4f",
         "summary": "Leaves a blasting mine behind you and cuts Chalk-Step cooldown by 22%.",
         "modifiers": [
-          {"key": "cooldown_pct", "value": -0.22}
+          {
+            "key": "cooldown_pct",
+            "value": -0.22
+          }
         ],
         "triggers": [
-          {"on": "dash", "cooldown": 2.0, "effects": [{"type": "mines", "count": 1, "damage": 0.85}]}
+          {
+            "on": "dash",
+            "cooldown": 2.0,
+            "effects": [
+              {
+                "type": "mines",
+                "count": 1,
+                "damage": 0.85
+              }
+            ]
+          }
         ]
       }
     ],
@@ -798,10 +1474,16 @@
         "name": "Hunter's Fan",
         "unlock_rank": 2,
         "color_hex": "#a4ed74",
-        "summary": "+12% Crit Chance and +25% bolt range.",
+        "summary": "+12% Critical Chance and +25% bolt range.",
         "modifiers": [
-          {"key": "crit_chance", "value": 0.12},
-          {"key": "range_pct", "value": 0.25}
+          {
+            "key": "crit_chance",
+            "value": 0.12
+          },
+          {
+            "key": "range_pct",
+            "value": 0.25
+          }
         ],
         "triggers": []
       },
@@ -812,9 +1494,18 @@
         "color_hex": "#72e0ff",
         "summary": "Slows targets by 40%, bleeds for 40%, and costs 20% less Energy.",
         "modifiers": [
-          {"key": "slow_on_hit", "value": 0.40},
-          {"key": "bleed_on_hit", "value": 0.40},
-          {"key": "energy_cost_pct", "value": -0.20}
+          {
+            "key": "slow_on_hit",
+            "value": 0.4
+          },
+          {
+            "key": "bleed_on_hit",
+            "value": 0.4
+          },
+          {
+            "key": "energy_cost_pct",
+            "value": -0.2
+          }
         ],
         "triggers": []
       },
@@ -823,12 +1514,32 @@
         "name": "Follow-Up Salvo",
         "unlock_rank": 5,
         "color_hex": "#ffd85c",
-        "summary": "Crits loose 2 extra homing bolts and trim Volley Shot cooldown by 1.2s.",
+        "summary": "Critical hits loose 2 extra homing bolts and trim Volley Shot cooldown by 1.2 seconds.",
         "modifiers": [
-          {"key": "damage_pct", "value": 0.15}
+          {
+            "key": "damage_pct",
+            "value": 0.15
+          }
         ],
         "triggers": [
-          {"on": "crit", "cooldown": 1.0, "effects": [{"type": "bolts", "count": 2, "damage": 0.60}, {"type": "cooldowns", "seconds": 1.2, "skills": ["volley_shot"]}]}
+          {
+            "on": "crit",
+            "cooldown": 1.0,
+            "effects": [
+              {
+                "type": "bolts",
+                "count": 2,
+                "damage": 0.6
+              },
+              {
+                "type": "cooldowns",
+                "seconds": 1.2,
+                "skills": [
+                  "volley_shot"
+                ]
+              }
+            ]
+          }
         ]
       }
     ],
@@ -840,8 +1551,14 @@
         "color_hex": "#e86454",
         "summary": "Inflicts 60% Bleed and slows enemies by 50%.",
         "modifiers": [
-          {"key": "bleed_on_hit", "value": 0.60},
-          {"key": "slow_on_hit", "value": 0.50}
+          {
+            "key": "bleed_on_hit",
+            "value": 0.6
+          },
+          {
+            "key": "slow_on_hit",
+            "value": 0.5
+          }
         ],
         "triggers": []
       },
@@ -850,10 +1567,16 @@
         "name": "Shrapnel Ring",
         "unlock_rank": 3,
         "color_hex": "#ffb34a",
-        "summary": "+30% radius and echoes a second spiky burst for 50% damage.",
+        "summary": "+30% radius, and echoes a second spiky burst for 50% damage.",
         "modifiers": [
-          {"key": "range_pct", "value": 0.30},
-          {"key": "echo", "value": 0.50}
+          {
+            "key": "range_pct",
+            "value": 0.3
+          },
+          {
+            "key": "echo",
+            "value": 0.5
+          }
         ],
         "triggers": []
       },
@@ -864,10 +1587,23 @@
         "color_hex": "#8ee8b0",
         "summary": "Plants a bonus blasting mine on cast and reduces cooldown by 25%.",
         "modifiers": [
-          {"key": "cooldown_pct", "value": -0.25}
+          {
+            "key": "cooldown_pct",
+            "value": -0.25
+          }
         ],
         "triggers": [
-          {"on": "cast", "cooldown": 2.0, "effects": [{"type": "mines", "count": 1, "damage": 0.85}]}
+          {
+            "on": "cast",
+            "cooldown": 2.0,
+            "effects": [
+              {
+                "type": "mines",
+                "count": 1,
+                "damage": 0.85
+              }
+            ]
+          }
         ]
       }
     ],
@@ -877,10 +1613,16 @@
         "name": "Armor-Piercer",
         "unlock_rank": 2,
         "color_hex": "#ff8c52",
-        "summary": "Sunders armor (+28%) and deals +35% execute damage.",
+        "summary": "Sunders armor by 28% and deals +35% execute damage.",
         "modifiers": [
-          {"key": "sunder_on_hit", "value": 0.28},
-          {"key": "execute_pct", "value": 0.35}
+          {
+            "key": "sunder_on_hit",
+            "value": 0.28
+          },
+          {
+            "key": "execute_pct",
+            "value": 0.35
+          }
         ],
         "triggers": []
       },
@@ -891,10 +1633,23 @@
         "color_hex": "#90f2ff",
         "summary": "Hits burst into 2 homing shrapnel bolts and extend reach by 25%.",
         "modifiers": [
-          {"key": "range_pct", "value": 0.25}
+          {
+            "key": "range_pct",
+            "value": 0.25
+          }
         ],
         "triggers": [
-          {"on": "hit", "cooldown": 1.0, "effects": [{"type": "bolts", "count": 2, "damage": 0.55}]}
+          {
+            "on": "hit",
+            "cooldown": 1.0,
+            "effects": [
+              {
+                "type": "bolts",
+                "count": 2,
+                "damage": 0.55
+              }
+            ]
+          }
         ]
       },
       {
@@ -902,12 +1657,31 @@
         "name": "Clean Kill",
         "unlock_rank": 5,
         "color_hex": "#ffe066",
-        "summary": "+15% Crit Chance; kills reset 60% of cooldown and restore 18 Energy.",
+        "summary": "+15% Critical Chance; kills reset 60% of cooldown and restore 18 Energy.",
         "modifiers": [
-          {"key": "crit_chance", "value": 0.15}
+          {
+            "key": "crit_chance",
+            "value": 0.15
+          }
         ],
         "triggers": [
-          {"on": "kill", "cooldown": 0.8, "effects": [{"type": "cooldowns", "seconds": 3.0, "skills": ["shatter_lance"]}, {"type": "refund", "energy": 18}]}
+          {
+            "on": "kill",
+            "cooldown": 0.8,
+            "effects": [
+              {
+                "type": "cooldowns",
+                "seconds": 3.0,
+                "skills": [
+                  "shatter_lance"
+                ]
+              },
+              {
+                "type": "refund",
+                "energy": 18
+              }
+            ]
+          }
         ]
       }
     ],
@@ -919,8 +1693,14 @@
         "color_hex": "#ffb84d",
         "summary": "Mines arm instantly and gain +25% blast radius.",
         "modifiers": [
-          {"key": "instant_arm", "value": 1.0},
-          {"key": "range_pct", "value": 0.25}
+          {
+            "key": "instant_arm",
+            "value": 1.0
+          },
+          {
+            "key": "range_pct",
+            "value": 0.25
+          }
         ],
         "triggers": []
       },
@@ -929,10 +1709,16 @@
         "name": "Cluster Satchel",
         "unlock_rank": 3,
         "color_hex": "#ff7048",
-        "summary": "Throws 1 additional Shale Mine per cast (-12% damage per mine).",
+        "summary": "Throws 1 additional Shale Mine per cast, at the cost of 12% less damage per mine.",
         "modifiers": [
-          {"key": "effect_count", "value": 1},
-          {"key": "damage_pct", "value": -0.12}
+          {
+            "key": "effect_count",
+            "value": 1
+          },
+          {
+            "key": "damage_pct",
+            "value": -0.12
+          }
         ],
         "triggers": []
       },
@@ -941,13 +1727,30 @@
         "name": "Nail Bomb",
         "unlock_rank": 5,
         "color_hex": "#f2586a",
-        "summary": "Blasts inflict 60% Bleed and fire 3 homing shrapnel bolts outward.",
+        "summary": "Blasts bleed for 60% and fire 3 homing shrapnel bolts outward.",
         "modifiers": [
-          {"key": "bleed_on_hit", "value": 0.60},
-          {"key": "crit_chance", "value": 0.10}
+          {
+            "key": "bleed_on_hit",
+            "value": 0.6
+          },
+          {
+            "key": "crit_chance",
+            "value": 0.1
+          }
         ],
         "triggers": [
-          {"on": "hit", "cooldown": 1.5, "effects": [{"type": "bolts", "count": 3, "damage": 0.50, "bleed": 0.35}]}
+          {
+            "on": "hit",
+            "cooldown": 1.5,
+            "effects": [
+              {
+                "type": "bolts",
+                "count": 3,
+                "damage": 0.5,
+                "bleed": 0.35
+              }
+            ]
+          }
         ]
       }
     ],
@@ -957,11 +1760,20 @@
         "name": "Serrated Hook",
         "unlock_rank": 2,
         "color_hex": "#e86e60",
-        "summary": "Inflicts 50% Bleed, sunders armor (+20%), and deals +22% damage.",
+        "summary": "Inflicts 50% Bleed, sunders armor by 20%, and deals +22% damage.",
         "modifiers": [
-          {"key": "bleed_on_hit", "value": 0.50},
-          {"key": "sunder_on_hit", "value": 0.20},
-          {"key": "damage_pct", "value": 0.22}
+          {
+            "key": "bleed_on_hit",
+            "value": 0.5
+          },
+          {
+            "key": "sunder_on_hit",
+            "value": 0.2
+          },
+          {
+            "key": "damage_pct",
+            "value": 0.22
+          }
         ],
         "triggers": []
       },
@@ -970,12 +1782,27 @@
         "name": "Rope Acrobat",
         "unlock_rank": 3,
         "color_hex": "#7ef0c8",
-        "summary": "Grants 0.6s untouchable vault, -20% cooldown, and guarantees next Crit.",
+        "summary": "Grants a 0.6 second untouchable vault, cuts cooldown by 20%, and guarantees your next Crit.",
         "modifiers": [
-          {"key": "cooldown_pct", "value": -0.20}
+          {
+            "key": "cooldown_pct",
+            "value": -0.2
+          }
         ],
         "triggers": [
-          {"on": "dash", "cooldown": 1.5, "effects": [{"type": "invuln", "seconds": 0.6}, {"type": "next_crit"}]}
+          {
+            "on": "dash",
+            "cooldown": 1.5,
+            "effects": [
+              {
+                "type": "invuln",
+                "seconds": 0.6
+              },
+              {
+                "type": "next_crit"
+              }
+            ]
+          }
         ]
       },
       {
@@ -986,7 +1813,21 @@
         "summary": "Plants a Shale Mine at your takeoff point and restores 14 Energy.",
         "modifiers": [],
         "triggers": [
-          {"on": "dash", "cooldown": 2.0, "effects": [{"type": "mines", "count": 1, "damage": 0.90}, {"type": "refund", "energy": 14}]}
+          {
+            "on": "dash",
+            "cooldown": 2.0,
+            "effects": [
+              {
+                "type": "mines",
+                "count": 1,
+                "damage": 0.9
+              },
+              {
+                "type": "refund",
+                "energy": 14
+              }
+            ]
+          }
         ]
       }
     ],
@@ -996,10 +1837,16 @@
         "name": "Seven-Bolt Fan",
         "unlock_rank": 2,
         "color_hex": "#ff886a",
-        "summary": "+2 extra bolts per barrage (-10% damage per bolt).",
+        "summary": "+2 extra bolts per barrage, at the cost of 10% less damage per bolt.",
         "modifiers": [
-          {"key": "effect_count", "value": 2},
-          {"key": "damage_pct", "value": -0.10}
+          {
+            "key": "effect_count",
+            "value": 2
+          },
+          {
+            "key": "damage_pct",
+            "value": -0.1
+          }
         ],
         "triggers": []
       },
@@ -1008,10 +1855,16 @@
         "name": "Crimson Barbs",
         "unlock_rank": 3,
         "color_hex": "#f24c58",
-        "summary": "+45% extra Bleed damage and heals 2 Health per bolt hit.",
+        "summary": "+45% extra Bleed damage, and heals 2 Health per bolt hit.",
         "modifiers": [
-          {"key": "bleed_on_hit", "value": 0.45},
-          {"key": "health_on_hit", "value": 2.0}
+          {
+            "key": "bleed_on_hit",
+            "value": 0.45
+          },
+          {
+            "key": "health_on_hit",
+            "value": 2.0
+          }
         ],
         "triggers": []
       },
@@ -1020,13 +1873,29 @@
         "name": "Quick-Crank",
         "unlock_rank": 5,
         "color_hex": "#ffd866",
-        "summary": "-22% cooldown, -20% energy cost, and crits chain a bonus homing bolt.",
+        "summary": "Cuts cooldown by 22% and energy cost by 20%, and Critical hits chain a bonus homing bolt.",
         "modifiers": [
-          {"key": "cooldown_pct", "value": -0.22},
-          {"key": "energy_cost_pct", "value": -0.20}
+          {
+            "key": "cooldown_pct",
+            "value": -0.22
+          },
+          {
+            "key": "energy_cost_pct",
+            "value": -0.2
+          }
         ],
         "triggers": [
-          {"on": "crit", "cooldown": 0.8, "effects": [{"type": "bolts", "count": 1, "damage": 0.70}]}
+          {
+            "on": "crit",
+            "cooldown": 0.8,
+            "effects": [
+              {
+                "type": "bolts",
+                "count": 1,
+                "damage": 0.7
+              }
+            ]
+          }
         ]
       }
     ],
@@ -1036,10 +1905,16 @@
         "name": "Funeral Toll",
         "unlock_rank": 2,
         "color_hex": "#b894ff",
-        "summary": "Sunders armor (+22%) and slows everyone caught in the chime by 40%.",
+        "summary": "Sunders armor by 22% and slows everyone caught in the chime by 40%.",
         "modifiers": [
-          {"key": "sunder_on_hit", "value": 0.22},
-          {"key": "slow_on_hit", "value": 0.40}
+          {
+            "key": "sunder_on_hit",
+            "value": 0.22
+          },
+          {
+            "key": "slow_on_hit",
+            "value": 0.4
+          }
         ],
         "triggers": []
       },
@@ -1050,8 +1925,14 @@
         "color_hex": "#7cf2ff",
         "summary": "Rings a second echo toll for 55% damage and reaches 25% farther.",
         "modifiers": [
-          {"key": "echo", "value": 0.55},
-          {"key": "range_pct", "value": 0.25}
+          {
+            "key": "echo",
+            "value": 0.55
+          },
+          {
+            "key": "range_pct",
+            "value": 0.25
+          }
         ],
         "triggers": []
       },
@@ -1060,12 +1941,29 @@
         "name": "Sanctuary Chime",
         "unlock_rank": 5,
         "color_hex": "#ffd970",
-        "summary": "Restores 10% Max Health & 15 Energy on cast and grants 1 Ward hit.",
+        "summary": "Restores 10% of your maximum Health and 15 Energy on cast, and grants 1 Ward hit.",
         "modifiers": [
-          {"key": "cooldown_pct", "value": -0.15}
+          {
+            "key": "cooldown_pct",
+            "value": -0.15
+          }
         ],
         "triggers": [
-          {"on": "cast", "cooldown": 3.0, "effects": [{"type": "refund", "health_part": 0.10, "energy": 15}, {"type": "ward", "hits": 1}]}
+          {
+            "on": "cast",
+            "cooldown": 3.0,
+            "effects": [
+              {
+                "type": "refund",
+                "health_part": 0.1,
+                "energy": 15
+              },
+              {
+                "type": "ward",
+                "hits": 1
+              }
+            ]
+          }
         ]
       }
     ],
@@ -1077,10 +1975,23 @@
         "color_hex": "#e8d6a8",
         "summary": "Hits burst into 2 homing bone shards and add +35% Bleed.",
         "modifiers": [
-          {"key": "bleed_on_hit", "value": 0.35}
+          {
+            "key": "bleed_on_hit",
+            "value": 0.35
+          }
         ],
         "triggers": [
-          {"on": "hit", "cooldown": 1.0, "effects": [{"type": "bolts", "count": 2, "damage": 0.50}]}
+          {
+            "on": "hit",
+            "cooldown": 1.0,
+            "effects": [
+              {
+                "type": "bolts",
+                "count": 2,
+                "damage": 0.5
+              }
+            ]
+          }
         ]
       },
       {
@@ -1090,8 +2001,14 @@
         "color_hex": "#72e89c",
         "summary": "Heals 8 Health per target hit and deals +30% execute damage.",
         "modifiers": [
-          {"key": "health_on_hit", "value": 8.0},
-          {"key": "execute_pct", "value": 0.30}
+          {
+            "key": "health_on_hit",
+            "value": 8.0
+          },
+          {
+            "key": "execute_pct",
+            "value": 0.3
+          }
         ],
         "triggers": []
       },
@@ -1102,10 +2019,28 @@
         "color_hex": "#d4a8ff",
         "summary": "Kills trigger a 90% bone-nova around the fallen foe and refund 12 Energy.",
         "modifiers": [
-          {"key": "damage_pct", "value": 0.20}
+          {
+            "key": "damage_pct",
+            "value": 0.2
+          }
         ],
         "triggers": [
-          {"on": "kill", "cooldown": 1.0, "effects": [{"type": "nova", "damage": 0.90, "radius": 4.2, "at": "target"}, {"type": "refund", "energy": 12}]}
+          {
+            "on": "kill",
+            "cooldown": 1.0,
+            "effects": [
+              {
+                "type": "nova",
+                "damage": 0.9,
+                "radius": 4.2,
+                "at": "target"
+              },
+              {
+                "type": "refund",
+                "energy": 12
+              }
+            ]
+          }
         ]
       }
     ]
