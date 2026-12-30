@@ -10,187 +10,558 @@
     "xp_mult": 2.0,
     "scale": 1.18,
     "modifiers": [
-      { "id": "frenzied", "name": "Frenzied", "color_hex": "#ff6a30", "speed": 1.25 },
-      { "id": "calcified", "name": "Calcified", "color_hex": "#e6dcc0", "hp_mult": 1.45, "hits_per_stagger": 3 },
-      { "id": "harmonic_ward", "name": "Harmonic-Ward", "color_hex": "#43e6ff", "ward_mult": 0.3, "ward_hits": 6, "ward_down_seconds": 7.0 },
-      { "id": "leeching", "name": "Leeching", "color_hex": "#7be08c", "leech": 1.2 },
-      { "id": "earthshaker", "name": "Earthshaker", "color_hex": "#ffbf47", "shock_every": 5.5, "shock_windup": 1.05, "shock_radius": 3.8, "shock_damage": 16.0 }
+      {
+        "id": "frenzied",
+        "name": "Frenzied",
+        "color_hex": "#ff6a30",
+        "speed": 1.25
+      },
+      {
+        "id": "calcified",
+        "name": "Calcified",
+        "color_hex": "#e6dcc0",
+        "hp_mult": 1.45,
+        "hits_per_stagger": 3
+      },
+      {
+        "id": "harmonic_ward",
+        "name": "Harmonic-Ward",
+        "color_hex": "#43e6ff",
+        "ward_mult": 0.3,
+        "ward_hits": 6,
+        "ward_down_seconds": 7.0
+      },
+      {
+        "id": "leeching",
+        "name": "Leeching",
+        "color_hex": "#7be08c",
+        "leech": 1.2
+      },
+      {
+        "id": "earthshaker",
+        "name": "Earthshaker",
+        "color_hex": "#ffbf47",
+        "shock_every": 5.5,
+        "shock_windup": 1.05,
+        "shock_radius": 3.8,
+        "shock_damage": 16.0
+      }
     ]
   },
   "bosses": [
     {
       "id": "stratum_guardian",
-      "ruin": "chalk_foundations", "floor": 4, "tier": 1,
-      "title": "Stratum Guardian", "subtitle": "Warden of the First Seal",
+      "ruin": "chalk_foundations",
+      "floor": 4,
+      "tier": 1,
+      "title": "Stratum Guardian",
+      "subtitle": "Warden of the First Seal",
       "color_hex": "#47ebff",
-      "scale": 1.0, "hp_mult": 1.0, "damage_mult": 1.0, "speed": 1.0, "xp_mult": 1.0,
-      "attacks": { "cleave": 1, "slam": 1, "volley": 2 },
+      "scale": 1.0,
+      "hp_mult": 1.0,
+      "damage_mult": 1.0,
+      "speed": 1.0,
+      "xp_mult": 1.0,
+      "attacks": {
+        "cleave": 1,
+        "slam": 1,
+        "volley": 2
+      },
       "ring_from_phase": 2,
-      "core": { "at": 0.5, "seconds": 7.0, "type": "harmonic", "mult": 1.5, "text": "Core exposed  ·  Harmonic strikes ring true" }
+      "core": {
+        "at": 0.5,
+        "seconds": 7.0,
+        "type": "harmonic",
+        "mult": 1.5,
+        "text": "Core exposed  ·  Harmonic strikes ring true"
+      }
     },
     {
       "id": "cistern_warden",
-      "ruin": "collapsed_cistern", "floor": 2, "tier": 1,
-      "title": "Collapsed Cistern Warden", "subtitle": "Keeper of the Measured Water",
-      "model_path": "res://assets/models/drowned_regulator.glb", "rim_strength": 0.25,
+      "ruin": "collapsed_cistern",
+      "floor": 2,
+      "tier": 1,
+      "title": "Collapsed Cistern Warden",
+      "subtitle": "Keeper of the Measured Water",
+      "model_path": "res://assets/models/drowned_regulator.glb",
+      "rim_strength": 0.25,
       "color_hex": "#3fd9b0",
-      "scale": 0.88, "hp_mult": 0.8, "damage_mult": 0.92, "speed": 1.35, "xp_mult": 0.8,
-      "attacks": { "cleave": 1, "sweep": 1, "volley": 2, "sluice_surge": 2 },
-      "summons": [{ "at": 0.5, "kinds": ["stalker", "stalker"], "text": "The Warden calls the drowned hunters" }]
+      "scale": 0.88,
+      "hp_mult": 0.8,
+      "damage_mult": 0.92,
+      "speed": 1.35,
+      "xp_mult": 0.8,
+      "attacks": {
+        "cleave": 1,
+        "sweep": 1,
+        "volley": 2,
+        "sluice_surge": 2
+      },
+      "summons": [
+        {
+          "at": 0.5,
+          "kinds": [
+            "stalker",
+            "stalker"
+          ],
+          "text": "The Warden calls the drowned hunters"
+        }
+      ]
     },
     {
       "id": "copper_root_sovereign",
-      "ruin": "chalk_foundations", "floor": 8, "tier": 2,
-      "title": "Copper Root Sovereign", "subtitle": "What the Roots Were Fed",
-      "model_path": "res://assets/models/drowned_regulator.glb", "rim_strength": 0.42,
+      "ruin": "chalk_foundations",
+      "floor": 8,
+      "tier": 2,
+      "title": "Copper Root Sovereign",
+      "subtitle": "What the Roots Were Fed",
+      "model_path": "res://assets/models/drowned_regulator.glb",
+      "rim_strength": 0.42,
       "color_hex": "#5fe07a",
-      "scale": 1.18, "hp_mult": 1.12, "damage_mult": 1.0, "speed": 1.0, "xp_mult": 1.6,
-      "attacks": { "cleave": 1, "cone": 1, "nova": 1, "slam": 3 },
+      "scale": 1.18,
+      "hp_mult": 1.12,
+      "damage_mult": 1.0,
+      "speed": 1.0,
+      "xp_mult": 1.6,
+      "attacks": {
+        "cleave": 1,
+        "cone": 1,
+        "nova": 1,
+        "slam": 3
+      },
       "summons": [
-        { "at": 0.6, "kinds": ["acolyte", "dredger"], "text": "The roots send up their gardeners" },
-        { "at": 0.3, "kinds": ["dredger", "acolyte", "dredger"], "text": "The roots send up everything they have" }
+        {
+          "at": 0.6,
+          "kinds": [
+            "acolyte",
+            "dredger"
+          ],
+          "text": "The roots send up their gardeners"
+        },
+        {
+          "at": 0.3,
+          "kinds": [
+            "dredger",
+            "acolyte",
+            "dredger"
+          ],
+          "text": "The roots send up everything they have left"
+        }
       ]
     },
     {
       "id": "bedrock_architect",
-      "ruin": "chalk_foundations", "floor": 12, "tier": 3,
-      "title": "The Arch-Calcinator", "subtitle": "Lord of the Deep Foundations",
-      "model_path": "res://assets/models/arch_calcinator.glb", "rim_strength": 0.0,
+      "ruin": "chalk_foundations",
+      "floor": 12,
+      "tier": 3,
+      "title": "The Arch-Calcinator",
+      "subtitle": "Lord of the Deep Foundations",
+      "model_path": "res://assets/models/arch_calcinator.glb",
+      "rim_strength": 0.0,
       "color_hex": "#4eeeff",
-      "scale": 1.24, "hp_mult": 1.28, "damage_mult": 1.08, "speed": 1.05, "xp_mult": 2.0,
-      "attacks": { "cleave": 1, "slam": 1, "cone": 2, "nova": 2, "calcify_pulse": 2 },
+      "scale": 1.24,
+      "hp_mult": 1.28,
+      "damage_mult": 1.08,
+      "speed": 1.05,
+      "xp_mult": 2.0,
+      "attacks": {
+        "cleave": 1,
+        "slam": 1,
+        "cone": 2,
+        "nova": 2,
+        "calcify_pulse": 2
+      },
       "ring_from_phase": 1,
-      "core": { "at": 0.45, "seconds": 8.0, "type": "harmonic", "mult": 1.5, "text": "Foundation core exposed  ·  Crack it with Harmonic strikes" },
-      "summons": [{ "at": 0.55, "kinds": ["cantor", "hound"], "text": "The Architect wakes its furnace guard" }]
+      "core": {
+        "at": 0.45,
+        "seconds": 8.0,
+        "type": "harmonic",
+        "mult": 1.5,
+        "text": "Foundation core exposed  ·  Crack it with Harmonic strikes"
+      },
+      "summons": [
+        {
+          "at": 0.55,
+          "kinds": [
+            "cantor",
+            "hound"
+          ],
+          "text": "The Architect wakes its furnace guard"
+        }
+      ]
     },
     {
       "id": "sluice_breaker",
-      "ruin": "sluice_vaults", "floor": 4, "tier": 1,
-      "title": "Sluice-Breaker Construct", "subtitle": "Gatekeeper of the Upper Lock",
-      "model_path": "res://assets/models/drowned_regulator.glb", "rim_strength": 0.35,
+      "ruin": "sluice_vaults",
+      "floor": 4,
+      "tier": 1,
+      "title": "Sluice-Breaker Construct",
+      "subtitle": "Gatekeeper of the Upper Lock",
+      "model_path": "res://assets/models/drowned_regulator.glb",
+      "rim_strength": 0.35,
       "color_hex": "#45d8c8",
-      "scale": 1.02, "hp_mult": 1.05, "damage_mult": 1.0, "speed": 1.15, "xp_mult": 1.1,
-      "attacks": { "cleave": 1, "sweep": 1, "slam": 2, "sluice_surge": 2 },
-      "summons": [{ "at": 0.5, "kinds": ["wraith", "wraith"], "text": "The sluice gates spill cold runoff" }]
+      "scale": 1.02,
+      "hp_mult": 1.05,
+      "damage_mult": 1.0,
+      "speed": 1.15,
+      "xp_mult": 1.1,
+      "attacks": {
+        "cleave": 1,
+        "sweep": 1,
+        "slam": 2,
+        "sluice_surge": 2
+      },
+      "summons": [
+        {
+          "at": 0.5,
+          "kinds": [
+            "wraith",
+            "wraith"
+          ],
+          "text": "The sluice gates spill cold runoff"
+        }
+      ]
     },
     {
       "id": "lock_foreman",
-      "ruin": "sluice_vaults", "floor": 8, "tier": 2,
-      "title": "Foreman of the Lock", "subtitle": "Master of the Stolen Tide",
-      "model_path": "res://assets/models/arch_calcinator.glb", "rim_strength": 0.40,
+      "ruin": "sluice_vaults",
+      "floor": 8,
+      "tier": 2,
+      "title": "Foreman of the Lock",
+      "subtitle": "Master of the Stolen Tide",
+      "model_path": "res://assets/models/arch_calcinator.glb",
+      "rim_strength": 0.4,
       "color_hex": "#58e6ff",
-      "scale": 1.14, "hp_mult": 1.16, "damage_mult": 1.05, "speed": 1.1, "xp_mult": 1.5,
-      "attacks": { "cleave": 1, "cone": 1, "volley": 1, "nova": 2 },
+      "scale": 1.14,
+      "hp_mult": 1.16,
+      "damage_mult": 1.05,
+      "speed": 1.1,
+      "xp_mult": 1.5,
+      "attacks": {
+        "cleave": 1,
+        "cone": 1,
+        "volley": 1,
+        "nova": 2
+      },
       "ring_from_phase": 2,
-      "summons": [{ "at": 0.55, "kinds": ["dredger", "wraith"], "text": "The Foreman summons the canal crew" }]
+      "summons": [
+        {
+          "at": 0.55,
+          "kinds": [
+            "dredger",
+            "wraith"
+          ],
+          "text": "The Foreman summons the canal crew"
+        }
+      ]
     },
     {
       "id": "verdigris_leviathan",
-      "ruin": "sluice_vaults", "floor": 12, "tier": 3,
-      "title": "The Drowned Regulator", "subtitle": "Heart of the Sluice Vaults",
-      "model_path": "res://assets/models/drowned_regulator.glb", "rim_strength": 0.0,
+      "ruin": "sluice_vaults",
+      "floor": 12,
+      "tier": 3,
+      "title": "The Drowned Regulator",
+      "subtitle": "Heart of the Sluice Vaults",
+      "model_path": "res://assets/models/drowned_regulator.glb",
+      "rim_strength": 0.0,
       "color_hex": "#3de8d8",
-      "scale": 1.26, "hp_mult": 1.32, "damage_mult": 1.12, "speed": 1.05, "xp_mult": 2.2,
-      "attacks": { "cleave": 1, "sweep": 1, "cone": 2, "nova": 2, "sluice_surge": 1 },
+      "scale": 1.26,
+      "hp_mult": 1.32,
+      "damage_mult": 1.12,
+      "speed": 1.05,
+      "xp_mult": 2.2,
+      "attacks": {
+        "cleave": 1,
+        "sweep": 1,
+        "cone": 2,
+        "nova": 2,
+        "sluice_surge": 1
+      },
       "ring_from_phase": 2,
       "summons": [
-        { "at": 0.65, "kinds": ["dredger", "cantor"], "text": "Pressurized valves burst open" },
-        { "at": 0.30, "kinds": ["dredger", "wraith", "cantor"], "text": "The Valveworks throw everything at the breach" }
+        {
+          "at": 0.65,
+          "kinds": [
+            "dredger",
+            "cantor"
+          ],
+          "text": "Pressurized valves burst open"
+        },
+        {
+          "at": 0.3,
+          "kinds": [
+            "dredger",
+            "wraith",
+            "cantor"
+          ],
+          "text": "The Valveworks throw everything they have at the breach"
+        }
       ]
     },
     {
       "id": "spillway_cantor",
-      "ruin": "sunken_spillway", "floor": 4, "tier": 1,
-      "title": "Spillway Cantor", "subtitle": "Voice of the Deep Channel",
-      "model_path": "res://assets/models/choir_sovereign.glb", "rim_strength": 0.30,
+      "ruin": "sunken_spillway",
+      "floor": 4,
+      "tier": 1,
+      "title": "Spillway Cantor",
+      "subtitle": "Voice of the Deep Channel",
+      "model_path": "res://assets/models/choir_sovereign.glb",
+      "rim_strength": 0.3,
       "color_hex": "#b788ff",
-      "scale": 1.06, "hp_mult": 1.08, "damage_mult": 1.04, "speed": 1.12, "xp_mult": 1.25,
-      "attacks": { "volley": 1, "nova": 1, "cone": 2, "choir_totems": 2 },
-      "summons": [{ "at": 0.55, "kinds": ["cantor", "wraith"], "text": "The Spillway Choir takes up the note" }]
+      "scale": 1.06,
+      "hp_mult": 1.08,
+      "damage_mult": 1.04,
+      "speed": 1.12,
+      "xp_mult": 1.25,
+      "attacks": {
+        "volley": 1,
+        "nova": 1,
+        "cone": 2,
+        "choir_totems": 2
+      },
+      "summons": [
+        {
+          "at": 0.55,
+          "kinds": [
+            "cantor",
+            "wraith"
+          ],
+          "text": "The Spillway Choir takes up the note"
+        }
+      ]
     },
     {
       "id": "kiln_forged_warden",
-      "ruin": "sunken_spillway", "floor": 9, "tier": 2,
-      "title": "Kiln-Forged Warden", "subtitle": "Furnace of the Lower Shelf",
-      "model_path": "res://assets/models/slag_colossus.glb", "rim_strength": 0.25,
+      "ruin": "sunken_spillway",
+      "floor": 9,
+      "tier": 2,
+      "title": "Kiln-Forged Warden",
+      "subtitle": "Furnace of the Lower Shelf",
+      "model_path": "res://assets/models/slag_colossus.glb",
+      "rim_strength": 0.25,
       "color_hex": "#ff8438",
-      "scale": 1.18, "hp_mult": 1.22, "damage_mult": 1.10, "speed": 1.15, "xp_mult": 1.7,
-      "attacks": { "cleave": 1, "slam": 1, "cone": 1, "nova": 2, "slag_fissures": 2 },
+      "scale": 1.18,
+      "hp_mult": 1.22,
+      "damage_mult": 1.1,
+      "speed": 1.15,
+      "xp_mult": 1.7,
+      "attacks": {
+        "cleave": 1,
+        "slam": 1,
+        "cone": 1,
+        "nova": 2,
+        "slag_fissures": 2
+      },
       "ring_from_phase": 1,
-      "summons": [{ "at": 0.5, "kinds": ["hound", "hound"], "text": "The furnace grates swing wide" }]
+      "summons": [
+        {
+          "at": 0.5,
+          "kinds": [
+            "hound",
+            "hound"
+          ],
+          "text": "The furnace grates swing wide"
+        }
+      ]
     },
     {
       "id": "first_seal_sovereign",
-      "ruin": "sunken_spillway", "floor": 13, "tier": 3,
-      "title": "The Pale Conduit", "subtitle": "What Holds the Shelf Aloft",
-      "model_path": "res://assets/models/arch_calcinator.glb", "rim_strength": 0.32,
+      "ruin": "sunken_spillway",
+      "floor": 13,
+      "tier": 3,
+      "title": "The Pale Conduit",
+      "subtitle": "What Holds the Shelf Aloft",
+      "model_path": "res://assets/models/arch_calcinator.glb",
+      "rim_strength": 0.32,
       "color_hex": "#ffd45e",
-      "scale": 1.30, "hp_mult": 1.38, "damage_mult": 1.15, "speed": 1.08, "xp_mult": 2.5,
-      "attacks": { "cleave": 1, "slam": 1, "cone": 1, "nova": 2, "sweep": 2, "calcify_pulse": 2 },
+      "scale": 1.3,
+      "hp_mult": 1.38,
+      "damage_mult": 1.15,
+      "speed": 1.08,
+      "xp_mult": 2.5,
+      "attacks": {
+        "cleave": 1,
+        "slam": 1,
+        "cone": 1,
+        "nova": 2,
+        "sweep": 2,
+        "calcify_pulse": 2
+      },
       "ring_from_phase": 1,
-      "core": { "at": 0.45, "seconds": 8.0, "type": "harmonic", "mult": 1.5, "text": "The First Seal cracks  ·  Strike with Harmonic power" },
+      "core": {
+        "at": 0.45,
+        "seconds": 8.0,
+        "type": "harmonic",
+        "mult": 1.5,
+        "text": "The First Seal cracks  ·  Strike with Harmonic power"
+      },
       "summons": [
-        { "at": 0.65, "kinds": ["cantor", "hound"], "text": "The Sovereign calls the deep choir" },
-        { "at": 0.30, "kinds": ["dredger", "hound", "cantor"], "text": "The entire spillway trembles" }
+        {
+          "at": 0.65,
+          "kinds": [
+            "cantor",
+            "hound"
+          ],
+          "text": "The Sovereign calls the deep choir together"
+        },
+        {
+          "at": 0.3,
+          "kinds": [
+            "dredger",
+            "hound",
+            "cantor"
+          ],
+          "text": "The entire spillway trembles under the weight"
+        }
       ]
     },
     {
       "id": "ossuary_choir_warden",
-      "ruin": "singing_ossuary", "floor": 4, "tier": 1,
-      "title": "The Choir Sovereign", "subtitle": "Keeper of the Unscratched Name",
-      "model_path": "res://assets/models/choir_sovereign.glb", "rim_strength": 0.0,
+      "ruin": "singing_ossuary",
+      "floor": 4,
+      "tier": 1,
+      "title": "The Choir Sovereign",
+      "subtitle": "Keeper of the Unscratched Name",
+      "model_path": "res://assets/models/choir_sovereign.glb",
+      "rim_strength": 0.0,
       "color_hex": "#c896ff",
-      "scale": 1.05, "hp_mult": 1.02, "damage_mult": 1.02, "speed": 1.18, "xp_mult": 1.4,
-      "attacks": { "volley": 1, "nova": 1, "sweep": 2, "choir_totems": 2 },
-      "summons": [{ "at": 0.5, "kinds": ["cantor", "arbalest"], "text": "The ossuary chimes wake the choir" }]
+      "scale": 1.05,
+      "hp_mult": 1.02,
+      "damage_mult": 1.02,
+      "speed": 1.18,
+      "xp_mult": 1.4,
+      "attacks": {
+        "volley": 1,
+        "nova": 1,
+        "sweep": 2,
+        "choir_totems": 2
+      },
+      "summons": [
+        {
+          "at": 0.5,
+          "kinds": [
+            "cantor",
+            "arbalest"
+          ],
+          "text": "The ossuary chimes wake the choir"
+        }
+      ]
     },
     {
       "id": "furnace_houndmaster",
-      "ruin": "kiln_shaft", "floor": 4, "tier": 1,
-      "title": "The Slag Colossus", "subtitle": "Forger of the Bronze Pack",
-      "model_path": "res://assets/models/slag_colossus.glb", "rim_strength": 0.0,
+      "ruin": "kiln_shaft",
+      "floor": 4,
+      "tier": 1,
+      "title": "The Slag Colossus",
+      "subtitle": "Forger of the Bronze Pack",
+      "model_path": "res://assets/models/slag_colossus.glb",
+      "rim_strength": 0.0,
       "color_hex": "#ff8838",
-      "scale": 1.12, "hp_mult": 1.08, "damage_mult": 1.06, "speed": 1.22, "xp_mult": 1.45,
-      "attacks": { "cleave": 1, "slam": 1, "cone": 2, "slag_fissures": 1 },
+      "scale": 1.12,
+      "hp_mult": 1.08,
+      "damage_mult": 1.06,
+      "speed": 1.22,
+      "xp_mult": 1.45,
+      "attacks": {
+        "cleave": 1,
+        "slam": 1,
+        "cone": 2,
+        "slag_fissures": 1
+      },
       "ring_from_phase": 2,
-      "summons": [{ "at": 0.5, "kinds": ["hound", "skitterer", "skitterer"], "text": "The Houndmaster looses the kennel" }]
+      "summons": [
+        {
+          "at": 0.5,
+          "kinds": [
+            "hound",
+            "skitterer",
+            "skitterer"
+          ],
+          "text": "The Houndmaster looses the kennel"
+        }
+      ]
     }
   ],
   "cursed_chest": {
     "first_floor": 2,
     "chance": 0.25,
-    "guards": [3, 4],
-    "gold": [45, 80],
-    "shards": [4, 7],
+    "guards": [
+      3,
+      4
+    ],
+    "gold": [
+      45,
+      80
+    ],
+    "shards": [
+      4,
+      7
+    ],
     "relic_chance": 0.22,
-    "notice": "Ambush! Defeat the guardians to unseal the Cursed Reliquary!"
+    "notice": "Ambush! Defeat the guardians first, then the Cursed Reliquary will open."
   },
   "anomalies": {
     "first_floor": 2,
     "chance": 0.4,
     "kinds": [
       {
-        "id": "rich_quartz_veins", "name": "Rich Quartz Veins", "color_hex": "#ffd76a",
+        "id": "rich_quartz_veins",
+        "name": "Rich Quartz Veins",
+        "color_hex": "#ffd76a",
         "text": "+50% gold and shards here",
-        "modifiers": [{ "key": "gold_find_pct", "value": 0.5 }, { "key": "shard_find_pct", "value": 0.5 }]
+        "modifiers": [
+          {
+            "key": "gold_find_pct",
+            "value": 0.5
+          },
+          {
+            "key": "shard_find_pct",
+            "value": 0.5
+          }
+        ]
       },
       {
-        "id": "resonant_tremors", "name": "Resonant Tremors", "color_hex": "#5fe3ff",
-        "text": "Your skills hit 20% harder, but everything moves faster",
-        "modifiers": [{ "key": "damage_pct", "value": 0.2 }, { "key": "energy_regen_pct", "value": 0.15 }],
+        "id": "resonant_tremors",
+        "name": "Resonant Tremors",
+        "color_hex": "#5fe3ff",
+        "text": "Your skills hit 20% harder, but everything here moves faster, so watch your footing",
+        "modifiers": [
+          {
+            "key": "damage_pct",
+            "value": 0.2
+          },
+          {
+            "key": "energy_regen_pct",
+            "value": 0.15
+          }
+        ],
         "enemy_speed": 1.15
       },
       {
-        "id": "dense_calcification", "name": "Dense Calcification", "color_hex": "#e8dfc6",
-        "text": "+25% XP, more crates, and more elites",
-        "modifiers": [{ "key": "xp_pct", "value": 0.25 }],
+        "id": "dense_calcification",
+        "name": "Dense Calcification",
+        "color_hex": "#e8dfc6",
+        "text": "+25% XP, more crates, and more elites than usual on this floor",
+        "modifiers": [
+          {
+            "key": "xp_pct",
+            "value": 0.25
+          }
+        ],
         "extra_crates": 2,
         "extra_elites": 1
       },
       {
-        "id": "thin_strata", "name": "Thin Strata", "color_hex": "#b9a2ff",
-        "text": "Skills cost 15% less energy",
-        "modifiers": [{ "key": "energy_cost_pct", "value": -0.15 }]
+        "id": "thin_strata",
+        "name": "Thin Strata",
+        "color_hex": "#b9a2ff",
+        "text": "Skills cost 15% less energy on this floor",
+        "modifiers": [
+          {
+            "key": "energy_cost_pct",
+            "value": -0.15
+          }
+        ]
       }
     ]
   }

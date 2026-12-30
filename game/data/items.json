@@ -79,7 +79,13 @@
       "Cinder",
       "Lime",
       "Under",
-      "Grave"
+      "Grave",
+      "Deep",
+      "Verdigris",
+      "Sunlit",
+      "Muddy",
+      "Tarnished",
+      "Weathered"
     ],
     "second": [
       "Song",
@@ -91,7 +97,15 @@
       "Vein",
       "Toll",
       "Hush",
-      "Burden"
+      "Burden",
+      "Mark",
+      "Hymn",
+      "Flint",
+      "Vow",
+      "Echo",
+      "Ridge",
+      "Tide",
+      "Hammer"
     ]
   },
   "bases": [
@@ -701,7 +715,7 @@
       "base_id": "breach_maul",
       "min_level": 1,
       "weight": 6,
-      "lore": "It was struck once, before the shelf rose. It has not finished ringing.",
+      "lore": "It was struck once, before the Shelf rose, and it has not finished ringing since. Delvers say it hums louder when the ground settles.",
       "modifiers": [
         {
           "key": "damage_pct",
@@ -725,7 +739,7 @@
       "base_id": "lamp_helm",
       "min_level": 2,
       "weight": 6,
-      "lore": "Found burning, nine floors below the last shift.",
+      "lore": "Found still burning nine floors below the last shift, in a room nobody remembers lighting. The wick is fresh, which nobody can explain.",
       "modifiers": [
         {
           "key": "light_radius_pct",
@@ -747,7 +761,7 @@
       "base_id": "shoring_plate",
       "min_level": 2,
       "weight": 5,
-      "lore": "Each seam was sewn by someone who was not dug out in time.",
+      "lore": "Each seam was sewn by someone who was not dug out in time, and the stitches are still neat, as if the work was finished carefully.",
       "modifiers": [
         {
           "key": "damage_taken_pct",
@@ -769,7 +783,7 @@
       "base_id": "rope_wraps",
       "min_level": 2,
       "weight": 6,
-      "lore": "The knots tighten when something nearby stops breathing.",
+      "lore": "The knots tighten when something nearby stops breathing, and they loosen again when it starts. Nobody has tested that on purpose.",
       "modifiers": [
         {
           "key": "health_on_hit",
@@ -791,7 +805,7 @@
       "base_id": "hobnail_boots",
       "min_level": 1,
       "weight": 6,
-      "lore": "The chalk on the soles never wears off, and never matches the ground.",
+      "lore": "The chalk on the soles never wears off, and never matches the ground they stand on. People who wear them say the steps feel shorter than they look.",
       "modifiers": [
         {
           "key": "move_speed_pct",
@@ -809,7 +823,7 @@
       "base_id": "bone_charm",
       "min_level": 3,
       "weight": 4,
-      "lore": "The Pale Shelf is a jaw. This came loose.",
+      "lore": "The Pale Shelf is a jaw, according to the old surveyors, and this came loose. It is heavier than it looks, and it rings when tapped.",
       "modifiers": [
         {
           "key": "skill_rank",
@@ -832,7 +846,7 @@
       "min_level": 3,
       "weight": 4,
       "set_id": "dredgers_rig",
-      "lore": "The glass fogs from the inside.",
+      "lore": "The glass fogs from the inside, even on dry floors, and the bell inside it tolls once when a dredger falls nearby.",
       "modifiers": [
         {
           "key": "max_health",
@@ -851,7 +865,7 @@
       "min_level": 4,
       "weight": 4,
       "set_id": "dredgers_rig",
-      "lore": "The straps are worn through where another pair of hands held on.",
+      "lore": "The straps are worn through where another pair of hands held on, and the leather is polished smooth there, as if someone held on for a long time.",
       "modifiers": [
         {
           "key": "damage_taken_pct",
@@ -870,7 +884,7 @@
       "min_level": 4,
       "weight": 4,
       "set_id": "dredgers_rig",
-      "lore": "Heavy enough to walk along the bottom. Too heavy to swim.",
+      "lore": "Heavy enough to walk along the bottom, and too heavy to swim with. It was made for people who stayed down, not for people who came back up.",
       "modifiers": [
         {
           "key": "max_health",
@@ -889,7 +903,7 @@
       "min_level": 2,
       "weight": 4,
       "set_id": "survey_regalia",
-      "lore": "The first eight surveys are not discussed.",
+      "lore": "The first eight surveys are not discussed, and this hat was issued for the ninth. The brim is creased where it was folded for a long carry.",
       "modifiers": [
         {
           "key": "max_energy",
@@ -908,7 +922,7 @@
       "min_level": 3,
       "weight": 4,
       "set_id": "survey_regalia",
-      "lore": "Every pocket holds a map of the same room.",
+      "lore": "Every pocket holds a map of the same room, drawn at different times. The maps disagree about where the door is, which is probably the point.",
       "modifiers": [
         {
           "key": "max_energy",
@@ -927,7 +941,7 @@
       "min_level": 4,
       "weight": 4,
       "set_id": "survey_regalia",
-      "lore": "For reading by touch, where light upsets the stone.",
+      "lore": "Made for reading by touch, where light upsets the stone. The fingertips are worn smooth, and the cuffs are lined with damp-proofing.",
       "modifiers": [
         {
           "key": "damage_pct",
@@ -947,7 +961,7 @@
       "min_level": 3,
       "weight": 4,
       "set_id": "ossuary_kit",
-      "lore": "Finger bones, laced tight. It fits everyone.",
+      "lore": "Finger bones, laced tight, and it fits everyone, which nobody expected. The lacing is old, but the fit is somehow new.",
       "modifiers": [
         {
           "key": "crit_damage",
@@ -966,7 +980,7 @@
       "min_level": 4,
       "weight": 4,
       "set_id": "ossuary_kit",
-      "lore": "Lighter than the ribs you came with.",
+      "lore": "Lighter than the ribs you came with, and they flex when you bend. Delvers say they feel less like armor and more like a second skeleton.",
       "modifiers": [
         {
           "key": "dexterity",
@@ -985,7 +999,7 @@
       "min_level": 4,
       "weight": 4,
       "set_id": "ossuary_kit",
-      "lore": "They leave someone else's footprints.",
+      "lore": "They leave someone else's footprints, and the prints do not always match the step. People check the ground behind them more often than they admit.",
       "modifiers": [
         {
           "key": "crit_chance",
@@ -1003,7 +1017,7 @@
       "base_id": "survey_pick",
       "min_level": 1,
       "weight": 6,
-      "lore": "Paid in advance. Nobody came to ask for change.",
+      "lore": "Paid in advance, and nobody came to ask for change. The coin was wrapped in a note that says the work was already done.",
       "modifiers": [
         {
           "key": "damage_flat",
@@ -1025,7 +1039,7 @@
       "base_id": "tuning_stave",
       "min_level": 2,
       "weight": 6,
-      "lore": "Strike it, and something below strikes back.",
+      "lore": "Strike it, and something below strikes back, usually a beat late. Sera keeps a second fork matched to it, and both go quiet at the same moment.",
       "modifiers": [
         {
           "key": "damage_pct",
@@ -1048,7 +1062,7 @@
       "base_id": "harpoon_bow",
       "min_level": 2,
       "weight": 6,
-      "lore": "The rope was cut at the far end.",
+      "lore": "The rope was cut at the far end, and the cut is clean. The other end is still tied to a survey hook, which suggests the cut was deliberate.",
       "modifiers": [
         {
           "key": "damage_pct",
@@ -1071,7 +1085,7 @@
       "base_id": "monolith_hammer",
       "min_level": 6,
       "weight": 4,
-      "lore": "Pulled from an arch that is, somehow, still standing.",
+      "lore": "Pulled from an arch that is, somehow, still standing. The stone fits no arch anyone can find, but it bears the load wherever it is set.",
       "modifiers": [
         {
           "key": "damage_pct",
@@ -1094,7 +1108,7 @@
       "base_id": "fissure_glaive",
       "min_level": 5,
       "weight": 5,
-      "lore": "The edge is not metal. It is where the metal stops.",
+      "lore": "The edge is not metal. It is where the metal stops, and the cut face is bright, as if it was split recently, though the rest is old.",
       "modifiers": [
         {
           "key": "damage_pct",
@@ -1118,7 +1132,7 @@
       "base_id": "runed_waraxe",
       "min_level": 7,
       "weight": 4,
-      "lore": "Both sides of the dispute are carved on the blade. Both are unfinished.",
+      "lore": "Both sides of the dispute are carved on the blade, and both are unfinished. The carving stops at the same word on each side.",
       "modifiers": [
         {
           "key": "crit_damage",
@@ -1140,7 +1154,7 @@
       "base_id": "miners_hood",
       "min_level": 1,
       "weight": 6,
-      "lore": "The little cage sewn inside is empty, and the door is open.",
+      "lore": "The little cage sewn inside is empty, and the door is open. Nobody has put anything in it since it was found, and it stays open.",
       "modifiers": [
         {
           "key": "damage_taken_pct",
@@ -1162,7 +1176,7 @@
       "base_id": "chalk_mask",
       "min_level": 5,
       "weight": 5,
-      "lore": "Wear it and you can hear where the others are standing.",
+      "lore": "Wear it, and you can hear where the others are standing, even before they move. The choir does not sing through it, but it seems to listen.",
       "modifiers": [
         {
           "key": "skill_rank",
@@ -1185,7 +1199,7 @@
       "base_id": "verdigris_diving_helm",
       "min_level": 6,
       "weight": 4,
-      "lore": "It burned for eleven days under water. Then it was put out.",
+      "lore": "It burned for eleven days under water, and then it was put out. The flame went out cleanly, which suggests a hand, not a drowning.",
       "modifiers": [
         {
           "key": "light_radius_pct",
@@ -1207,7 +1221,7 @@
       "base_id": "ossuary_crown",
       "min_level": 9,
       "weight": 3,
-      "lore": "For those the slab had no room to name.",
+      "lore": "For those the slab had no room to name. The band is plain, and the stones set in it are all the same dull grey.",
       "modifiers": [
         {
           "key": "skill_rank",
@@ -1229,7 +1243,7 @@
       "base_id": "surveyor_tricorne",
       "min_level": 4,
       "weight": 5,
-      "lore": "Something shiny is always tucked in the brim. Never the same thing twice.",
+      "lore": "Something shiny is always tucked in the brim, and it is never the same thing twice. People check the brim before they check their packs.",
       "modifiers": [
         {
           "key": "relic_find_pct",
@@ -1251,7 +1265,7 @@
       "base_id": "archivist_mantle",
       "min_level": 7,
       "weight": 4,
-      "lore": "The notes in the lining argue with the text on the outside.",
+      "lore": "The notes in the lining argue with the text on the outside, and the notes are newer. Nobody has settled which version is right.",
       "modifiers": [
         {
           "key": "cooldown_pct",
@@ -1273,7 +1287,7 @@
       "base_id": "padded_vest",
       "min_level": 1,
       "weight": 6,
-      "lore": "One square from every family that waited at the shaft head.",
+      "lore": "One square from every family that waited at the shaft head, stitched together in order. The squares are all small, and all of them are still whole.",
       "modifiers": [
         {
           "key": "max_health",
@@ -1295,7 +1309,7 @@
       "base_id": "strata_cuirass",
       "min_level": 10,
       "weight": 3,
-      "lore": "Cut from the layer that holds the town up. They say a small piece will not matter.",
+      "lore": "Cut from the layer that holds the town up. The surveyors say a small piece will not matter, and they are probably right, but nobody wants to test it.",
       "modifiers": [
         {
           "key": "max_health_pct",
@@ -1317,7 +1331,7 @@
       "base_id": "dredger_harness",
       "min_level": 8,
       "weight": 4,
-      "lore": "The chain runs down through the floor. Pull it if you like.",
+      "lore": "The chain runs down through the floor, and it keeps going. Pull it if you like, but people who have tried say it does not come back up.",
       "modifiers": [
         {
           "key": "damage_pct",
@@ -1340,7 +1354,7 @@
       "base_id": "stalker_carapace",
       "min_level": 8,
       "weight": 4,
-      "lore": "The first one is still down there, hunting.",
+      "lore": "The first one is still down there, hunting. The second one was made from the same pattern, and it fits better than the first did.",
       "modifiers": [
         {
           "key": "damage_pct",
@@ -1363,7 +1377,7 @@
       "base_id": "riveted_grips",
       "min_level": 3,
       "weight": 5,
-      "lore": "Each rivet marks a door that was meant to stay shut.",
+      "lore": "Each rivet marks a door that was meant to stay shut, and the rivets are all set in a circle. The gloves are heavy, but they move easily.",
       "modifiers": [
         {
           "key": "damage_pct",
@@ -1386,7 +1400,7 @@
       "base_id": "crystal_gauntlets",
       "min_level": 11,
       "weight": 3,
-      "lore": "You can see the bones, and past the bones, the room below.",
+      "lore": "You can see the bones, and past the bones, the room below. The leather is thin enough that light comes through, but it still holds water.",
       "modifiers": [
         {
           "key": "skill_rank",
@@ -1408,7 +1422,7 @@
       "base_id": "shaft_runners",
       "min_level": 5,
       "weight": 5,
-      "lore": "Four hundred steps down. Nobody has counted the same number going up.",
+      "lore": "Four hundred steps down, and nobody has counted the same number going up. The handrail is worn on the down side only.",
       "modifiers": [
         {
           "key": "move_speed_pct",
@@ -1430,7 +1444,7 @@
       "base_id": "dredger_greaves",
       "min_level": 12,
       "weight": 3,
-      "lore": "Two boots, laced together, standing upright in dry silt.",
+      "lore": "Two boots, laced together, standing upright in dry silt. The lacing is still tied, and the silt has not touched the leather.",
       "modifiers": [
         {
           "key": "max_health_pct",
@@ -1453,7 +1467,7 @@
       "base_id": "quartz_pendant",
       "min_level": 6,
       "weight": 4,
-      "lore": "The last water in the building. It will not evaporate.",
+      "lore": "The last water in the building, and it will not evaporate. It sits in the vial like a drop that refuses to leave, even in heat.",
       "modifiers": [
         {
           "key": "max_energy_pct",
@@ -1476,7 +1490,7 @@
       "base_id": "first_builder_seal",
       "min_level": 14,
       "weight": 2,
-      "lore": "The mark matches nothing in the ledger. It is older than the ledger.",
+      "lore": "The mark matches nothing in the ledger, and it is older than the ledger. Nobody has copied it without getting the lines wrong.",
       "modifiers": [
         {
           "key": "skill_rank",
@@ -1499,7 +1513,7 @@
       "min_level": 4,
       "weight": 4,
       "set_id": "choir_vestments",
-      "lore": "The choir sang the ossuary full. This mask is the part of the song that is left.",
+      "lore": "The choir sang the ossuary full, and this mask is the part of the song that is left. It hums when the ossuary hums, and only then.",
       "modifiers": [
         {
           "key": "energy_regen_pct",
@@ -1518,7 +1532,7 @@
       "min_level": 4,
       "weight": 4,
       "set_id": "choir_vestments",
-      "lore": "Quilted soft so the ribs would keep the tune. It works better on the wearer.",
+      "lore": "Quilted soft so the ribs would keep the tune, and it works better on the wearer than on the choir. The quilting is fine enough to feel.",
       "modifiers": [
         {
           "key": "cooldown_pct",
@@ -1537,7 +1551,7 @@
       "min_level": 4,
       "weight": 4,
       "set_id": "choir_vestments",
-      "lore": "Bound in the order of the verses. Untie them and the hands forget the second stanza.",
+      "lore": "Bound in the order of the verses, and if you untie them the hands forget the second stanza. The binding is old, but the order is still clear.",
       "modifiers": [
         {
           "key": "energy_on_hit",
@@ -1556,7 +1570,7 @@
       "min_level": 4,
       "weight": 4,
       "set_id": "kiln_plate",
-      "lore": "Shoring plate out of the shaft, fired once more and twice as hard. The kiln kept the mark it was poured under.",
+      "lore": "Shoring plate out of the shaft, fired once more and twice as hard. The kiln kept the mark it was poured under, and the mark is still legible.",
       "modifiers": [
         {
           "key": "grit",
@@ -1575,7 +1589,7 @@
       "min_level": 4,
       "weight": 4,
       "set_id": "kiln_plate",
-      "lore": "Made for hands that pull hot work from hot rooms. The rivets are warm. They should not be.",
+      "lore": "Made for hands that pull hot work from hot rooms. The rivets are warm, and they should not be, because the shaft has been closed for years.",
       "modifiers": [
         {
           "key": "might",
@@ -1594,7 +1608,7 @@
       "min_level": 4,
       "weight": 4,
       "set_id": "kiln_plate",
-      "lore": "Walked in ash for a hundred years and the ash walked back. The soles hold the shape of every floor they have refused.",
+      "lore": "Walked in ash for a hundred years, and the ash walked back. The soles hold the shape of every floor they have refused to leave.",
       "modifiers": [
         {
           "key": "move_speed_pct",
@@ -1612,7 +1626,7 @@
       "base_id": "breach_maul",
       "min_level": 11,
       "weight": 3,
-      "lore": "It opens what it strikes. Nothing under the vaults has asked it to.",
+      "lore": "It opens what it strikes, and nothing under the vaults has asked it to. The gate edge is bright, as if it has been used recently.",
       "modifiers": [
         {
           "key": "might",
@@ -1635,7 +1649,7 @@
       "base_id": "tuning_stave",
       "min_level": 9,
       "weight": 3,
-      "lore": "Struck once at the ossuary gate and it has been sounding ever since, very softly, in time with your walking.",
+      "lore": "Struck once at the ossuary gate, and it has been sounding ever since, very softly, in time with your walking. The sound keeps pace, which nobody can explain.",
       "modifiers": [
         {
           "key": "damage_pct",
@@ -1658,7 +1672,7 @@
       "base_id": "harpoon_bow",
       "min_level": 12,
       "weight": 3,
-      "lore": "Recovered from the long way down, where the spillway keeps what it was given. The line is still wet.",
+      "lore": "Recovered from the long way down, where the spillway keeps what it was given. The line is still wet, even on dry floors.",
       "modifiers": [
         {
           "key": "damage_pct",
@@ -1702,7 +1716,7 @@
     {
       "id": "dredgers_rig",
       "name": "Verdigris Dredger's Rig",
-      "lore": "Three men wore it down. The rig came back up on its own.",
+      "lore": "Three men wore it down, and the rig came back up on its own. The helm and harness still match, which suggests they were taken together.",
       "pieces": [
         "verdigris_diving_helm",
         "dredger_harness",
@@ -1741,7 +1755,7 @@
     {
       "id": "survey_regalia",
       "name": "Archivist's Survey Regalia",
-      "lore": "Issued to one surveyor a generation. The Guild has stopped asking for it back.",
+      "lore": "Issued to one surveyor a generation, and the Guild has stopped asking for it back. The mantle and tricorne still match, which is not common for issued gear.",
       "pieces": [
         "surveyor_tricorne",
         "archivist_mantle",
@@ -1780,7 +1794,7 @@
     {
       "id": "ossuary_kit",
       "name": "Ossuary Stalker's Kit",
-      "lore": "Nothing in the ossuary was buried with shoes. These were made afterwards.",
+      "lore": "Nothing in the ossuary was buried with shoes, and these were made afterwards. The crown and carapace are old, but the treads are newer, which suggests they were fitted later.",
       "pieces": [
         "ossuary_crown",
         "stalker_carapace",
@@ -1819,7 +1833,7 @@
     {
       "id": "choir_vestments",
       "name": "Vestments of the Singing Choir",
-      "lore": "Sewn for the last choir of the ossuary, so the bones would have something to sing in. The seams are hemmed with earplug wax.",
+      "lore": "Sewn for the last choir of the ossuary, so the bones would have something to sing in. The seams are hemmed with earplug wax, which suggests the singers wanted to hear themselves less.",
       "pieces": [
         "chalk_mask",
         "padded_vest",
@@ -1858,7 +1872,7 @@
     {
       "id": "kiln_plate",
       "name": "Kiln-Forged Foundry Plate",
-      "lore": "Stamped with the number of the kiln that made it. The number is also a date, and the date has not happened yet.",
+      "lore": "Stamped with the number of the kiln that made it. The number is also a date, and the date has not happened yet, which nobody has been able to explain.",
       "pieces": [
         "shoring_plate",
         "riveted_grips",
