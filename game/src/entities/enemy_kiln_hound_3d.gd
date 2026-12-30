@@ -32,8 +32,13 @@ var _lunge_dir: Vector3 = Vector3.FORWARD
 var _lunge_hit: bool = false
 var _knockback_vel: Vector3 = Vector3.ZERO
 var _current_anim: String = ""
+var _anim_clock: float = 0.0
+var _strike_anim_timer: float = 0.0
+var _hit_recoil: float = 0.0
 
 var _model_root: Node3D
+var _anim_pivot: Node3D
+var _rig: EnemyRigAnim.Rig7
 var _anim_player: AnimationPlayer
 var _glow_light: OmniLight3D
 var _telegraph_strip: MeshInstance3D
@@ -66,14 +71,22 @@ func _ready() -> void:
 	_model_root.scale = Vector3.ONE * MODEL_SCALE
 	add_child(_model_root)
 
+	_anim_pivot = Node3D.new()
+	_model_root.add_child(_anim_pivot)
+
 	var path := "res://assets/models/kiln_hound.glb"
 	var scene: PackedScene = load(path) if ResourceLoader.exists(path) else load("res://assets/models/verdigris_dredger.glb")
 	if scene != null:
 		var inst := scene.instantiate()
-		_model_root.add_child(inst)
+		_anim_pivot.add_child(inst)
 		_anim_player = _find_animation_player(inst)
 		_collect_meshes(inst)
-		if _anim_player != null:
+		_rig = EnemyRigAnim.Rig7.bind(inst)
+		if _rig.is_valid() and _rig.has_bone("Leg_FL"):
+			if _anim_player != null:
+				_anim_player.stop()
+				_anim_player = null
+		elif _anim_player != null:
 			for loop_name in ["Idle", "Walk"]:
 				if _anim_player.has_animation(loop_name):
 					_anim_player.get_animation(loop_name).loop_mode = Animation.LOOP_LINEAR
@@ -159,8 +172,11 @@ func _physics_process(delta: float) -> void:
 					_play_anim("Walk")
 			State.WINDUP:
 				_state_timer -= delta
+				var ct := clampf(1.0 - _state_timer / 0.72, 0.0, 1.0)
+				_glow_light.light_energy = lerpf(1.95, 4.5, ct)
 				if _state_timer <= 0.0:
 					_telegraph_strip.visible = false
+					_glow_light.light_energy = 1.95
 					_state = State.LUNGE
 					_state_timer = 0.36
 					if get_parent() != null:
@@ -171,9 +187,17 @@ func _physics_process(delta: float) -> void:
 				move_vec = _lunge_dir * LUNGE_SPEED
 				if not _lunge_hit and dist <= 1.85 and target_player.is_alive():
 					_lunge_hit = true
-					target_player.take_damage(18.5 * damage_mult)
+					_strike_anim_timer = 0.36
+					if get_parent() != null:
+						CombatVFX3D.spawn_claw_slash(get_parent(), global_position, _lunge_dir, 2.1, Color(1.0, 0.50, 0.14))
+						CombatVFX3D.spawn_hit_burst(get_parent(), target_player.global_position + Vector3(0.0, 1.0, 0.0), Color(1.0, 0.50, 0.14), true)
+					status.strike(target_player, 18.5 * damage_mult)
 					AudioManager.play_sfx("hit_stone", 0.08, -2.5, 70)
 				if _state_timer <= 0.0:
+					if not _lunge_hit:
+						_strike_anim_timer = 0.28
+						if get_parent() != null:
+							CombatVFX3D.spawn_claw_slash(get_parent(), global_position, _lunge_dir, 1.8, Color(1.0, 0.48, 0.14))
 					_state = State.RECOVER
 					_state_timer = 0.85
 			State.RECOVER:
@@ -190,33 +214,107 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move_vec.z * status.get_move_mult() + _knockback_vel.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	move_and_slide()
-	if is_instance_valid(_model_root):
-		var t := Time.get_ticks_msec() * 0.001
-		var spd := Vector2(move_vec.x, move_vec.z).length()
-		var target_pos := Vector3.ZERO
-		var target_rot_x := 0.0
-		var target_rot_z := 0.0
-		if _state == State.WINDUP:
-			var p := clampf(1.0 - _state_timer / 0.56, 0.0, 1.0)
-			target_pos = Vector3(0.0, -0.08 * p, -0.26 * p)
-			target_rot_x = deg_to_rad(-16.0 * p)
-		elif _state == State.LUNGE:
-			target_pos = Vector3(0.0, 0.16, 0.24)
-			target_rot_x = deg_to_rad(18.0)
-		elif _state == State.HITSTUN:
-			target_rot_x = deg_to_rad(-16.0)
-		elif spd > 0.2:
-			target_pos.y = absf(sin(t * 11.0)) * 0.11
-			target_rot_x = sin(t * 11.0) * deg_to_rad(7.0)
-			target_rot_z = cos(t * 5.5) * deg_to_rad(4.0)
-		else:
-			target_pos.y = sin(t * 2.8) * 0.03
-		_model_root.position = _model_root.position.lerp(target_pos, minf(1.0, delta * 14.0))
-		_model_root.rotation.x = lerp_angle(_model_root.rotation.x, target_rot_x, minf(1.0, delta * 14.0))
-		_model_root.rotation.z = lerp_angle(_model_root.rotation.z, target_rot_z, minf(1.0, delta * 14.0))
+	_update_hound_anim(delta, Vector2(move_vec.x, move_vec.z).length())
 	if global_position.y < -4.0:
 		global_position = home_position
 		velocity = Vector3.ZERO
+
+
+func _update_hound_anim(delta: float, spd: float) -> void:
+	if not is_instance_valid(_anim_pivot):
+		return
+	_anim_clock += delta
+	_hit_recoil = maxf(0.0, _hit_recoil - delta * 6.5)
+	if _strike_anim_timer > 0.0:
+		_strike_anim_timer = maxf(0.0, _strike_anim_timer - delta)
+
+	var p_pos := Vector3.ZERO
+	var p_rot := Vector3.ZERO
+	var head := Vector3.ZERO
+	var rear := Vector3.ZERO
+	var leg_fl := Vector3.ZERO
+	var leg_fr := Vector3.ZERO
+	var leg_bl := Vector3.ZERO
+	var leg_br := Vector3.ZERO
+
+	if _state == State.WINDUP:
+		# Deep coiled predator crouch: drop chest low, haul haunches up, brace forelegs, glare & tremble!
+		var p := clampf(1.0 - _state_timer / 0.72, 0.0, 1.0)
+		var ep := pow(p, 0.75)
+		var tremble := sin(_anim_clock * 52.0) * deg_to_rad(2.6) * maxf(0.0, p - 0.35)
+		p_pos = Vector3(0.0, -0.18 * ep, -0.40 * ep)
+		p_rot = Vector3(deg_to_rad(16.0 * ep), tremble, tremble)
+		head = Vector3(deg_to_rad(-30.0 * ep), 0.0, 0.0)
+		rear = Vector3(deg_to_rad(28.0 * ep), 0.0, 0.0)
+		leg_fl = Vector3(deg_to_rad(-46.0 * ep), 0.0, deg_to_rad(-18.0 * ep))
+		leg_fr = Vector3(deg_to_rad(-46.0 * ep), 0.0, deg_to_rad(18.0 * ep))
+		leg_bl = Vector3(deg_to_rad(-48.0 * ep), 0.0, 0.0)
+		leg_br = Vector3(deg_to_rad(-48.0 * ep), 0.0, 0.0)
+	elif _state == State.LUNGE:
+		# Full airborne pounce leap: stretched forelegs forward, hindlegs kicked straight back, jaws snapping!
+		var lp := clampf(1.0 - _state_timer / 0.36, 0.0, 1.0)
+		var arc := sin(lp * PI)
+		p_pos = Vector3(0.0, 0.14 + arc * 0.24, 0.34)
+		p_rot = Vector3(deg_to_rad(lerpf(-16.0, 16.0, lp)), 0.0, 0.0)
+		head = Vector3(deg_to_rad(lerpf(-12.0, 32.0, lp)), 0.0, 0.0)
+		rear = Vector3(deg_to_rad(-18.0), 0.0, 0.0)
+		leg_fl = Vector3(deg_to_rad(-64.0), 0.0, deg_to_rad(-10.0))
+		leg_fr = Vector3(deg_to_rad(-64.0), 0.0, deg_to_rad(10.0))
+		leg_bl = Vector3(deg_to_rad(58.0), 0.0, 0.0)
+		leg_br = Vector3(deg_to_rad(58.0), 0.0, 0.0)
+	elif _strike_anim_timer > 0.0:
+		# Heavy skidding landing & vicious jaw chomp follow-through
+		var st := 1.0 - (_strike_anim_timer / 0.36)
+		var k := sin(minf(1.0, st * 3.5) * PI * 0.5) if st < 0.24 else pow(maxf(0.0, 1.0 - (st - 0.24) / 0.76), 1.35)
+		p_pos = Vector3(0.0, -0.10 * k, 0.38 * k)
+		p_rot = Vector3(deg_to_rad(18.0 * k), 0.0, 0.0)
+		head = Vector3(deg_to_rad(42.0 * k), 0.0, 0.0)
+		rear = Vector3(deg_to_rad(16.0 * k), 0.0, 0.0)
+		leg_fl = Vector3(deg_to_rad(-32.0 * k), 0.0, deg_to_rad(-14.0 * k))
+		leg_fr = Vector3(deg_to_rad(-32.0 * k), 0.0, deg_to_rad(14.0 * k))
+		leg_bl = Vector3(deg_to_rad(30.0 * k), 0.0, 0.0)
+		leg_br = Vector3(deg_to_rad(30.0 * k), 0.0, 0.0)
+	elif _state == State.HITSTUN:
+		p_pos = Vector3(0.0, 0.06, -0.22)
+		p_rot = Vector3(deg_to_rad(-18.0), 0.0, deg_to_rad(-8.0))
+		head = Vector3(deg_to_rad(-24.0), 0.0, 0.0)
+	elif spd > 0.2:
+		# Heavy quadruped bounding gallop
+		var w := _anim_clock * 11.5
+		var s := sin(w)
+		var c := cos(w)
+		p_pos.y = absf(s) * 0.13
+		p_rot = Vector3(c * deg_to_rad(10.0), 0.0, sin(w * 0.5) * deg_to_rad(4.0))
+		head = Vector3(deg_to_rad(8.0) - c * deg_to_rad(10.0), 0.0, 0.0)
+		rear = Vector3(-c * deg_to_rad(16.0), 0.0, 0.0)
+		leg_fl = Vector3(-s * deg_to_rad(42.0), 0.0, 0.0)
+		leg_fr = Vector3(-sin(w - 0.35) * deg_to_rad(42.0), 0.0, 0.0)
+		leg_bl = Vector3(s * deg_to_rad(44.0), 0.0, 0.0)
+		leg_br = Vector3(sin(w - 0.35) * deg_to_rad(44.0), 0.0, 0.0)
+	else:
+		var b := sin(_anim_clock * 2.8)
+		p_pos.y = b * 0.03
+		head = Vector3(b * deg_to_rad(6.0), sin(_anim_clock * 1.4) * deg_to_rad(10.0), 0.0)
+		rear = Vector3(b * deg_to_rad(4.0), 0.0, 0.0)
+
+	if _hit_recoil > 0.01:
+		p_rot.x -= deg_to_rad(8.0) * _hit_recoil
+		head.x -= deg_to_rad(14.0) * _hit_recoil
+
+	var blend := minf(1.0, delta * 16.0)
+	_anim_pivot.position = _anim_pivot.position.lerp(p_pos, blend)
+	_anim_pivot.rotation = Vector3(
+		lerp_angle(_anim_pivot.rotation.x, p_rot.x, blend),
+		lerp_angle(_anim_pivot.rotation.y, p_rot.y, blend),
+		lerp_angle(_anim_pivot.rotation.z, p_rot.z, blend),
+	)
+	if _rig != null and _rig.is_valid():
+		_rig.pose_char("Head", head, 0.38)
+		_rig.pose_char("Rear", rear, 0.32)
+		_rig.pose_char("Leg_FL", leg_fl, 0.42)
+		_rig.pose_char("Leg_FR", leg_fr, 0.42)
+		_rig.pose_char("Leg_BL", leg_bl, 0.42)
+		_rig.pose_char("Leg_BR", leg_br, 0.42)
 
 
 func take_damage(amount: float, knockback: Vector3, _accent: Color, interrupt: bool = false) -> void:
@@ -225,6 +323,7 @@ func take_damage(amount: float, knockback: Vector3, _accent: Color, interrupt: b
 	amount = status.take_hit(amount, interrupt)
 	interrupt = interrupt and status.staggers()
 	_hp = maxf(0.0, _hp - amount)
+	_hit_recoil = 1.0
 	_apply_hit_flash()
 	_update_hp_bar()
 	if _hp <= 0.0:

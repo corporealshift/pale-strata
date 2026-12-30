@@ -32,8 +32,12 @@ var _attack_dealt: bool = false
 var _knockback_vel: Vector3 = Vector3.ZERO
 var _current_anim: String = ""
 var _hover_time: float = 0.0
+var _strike_anim_timer: float = 0.0
+var _hit_recoil: float = 0.0
 
 var _model_root: Node3D
+var _anim_pivot: Node3D
+var _rig: EnemyRigAnim.Rig7
 var _anim_player: AnimationPlayer
 var _glow_light: OmniLight3D
 var _telegraph_mesh: MeshInstance3D
@@ -66,14 +70,22 @@ func _ready() -> void:
 	_model_root.scale = Vector3.ONE * MODEL_SCALE
 	add_child(_model_root)
 
+	_anim_pivot = Node3D.new()
+	_model_root.add_child(_anim_pivot)
+
 	var path := "res://assets/models/cistern_wraith.glb"
 	var scene: PackedScene = load(path) if ResourceLoader.exists(path) else load("res://assets/models/chalk_acolyte.glb")
 	if scene != null:
 		var inst := scene.instantiate()
-		_model_root.add_child(inst)
+		_anim_pivot.add_child(inst)
 		_anim_player = _find_animation_player(inst)
 		_collect_meshes(inst)
-		if _anim_player != null:
+		_rig = EnemyRigAnim.Rig7.bind(inst)
+		if _rig.is_valid() and _rig.has_bone("Base_L"):
+			if _anim_player != null:
+				_anim_player.stop()
+				_anim_player = null
+		elif _anim_player != null:
 			for loop_name in ["Idle", "Walk"]:
 				if _anim_player.has_animation(loop_name):
 					_anim_player.get_animation(loop_name).loop_mode = Animation.LOOP_LINEAR
@@ -128,7 +140,6 @@ func _physics_process(delta: float) -> void:
 	if _state == State.DEAD:
 		return
 	_hover_time += delta
-	_model_root.position.y = sin(_hover_time * 3.1) * 0.08 + 0.06
 	delta *= status.get_tempo()
 
 	_knockback_vel = _knockback_vel.move_toward(Vector3.ZERO, 14.0 * delta)
@@ -164,12 +175,15 @@ func _physics_process(delta: float) -> void:
 				_state_timer -= delta
 				if not _attack_dealt and _state_timer <= 0.16:
 					_attack_dealt = true
+					_strike_anim_timer = 0.42
 					_telegraph_mesh.visible = false
+					if get_parent() != null:
+						CombatVFX3D.spawn_claw_slash(get_parent(), global_position, dir, ATTACK_RANGE * 1.05, Color(0.28, 0.92, 1.0))
+					AudioManager.play_sfx("wraith_drain", 0.12, -4.5, 90)
 					if dist <= ATTACK_RANGE + 0.85 and target_player.is_alive():
-						target_player.take_damage(17.0 * damage_mult)
+						status.strike(target_player, 17.0 * damage_mult)
 						GameState.spend_energy(minf(GameState.energy, ENERGY_DRAIN))
 						CombatVFX3D.spawn_self_pulse(get_parent(), target_player.global_position, 1.8, Color(0.28, 0.92, 1.0))
-						AudioManager.play_sfx("wraith_drain", 0.12, -5.0, 90)
 				if _state_timer <= 0.0:
 					_state = State.RECOVER
 					_state_timer = 0.65
@@ -187,27 +201,96 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move_vec.z * status.get_move_mult() + _knockback_vel.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	move_and_slide()
-	if is_instance_valid(_model_root):
-		var t := Time.get_ticks_msec() * 0.001
-		var target_pos := Vector3(0.0, 0.12 + sin(t * 3.2) * 0.10, 0.0)
-		var target_rot_x := deg_to_rad(8.0) if Vector2(move_vec.x, move_vec.z).length() > 0.2 else 0.0
-		var target_rot_z := sin(t * 2.4) * deg_to_rad(5.0)
-		if _state == State.WINDUP:
-			var p := clampf(1.0 - _state_timer / 0.54, 0.0, 1.0)
-			if not _attack_dealt:
-				target_pos.y += 0.18 * p
-				target_rot_x = deg_to_rad(-16.0 * p)
-			else:
-				target_pos.z = 0.36
-				target_rot_x = deg_to_rad(24.0)
-		elif _state == State.HITSTUN:
-			target_rot_x = deg_to_rad(-20.0)
-		_model_root.position = _model_root.position.lerp(target_pos, minf(1.0, delta * 12.0))
-		_model_root.rotation.x = lerp_angle(_model_root.rotation.x, target_rot_x, minf(1.0, delta * 12.0))
-		_model_root.rotation.z = lerp_angle(_model_root.rotation.z, target_rot_z, minf(1.0, delta * 12.0))
+	_update_wraith_anim(delta, Vector2(move_vec.x, move_vec.z).length())
 	if global_position.y < -4.0:
 		global_position = home_position
 		velocity = Vector3.ZERO
+
+
+func _update_wraith_anim(delta: float, spd: float) -> void:
+	if not is_instance_valid(_anim_pivot):
+		return
+	_hit_recoil = maxf(0.0, _hit_recoil - delta * 6.5)
+	if _strike_anim_timer > 0.0:
+		_strike_anim_timer = maxf(0.0, _strike_anim_timer - delta)
+
+	var t := _hover_time
+	var hover_y := 0.14 + sin(t * 3.1) * 0.10
+	var p_pos := Vector3(0.0, hover_y, 0.0)
+	var p_rot := Vector3(0.0, 0.0, sin(t * 2.3) * deg_to_rad(4.5))
+	var spine := Vector3.ZERO
+	var head := Vector3.ZERO
+	var arm_l := Vector3.ZERO
+	var arm_r := Vector3.ZERO
+	var base_l := Vector3(sin(t * 2.8) * deg_to_rad(8.0), 0.0, deg_to_rad(-4.0))
+	var base_r := Vector3(-sin(t * 2.8) * deg_to_rad(8.0), 0.0, deg_to_rad(4.0))
+
+	if _state == State.WINDUP and not _attack_dealt:
+		# Rise high, coil spine back, spread and lift both spectral claws overhead!
+		var p := clampf(1.0 - (_state_timer - 0.16) / 0.40, 0.0, 1.0)
+		var ep := pow(p, 0.78)
+		var tremble := sin(t * 48.0) * deg_to_rad(3.0) * ep
+		p_pos += Vector3(0.0, 0.28 * ep, -0.28 * ep)
+		p_rot = Vector3(deg_to_rad(-18.0 * ep), tremble, tremble)
+		spine = Vector3(deg_to_rad(-22.0 * ep), deg_to_rad(-14.0 * ep), 0.0)
+		head = Vector3(deg_to_rad(-18.0 * ep), deg_to_rad(10.0 * ep), 0.0)
+		arm_l = Vector3(deg_to_rad(-115.0 * ep), 0.0, deg_to_rad(-44.0 * ep))
+		arm_r = Vector3(deg_to_rad(-115.0 * ep), 0.0, deg_to_rad(44.0 * ep))
+		base_l = Vector3(deg_to_rad(-16.0 * ep), 0.0, deg_to_rad(-10.0 * ep))
+		base_r = Vector3(deg_to_rad(-16.0 * ep), 0.0, deg_to_rad(10.0 * ep))
+	elif _strike_anim_timer > 0.0:
+		# Whipping ghostly lunge + wide double-claw rending slash across target!
+		var st := 1.0 - (_strike_anim_timer / 0.42)
+		var k := sin(minf(1.0, st * 3.6) * PI * 0.5) if st < 0.22 else pow(maxf(0.0, 1.0 - (st - 0.22) / 0.78), 1.35)
+		p_pos += Vector3(0.0, -0.04 * k, 0.58 * k)
+		p_rot = Vector3(deg_to_rad(24.0 * k), deg_to_rad(12.0 * k), 0.0)
+		spine = Vector3(deg_to_rad(32.0 * k), deg_to_rad(18.0 * k), 0.0)
+		head = Vector3(deg_to_rad(16.0 * k), 0.0, 0.0)
+		arm_l = Vector3(deg_to_rad(-42.0 * k), deg_to_rad(26.0 * k), deg_to_rad(34.0 * k))
+		arm_r = Vector3(deg_to_rad(-42.0 * k), deg_to_rad(-26.0 * k), deg_to_rad(-34.0 * k))
+		base_l = Vector3(deg_to_rad(34.0 * k), 0.0, deg_to_rad(-12.0 * k))
+		base_r = Vector3(deg_to_rad(34.0 * k), 0.0, deg_to_rad(12.0 * k))
+	elif _state == State.HITSTUN:
+		p_pos += Vector3(0.0, 0.08, -0.24)
+		p_rot = Vector3(deg_to_rad(-24.0), 0.0, deg_to_rad(-10.0))
+		spine = Vector3(deg_to_rad(-20.0), 0.0, 0.0)
+		arm_l = Vector3(deg_to_rad(-26.0), 0.0, deg_to_rad(-36.0))
+		arm_r = Vector3(deg_to_rad(-26.0), 0.0, deg_to_rad(36.0))
+	elif spd > 0.2:
+		# Predatory forward phantom glide with reaching claws and trailing burial shroud
+		var sw := sin(t * 5.2)
+		p_rot = Vector3(deg_to_rad(13.0), 0.0, sw * deg_to_rad(6.0))
+		spine = Vector3(deg_to_rad(14.0), sw * deg_to_rad(6.0), 0.0)
+		head = Vector3(deg_to_rad(-8.0), -sw * deg_to_rad(6.0), 0.0)
+		arm_l = Vector3(deg_to_rad(-44.0 + sw * 12.0), 0.0, deg_to_rad(-16.0))
+		arm_r = Vector3(deg_to_rad(-44.0 - sw * 12.0), 0.0, deg_to_rad(16.0))
+		base_l = Vector3(deg_to_rad(24.0 + sw * 10.0), 0.0, deg_to_rad(-8.0))
+		base_r = Vector3(deg_to_rad(24.0 - sw * 10.0), 0.0, deg_to_rad(8.0))
+	else:
+		var b := sin(t * 2.5)
+		spine = Vector3(b * deg_to_rad(5.0), 0.0, 0.0)
+		head = Vector3(b * deg_to_rad(4.0), sin(t * 1.4) * deg_to_rad(12.0), 0.0)
+		arm_l = Vector3(deg_to_rad(-24.0 + b * 8.0), 0.0, deg_to_rad(-12.0 - b * 6.0))
+		arm_r = Vector3(deg_to_rad(-24.0 - b * 8.0), 0.0, deg_to_rad(12.0 + b * 6.0))
+
+	if _hit_recoil > 0.01:
+		spine.x -= deg_to_rad(12.0) * _hit_recoil
+		head.x -= deg_to_rad(14.0) * _hit_recoil
+
+	var blend := minf(1.0, delta * 15.0)
+	_anim_pivot.position = _anim_pivot.position.lerp(p_pos, blend)
+	_anim_pivot.rotation = Vector3(
+		lerp_angle(_anim_pivot.rotation.x, p_rot.x, blend),
+		lerp_angle(_anim_pivot.rotation.y, p_rot.y, blend),
+		lerp_angle(_anim_pivot.rotation.z, p_rot.z, blend),
+	)
+	if _rig != null and _rig.is_valid():
+		_rig.pose_char("Spine", spine, 0.34)
+		_rig.pose_char("Head", head, 0.34)
+		_rig.pose_char("Arm_L", arm_l, 0.38)
+		_rig.pose_char("Arm_R", arm_r, 0.38)
+		_rig.pose_char("Base_L", base_l, 0.28)
+		_rig.pose_char("Base_R", base_r, 0.28)
 
 
 func take_damage(amount: float, knockback: Vector3, _accent: Color, interrupt: bool = false) -> void:
@@ -216,6 +299,7 @@ func take_damage(amount: float, knockback: Vector3, _accent: Color, interrupt: b
 	amount = status.take_hit(amount, interrupt)
 	interrupt = interrupt and status.staggers()
 	_hp = maxf(0.0, _hp - amount)
+	_hit_recoil = 1.0
 	_apply_hit_flash()
 	_update_hp_bar()
 	if _hp <= 0.0:

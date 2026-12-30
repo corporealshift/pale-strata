@@ -133,9 +133,7 @@ var _ward_pulse: float = 0.0
 var _model_root: Node3D
 var _anim_pivot: Node3D
 var _anim_player: AnimationPlayer
-var _skeleton: Skeleton3D
-var _bone_ids: Dictionary = {}
-var _bone_rests: Dictionary = {}
+var _rig: EnemyRigAnim.Rig7
 var _uses_custom_rig: bool = false
 var _anim_clock: float = 0.0
 var _strike_anim_timer: float = 0.0
@@ -236,14 +234,7 @@ func _load_model() -> void:
 	_anim_pivot.add_child(model)
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		_mesh_nodes.append(node as MeshInstance3D)
-	var skels := model.find_children("*", "Skeleton3D", true, false)
-	if not skels.is_empty():
-		_skeleton = skels[0] as Skeleton3D
-		for bname: String in ["Root", "Spine", "Arm_L", "Arm_R", "Leg_L", "Leg_R", "Head"]:
-			var idx := _skeleton.find_bone(bname)
-			if idx >= 0:
-				_bone_ids[bname] = idx
-				_bone_rests[bname] = _skeleton.get_bone_rest(idx).basis.get_rotation_quaternion()
+	_rig = EnemyRigAnim.Rig7.bind(model)
 	var players := model.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
 		_anim_player = players[0]
@@ -1071,13 +1062,8 @@ func _play_anim(anim: String, speed: float = 1.0) -> void:
 
 
 func _set_bone_euler(bone_name: String, euler_rad: Vector3) -> void:
-	if _skeleton == null or not _bone_ids.has(bone_name):
-		return
-	var idx: int = _bone_ids[bone_name]
-	var rest_q: Quaternion = _bone_rests[bone_name]
-	var target_q := rest_q * Quaternion.from_euler(euler_rad)
-	var cur_q := _skeleton.get_bone_pose_rotation(idx)
-	_skeleton.set_bone_pose_rotation(idx, cur_q.slerp(target_q, 0.28))
+	if _rig != null and _rig.is_valid():
+		_rig.pose_char(bone_name, euler_rad, 0.32)
 
 
 ## Live multi-bone Skeleton3D + body choreography for all 4 sculpted Act I bosses
@@ -1108,75 +1094,75 @@ func _update_custom_boss_anim(delta: float, move_speed: float) -> void:
 		var tremble := sin(_anim_clock * 46.0) * deg_to_rad(2.2) * maxf(0.0, p - 0.55)
 		match _attack:
 			"cleave", "cone":
-				# Wide sweeping weapon coil-back
-				p_pos += Vector3(0.0, 0.06 * ep, -0.22 * ep)
+				# Wide sweeping weapon coil-back: wind Arm_R high & back to the right!
+				p_pos += Vector3(0.0, 0.08 * ep, -0.24 * ep)
 				p_rot = Vector3(deg_to_rad(-10.0 * ep), deg_to_rad(-24.0 * ep) + tremble, deg_to_rad(-6.0 * ep))
-				spine = Vector3(deg_to_rad(-12.0 * ep), deg_to_rad(-32.0 * ep), 0.0)
-				arm_r = Vector3(deg_to_rad(-58.0 * ep), deg_to_rad(-22.0 * ep), deg_to_rad(-30.0 * ep))
-				arm_l = Vector3(deg_to_rad(18.0 * ep), deg_to_rad(16.0 * ep), deg_to_rad(18.0 * ep))
-				head = Vector3(0.0, deg_to_rad(24.0 * ep), 0.0)
+				spine = Vector3(deg_to_rad(-14.0 * ep), deg_to_rad(-34.0 * ep), 0.0)
+				arm_r = Vector3(deg_to_rad(-108.0 * ep), deg_to_rad(-22.0 * ep), deg_to_rad(52.0 * ep))
+				arm_l = Vector3(deg_to_rad(-34.0 * ep), deg_to_rad(18.0 * ep), deg_to_rad(-20.0 * ep))
+				head = Vector3(0.0, deg_to_rad(26.0 * ep), 0.0)
 			"slam", "slag_fissures":
-				# Massive overhead two-handed titan lift
-				p_pos += Vector3(0.0, 0.30 * ep, -0.18 * ep)
-				p_rot = Vector3(deg_to_rad(-20.0 * ep) + tremble, 0.0, tremble)
-				spine = Vector3(deg_to_rad(-22.0 * ep), 0.0, 0.0)
-				arm_r = Vector3(deg_to_rad(-74.0 * ep), 0.0, deg_to_rad(-18.0 * ep))
-				arm_l = Vector3(deg_to_rad(-74.0 * ep), 0.0, deg_to_rad(18.0 * ep))
-				head = Vector3(deg_to_rad(-18.0 * ep), 0.0, 0.0)
+				# Massive overhead two-handed titan lift: both arms hoisted skyward!
+				p_pos += Vector3(0.0, 0.30 * ep, -0.20 * ep)
+				p_rot = Vector3(deg_to_rad(-22.0 * ep) + tremble, 0.0, tremble)
+				spine = Vector3(deg_to_rad(-24.0 * ep), 0.0, 0.0)
+				arm_r = Vector3(deg_to_rad(-148.0 * ep), 0.0, deg_to_rad(26.0 * ep))
+				arm_l = Vector3(deg_to_rad(-148.0 * ep), 0.0, deg_to_rad(-26.0 * ep))
+				head = Vector3(deg_to_rad(-20.0 * ep), 0.0, 0.0)
 			"ring", "nova", "calcify_pulse", "choir_totems":
-				# Levitate & compress energy inward across chest
-				p_pos += Vector3(0.0, 0.26 * ep, 0.0)
+				# Levitate & draw both arms inward/upward charging energy across chest
+				p_pos += Vector3(0.0, 0.28 * ep, 0.0)
 				p_rot = Vector3(deg_to_rad(10.0 * ep), tremble * 1.4, tremble)
 				spine = Vector3(deg_to_rad(16.0 * ep), 0.0, 0.0)
-				arm_r = Vector3(deg_to_rad(-32.0 * ep), deg_to_rad(28.0 * ep), deg_to_rad(30.0 * ep))
-				arm_l = Vector3(deg_to_rad(-32.0 * ep), deg_to_rad(-28.0 * ep), deg_to_rad(-30.0 * ep))
+				arm_r = Vector3(deg_to_rad(-82.0 * ep), deg_to_rad(28.0 * ep), deg_to_rad(-22.0 * ep))
+				arm_l = Vector3(deg_to_rad(-82.0 * ep), deg_to_rad(-28.0 * ep), deg_to_rad(22.0 * ep))
 				head = Vector3(deg_to_rad(14.0 * ep), 0.0, 0.0)
 			_:
-				# volley, sweep, sluice_surge: chamber forward blast
-				p_pos += Vector3(0.0, 0.08 * ep, -0.24 * ep)
-				p_rot = Vector3(deg_to_rad(-14.0 * ep), deg_to_rad(-12.0 * ep) + tremble, 0.0)
-				spine = Vector3(deg_to_rad(-14.0 * ep), deg_to_rad(-16.0 * ep), 0.0)
-				arm_r = Vector3(deg_to_rad(-48.0 * ep), 0.0, deg_to_rad(-20.0 * ep))
-				arm_l = Vector3(deg_to_rad(-24.0 * ep), 0.0, deg_to_rad(14.0 * ep))
+				# volley, sweep, sluice_surge: chamber forward cannon/staff blast
+				p_pos += Vector3(0.0, 0.08 * ep, -0.26 * ep)
+				p_rot = Vector3(deg_to_rad(-14.0 * ep), deg_to_rad(-14.0 * ep) + tremble, 0.0)
+				spine = Vector3(deg_to_rad(-16.0 * ep), deg_to_rad(-18.0 * ep), 0.0)
+				arm_r = Vector3(deg_to_rad(-118.0 * ep), 0.0, deg_to_rad(28.0 * ep))
+				arm_l = Vector3(deg_to_rad(-64.0 * ep), 0.0, deg_to_rad(-16.0 * ep))
 	elif _strike_anim_timer > 0.0:
 		var t := 1.0 - (_strike_anim_timer / maxf(0.05, _strike_anim_dur))
 		# Fast impact peak (t ~ 0.22), then heavy follow-through decay
 		var k := sin(minf(1.0, t * 2.2) * PI * 0.5) if t < 0.22 else pow(maxf(0.0, 1.0 - (t - 0.22) / 0.78), 1.35)
 		match _strike_attack:
 			"cleave", "cone":
-				p_pos += Vector3(0.0, -0.04 * k, 0.48 * k)
-				p_rot = Vector3(deg_to_rad(16.0 * k), deg_to_rad(30.0 * k), deg_to_rad(8.0 * k))
-				spine = Vector3(deg_to_rad(18.0 * k), deg_to_rad(38.0 * k), 0.0)
-				arm_r = Vector3(deg_to_rad(56.0 * k), deg_to_rad(30.0 * k), deg_to_rad(34.0 * k))
-				arm_l = Vector3(deg_to_rad(-24.0 * k), 0.0, deg_to_rad(-18.0 * k))
+				p_pos += Vector3(0.0, -0.04 * k, 0.52 * k)
+				p_rot = Vector3(deg_to_rad(18.0 * k), deg_to_rad(32.0 * k), deg_to_rad(8.0 * k))
+				spine = Vector3(deg_to_rad(20.0 * k), deg_to_rad(42.0 * k), 0.0)
+				arm_r = Vector3(deg_to_rad(-44.0 * k), deg_to_rad(-38.0 * k), deg_to_rad(-36.0 * k))
+				arm_l = Vector3(deg_to_rad(28.0 * k), 0.0, deg_to_rad(-24.0 * k))
 			"slam", "slag_fissures":
-				p_pos += Vector3(0.0, -0.14 * k, 0.36 * k)
-				p_rot = Vector3(deg_to_rad(28.0 * k), 0.0, 0.0)
-				spine = Vector3(deg_to_rad(28.0 * k), 0.0, 0.0)
-				arm_r = Vector3(deg_to_rad(66.0 * k), 0.0, deg_to_rad(10.0 * k))
-				arm_l = Vector3(deg_to_rad(66.0 * k), 0.0, deg_to_rad(-10.0 * k))
-				head = Vector3(deg_to_rad(18.0 * k), 0.0, 0.0)
+				p_pos += Vector3(0.0, -0.16 * k, 0.38 * k)
+				p_rot = Vector3(deg_to_rad(30.0 * k), 0.0, 0.0)
+				spine = Vector3(deg_to_rad(32.0 * k), 0.0, 0.0)
+				arm_r = Vector3(deg_to_rad(-24.0 * k), 0.0, deg_to_rad(-10.0 * k))
+				arm_l = Vector3(deg_to_rad(-24.0 * k), 0.0, deg_to_rad(10.0 * k))
+				head = Vector3(deg_to_rad(20.0 * k), 0.0, 0.0)
 			"ring", "nova", "calcify_pulse", "choir_totems":
-				p_pos += Vector3(0.0, 0.14 * k, 0.0)
+				p_pos += Vector3(0.0, 0.16 * k, 0.0)
 				p_rot = Vector3(deg_to_rad(-18.0 * k), 0.0, 0.0)
 				spine = Vector3(deg_to_rad(-24.0 * k), 0.0, 0.0)
-				arm_r = Vector3(deg_to_rad(-20.0 * k), deg_to_rad(-20.0 * k), deg_to_rad(-64.0 * k))
-				arm_l = Vector3(deg_to_rad(-20.0 * k), deg_to_rad(20.0 * k), deg_to_rad(64.0 * k))
+				arm_r = Vector3(deg_to_rad(-38.0 * k), 0.0, deg_to_rad(84.0 * k))
+				arm_l = Vector3(deg_to_rad(-38.0 * k), 0.0, deg_to_rad(-84.0 * k))
 				head = Vector3(deg_to_rad(-22.0 * k), 0.0, 0.0)
 			_:
-				p_pos += Vector3(0.0, 0.02 * k, 0.38 * k)
-				p_rot = Vector3(deg_to_rad(15.0 * k), deg_to_rad(10.0 * k), 0.0)
-				spine = Vector3(deg_to_rad(16.0 * k), deg_to_rad(14.0 * k), 0.0)
-				arm_r = Vector3(deg_to_rad(52.0 * k), 0.0, deg_to_rad(8.0 * k))
-				arm_l = Vector3(deg_to_rad(28.0 * k), 0.0, deg_to_rad(-8.0 * k))
+				p_pos += Vector3(0.0, 0.02 * k, 0.42 * k)
+				p_rot = Vector3(deg_to_rad(16.0 * k), deg_to_rad(12.0 * k), 0.0)
+				spine = Vector3(deg_to_rad(18.0 * k), deg_to_rad(16.0 * k), 0.0)
+				arm_r = Vector3(deg_to_rad(-86.0 * k), 0.0, deg_to_rad(8.0 * k))
+				arm_l = Vector3(deg_to_rad(-48.0 * k), 0.0, deg_to_rad(-8.0 * k))
 	elif _state == State.SHIFT:
-		# Phase shift / aggro roar
+		# Phase shift / aggro roar: arms thrown wide and back, chest lifted!
 		var roar_s := sin(_anim_clock * 38.0) * deg_to_rad(3.0)
-		p_pos += Vector3(0.0, 0.12, 0.0)
+		p_pos += Vector3(0.0, 0.14, 0.0)
 		p_rot = Vector3(deg_to_rad(-22.0), roar_s, roar_s)
 		spine = Vector3(deg_to_rad(-24.0), 0.0, 0.0)
-		arm_r = Vector3(deg_to_rad(-34.0), 0.0, deg_to_rad(-54.0))
-		arm_l = Vector3(deg_to_rad(-34.0), 0.0, deg_to_rad(54.0))
+		arm_r = Vector3(deg_to_rad(-52.0), 0.0, deg_to_rad(72.0))
+		arm_l = Vector3(deg_to_rad(-52.0), 0.0, deg_to_rad(-72.0))
 		head = Vector3(deg_to_rad(-24.0), 0.0, 0.0)
 	elif move_speed > 0.25:
 		# Heavy lumbering titan stride (or smooth menacing glide for Choir Sovereign)
@@ -1185,22 +1171,22 @@ func _update_custom_boss_anim(delta: float, move_speed: float) -> void:
 		if is_hover:
 			p_rot = Vector3(deg_to_rad(10.0), 0.0, s * deg_to_rad(4.0))
 			spine = Vector3(deg_to_rad(6.0), s * deg_to_rad(6.0), 0.0)
-			arm_r = Vector3(deg_to_rad(-10.0), 0.0, deg_to_rad(-14.0 + s * 8.0))
-			arm_l = Vector3(deg_to_rad(-10.0), 0.0, deg_to_rad(14.0 - s * 8.0))
+			arm_r = Vector3(deg_to_rad(-26.0), 0.0, deg_to_rad(18.0 + s * 8.0))
+			arm_l = Vector3(deg_to_rad(-26.0), 0.0, deg_to_rad(-18.0 - s * 8.0))
 		else:
 			p_pos.y += absf(s) * 0.14
 			p_rot = Vector3(deg_to_rad(6.0), s * deg_to_rad(5.0), s * deg_to_rad(4.5))
-			leg_l = Vector3(s * deg_to_rad(28.0), 0.0, 0.0)
-			leg_r = Vector3(-s * deg_to_rad(28.0), 0.0, 0.0)
+			leg_l = Vector3(-s * deg_to_rad(28.0), 0.0, 0.0)
+			leg_r = Vector3(s * deg_to_rad(28.0), 0.0, 0.0)
 			spine = Vector3(deg_to_rad(5.0), -s * deg_to_rad(10.0), s * deg_to_rad(3.0))
-			arm_r = Vector3(-s * deg_to_rad(22.0), 0.0, deg_to_rad(-6.0))
-			arm_l = Vector3(s * deg_to_rad(22.0), 0.0, deg_to_rad(6.0))
+			arm_r = Vector3(s * deg_to_rad(24.0), 0.0, deg_to_rad(10.0))
+			arm_l = Vector3(-s * deg_to_rad(24.0), 0.0, deg_to_rad(-10.0))
 	else:
 		# Idle breathing stance
 		var b := sin(_anim_clock * 2.2)
 		spine = Vector3(b * deg_to_rad(4.0), 0.0, 0.0)
-		arm_r = Vector3(b * deg_to_rad(5.0), 0.0, deg_to_rad(-6.0 - b * 4.0))
-		arm_l = Vector3(-b * deg_to_rad(4.0), 0.0, deg_to_rad(6.0 + b * 4.0))
+		arm_r = Vector3(deg_to_rad(-10.0 + b * 5.0), 0.0, deg_to_rad(8.0 + b * 4.0))
+		arm_l = Vector3(deg_to_rad(-10.0 - b * 4.0), 0.0, deg_to_rad(-8.0 - b * 4.0))
 		head = Vector3(b * deg_to_rad(3.0), sin(_anim_clock * 1.1) * deg_to_rad(9.0), 0.0)
 
 	# Additive brief hit flinch on upper body without breaking attacks

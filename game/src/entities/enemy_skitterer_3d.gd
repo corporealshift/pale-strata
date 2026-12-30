@@ -32,8 +32,13 @@ var _state_timer: float = 0.0
 var _attack_dealt: bool = false
 var _knockback_vel: Vector3 = Vector3.ZERO
 var _current_anim: String = ""
+var _anim_clock: float = 0.0
+var _strike_anim_timer: float = 0.0
+var _hit_recoil: float = 0.0
 
 var _model_root: Node3D
+var _anim_pivot: Node3D
+var _rig: EnemyRigAnim.Rig7
 var _anim_player: AnimationPlayer
 var _glow_light: OmniLight3D
 var _telegraph_mesh: MeshInstance3D
@@ -66,14 +71,23 @@ func _ready() -> void:
 	_model_root.scale = Vector3.ONE * MODEL_SCALE
 	add_child(_model_root)
 
+	_anim_pivot = Node3D.new()
+	_model_root.add_child(_anim_pivot)
+
 	var path := "res://assets/models/salt_skitterer.glb"
 	var scene: PackedScene = load(path) if ResourceLoader.exists(path) else load("res://assets/models/chalk_stalker.glb")
 	if scene != null:
 		var inst := scene.instantiate()
-		_model_root.add_child(inst)
+		_anim_pivot.add_child(inst)
 		_anim_player = _find_animation_player(inst)
 		_collect_meshes(inst)
-		if _anim_player != null:
+		_rig = EnemyRigAnim.Rig7.bind(inst)
+		if _rig.is_valid() and _rig.has_bone("Leg_FL"):
+			# 7-bone sculpted GLB has 0 moving keyframes; stop AnimationPlayer so it never overwrites live poses.
+			if _anim_player != null:
+				_anim_player.stop()
+				_anim_player = null
+		elif _anim_player != null:
 			for loop_name in ["Idle", "Walk"]:
 				if _anim_player.has_animation(loop_name):
 					_anim_player.get_animation(loop_name).loop_mode = Animation.LOOP_LINEAR
@@ -164,10 +178,14 @@ func _physics_process(delta: float) -> void:
 				_state_timer -= delta
 				if not _attack_dealt and _state_timer <= 0.14:
 					_attack_dealt = true
+					_strike_anim_timer = 0.34
 					_telegraph_mesh.visible = false
+					if get_parent() != null:
+						CombatVFX3D.spawn_claw_slash(get_parent(), global_position, dir, ATTACK_RANGE * 0.92, Color(0.45, 0.96, 0.92))
+					AudioManager.play_sfx("skitterer_scurry", 0.14, -5.0, 75)
 					if dist <= ATTACK_RANGE + 0.65 and target_player.is_alive():
-						target_player.take_damage(13.5 * damage_mult)
-						AudioManager.play_sfx("skitterer_scurry", 0.14, -6.0, 75)
+						CombatVFX3D.spawn_hit_burst(get_parent(), target_player.global_position + Vector3(0.0, 0.95, 0.0), Color(0.45, 0.96, 0.92), false)
+						status.strike(target_player, 13.5 * damage_mult)
 				if _state_timer <= 0.0:
 					_state = State.RECOVER
 					_state_timer = 0.48
@@ -185,34 +203,96 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move_vec.z * status.get_move_mult() + _knockback_vel.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	move_and_slide()
-	if is_instance_valid(_model_root):
-		var t := Time.get_ticks_msec() * 0.001
-		var spd := Vector2(move_vec.x, move_vec.z).length()
-		var target_pos := Vector3.ZERO
-		var target_rot_x := 0.0
-		var target_rot_z := 0.0
-		if _state == State.WINDUP:
-			var p := clampf(1.0 - _state_timer / 0.42, 0.0, 1.0)
-			if not _attack_dealt:
-				target_pos = Vector3(0.0, 0.14 * p, -0.22 * p)
-				target_rot_x = deg_to_rad(-18.0 * p)
-			else:
-				target_pos = Vector3(0.0, 0.06, 0.34)
-				target_rot_x = deg_to_rad(20.0)
-		elif _state == State.HITSTUN:
-			target_rot_x = deg_to_rad(-18.0)
-		elif spd > 0.2:
-			target_pos.y = absf(sin(t * 16.0)) * 0.10
-			target_rot_z = sin(t * 16.0) * deg_to_rad(9.0)
-			target_rot_x = deg_to_rad(6.0)
-		else:
-			target_pos.y = sin(t * 3.5) * 0.03
-		_model_root.position = _model_root.position.lerp(target_pos, minf(1.0, delta * 16.0))
-		_model_root.rotation.x = lerp_angle(_model_root.rotation.x, target_rot_x, minf(1.0, delta * 16.0))
-		_model_root.rotation.z = lerp_angle(_model_root.rotation.z, target_rot_z, minf(1.0, delta * 16.0))
+	_update_skitterer_anim(delta, Vector2(move_vec.x, move_vec.z).length())
 	if global_position.y < -4.0:
 		global_position = home_position
 		velocity = Vector3.ZERO
+
+
+func _update_skitterer_anim(delta: float, spd: float) -> void:
+	if not is_instance_valid(_anim_pivot):
+		return
+	_anim_clock += delta
+	_hit_recoil = maxf(0.0, _hit_recoil - delta * 7.0)
+	if _strike_anim_timer > 0.0:
+		_strike_anim_timer = maxf(0.0, _strike_anim_timer - delta)
+
+	var p_pos := Vector3.ZERO
+	var p_rot := Vector3.ZERO
+	var head := Vector3.ZERO
+	var rear := Vector3.ZERO
+	var leg_fl := Vector3.ZERO
+	var leg_fr := Vector3.ZERO
+	var leg_bl := Vector3.ZERO
+	var leg_br := Vector3.ZERO
+
+	if _state == State.WINDUP and not _attack_dealt:
+		# Dramatic beetle rear-back windup: lift mandibles high, spread forelegs wide!
+		var p := clampf(1.0 - (_state_timer - 0.14) / 0.28, 0.0, 1.0)
+		var tremble := sin(_anim_clock * 54.0) * deg_to_rad(3.5) * p
+		p_pos = Vector3(0.0, 0.18 * p, -0.32 * p)
+		p_rot = Vector3(deg_to_rad(-24.0 * p), tremble, tremble)
+		head = Vector3(deg_to_rad(-38.0 * p), 0.0, tremble * 1.4)
+		rear = Vector3(deg_to_rad(-18.0 * p), 0.0, 0.0)
+		leg_fl = Vector3(deg_to_rad(-54.0 * p), 0.0, deg_to_rad(-28.0 * p))
+		leg_fr = Vector3(deg_to_rad(-54.0 * p), 0.0, deg_to_rad(28.0 * p))
+		leg_bl = Vector3(deg_to_rad(22.0 * p), 0.0, 0.0)
+		leg_br = Vector3(deg_to_rad(22.0 * p), 0.0, 0.0)
+	elif _strike_anim_timer > 0.0:
+		# Explosive forward snap-pounce chomp with sharp follow-through decay!
+		var st := 1.0 - (_strike_anim_timer / 0.34)
+		var k := sin(minf(1.0, st * 3.4) * PI * 0.5) if st < 0.25 else pow(maxf(0.0, 1.0 - (st - 0.25) / 0.75), 1.4)
+		p_pos = Vector3(0.0, 0.08 * k, 0.54 * k)
+		p_rot = Vector3(deg_to_rad(24.0 * k), 0.0, 0.0)
+		head = Vector3(deg_to_rad(46.0 * k), 0.0, 0.0)
+		rear = Vector3(deg_to_rad(22.0 * k), 0.0, 0.0)
+		leg_fl = Vector3(deg_to_rad(32.0 * k), 0.0, deg_to_rad(22.0 * k))
+		leg_fr = Vector3(deg_to_rad(32.0 * k), 0.0, deg_to_rad(-22.0 * k))
+		leg_bl = Vector3(deg_to_rad(42.0 * k), 0.0, 0.0)
+		leg_br = Vector3(deg_to_rad(42.0 * k), 0.0, 0.0)
+	elif _state == State.HITSTUN:
+		p_pos = Vector3(0.0, 0.08, -0.22)
+		p_rot = Vector3(deg_to_rad(-24.0), 0.0, deg_to_rad(10.0))
+		head = Vector3(deg_to_rad(-24.0), 0.0, 0.0)
+		leg_fl = Vector3(deg_to_rad(-28.0), 0.0, deg_to_rad(-14.0))
+		leg_fr = Vector3(deg_to_rad(-28.0), 0.0, deg_to_rad(14.0))
+	elif spd > 0.2:
+		# Rapid alternating insectoid scurry gait
+		var w := _anim_clock * 18.0
+		var s := sin(w)
+		var c := cos(w)
+		p_pos.y = absf(s) * 0.09
+		p_rot = Vector3(deg_to_rad(6.0), s * deg_to_rad(6.0), s * deg_to_rad(7.0))
+		head = Vector3(c * deg_to_rad(8.0), -s * deg_to_rad(12.0), 0.0)
+		rear = Vector3(0.0, s * deg_to_rad(10.0), s * deg_to_rad(6.0))
+		leg_fl = Vector3(-s * deg_to_rad(36.0), 0.0, deg_to_rad(-8.0 - maxf(0.0, c) * 14.0))
+		leg_br = Vector3(-s * deg_to_rad(34.0), 0.0, deg_to_rad(8.0 + maxf(0.0, c) * 12.0))
+		leg_fr = Vector3(s * deg_to_rad(36.0), 0.0, deg_to_rad(8.0 + maxf(0.0, -c) * 14.0))
+		leg_bl = Vector3(s * deg_to_rad(34.0), 0.0, deg_to_rad(-8.0 - maxf(0.0, -c) * 12.0))
+	else:
+		var b := sin(_anim_clock * 3.6)
+		p_pos.y = b * 0.025
+		head = Vector3(b * deg_to_rad(6.0), sin(_anim_clock * 1.9) * deg_to_rad(14.0), 0.0)
+		rear = Vector3(b * deg_to_rad(4.0), 0.0, 0.0)
+
+	if _hit_recoil > 0.01:
+		p_rot.x -= deg_to_rad(10.0) * _hit_recoil
+		head.x -= deg_to_rad(14.0) * _hit_recoil
+
+	var blend := minf(1.0, delta * 18.0)
+	_anim_pivot.position = _anim_pivot.position.lerp(p_pos, blend)
+	_anim_pivot.rotation = Vector3(
+		lerp_angle(_anim_pivot.rotation.x, p_rot.x, blend),
+		lerp_angle(_anim_pivot.rotation.y, p_rot.y, blend),
+		lerp_angle(_anim_pivot.rotation.z, p_rot.z, blend),
+	)
+	if _rig != null and _rig.is_valid():
+		_rig.pose_char("Head", head, 0.36)
+		_rig.pose_char("Rear", rear, 0.30)
+		_rig.pose_char("Leg_FL", leg_fl, 0.42)
+		_rig.pose_char("Leg_FR", leg_fr, 0.42)
+		_rig.pose_char("Leg_BL", leg_bl, 0.42)
+		_rig.pose_char("Leg_BR", leg_br, 0.42)
 
 
 func take_damage(amount: float, knockback: Vector3, _accent: Color, interrupt: bool = false) -> void:
@@ -221,6 +301,7 @@ func take_damage(amount: float, knockback: Vector3, _accent: Color, interrupt: b
 	amount = status.take_hit(amount, interrupt)
 	interrupt = interrupt and status.staggers()
 	_hp = maxf(0.0, _hp - amount)
+	_hit_recoil = 1.0
 	_apply_hit_flash()
 	_update_hp_bar()
 	if _hp <= 0.0:
@@ -244,6 +325,11 @@ func _die() -> void:
 	_glow_light.visible = false
 	collision_layer = 0
 	_play_anim("Death", true)
+	if _rig != null and _rig.is_valid():
+		_rig.pose_char("Leg_FL", Vector3(deg_to_rad(32.0), 0.0, deg_to_rad(38.0)), 1.0)
+		_rig.pose_char("Leg_FR", Vector3(deg_to_rad(32.0), 0.0, deg_to_rad(-38.0)), 1.0)
+		_rig.pose_char("Leg_BL", Vector3(deg_to_rad(-28.0), 0.0, deg_to_rad(34.0)), 1.0)
+		_rig.pose_char("Leg_BR", Vector3(deg_to_rad(-28.0), 0.0, deg_to_rad(-34.0)), 1.0)
 	# Crisp procedural carapace flip-over death animation (salt_skitterer.glb has static Death keyframes)
 	if is_instance_valid(_model_root):
 		var tw := create_tween()

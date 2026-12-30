@@ -33,6 +33,7 @@ var _knockback_vel: Vector3 = Vector3.ZERO
 var _current_anim: String = ""
 
 var _model_root: Node3D
+var _anim_pivot: Node3D
 var _anim_player: AnimationPlayer
 var _glow_light: OmniLight3D
 var _telegraph_mesh: MeshInstance3D
@@ -65,16 +66,20 @@ func _ready() -> void:
 	_model_root.scale = Vector3.ONE * MODEL_SCALE
 	add_child(_model_root)
 
+	_anim_pivot = Node3D.new()
+	_model_root.add_child(_anim_pivot)
+
 	var scene: PackedScene = load("res://assets/models/shale_colossus.glb")
 	if scene != null:
 		var inst := scene.instantiate()
-		_model_root.add_child(inst)
+		_anim_pivot.add_child(inst)
 		_anim_player = _find_animation_player(inst)
 		_collect_meshes(inst)
 		if _anim_player != null:
 			for loop_name in ["Idle", "Walk"]:
 				if _anim_player.has_animation(loop_name):
 					_anim_player.get_animation(loop_name).loop_mode = Animation.LOOP_LINEAR
+			_build_attack_animation(inst)
 			_play_anim("Idle")
 
 	# Molten amber fissure core light glowing from the Colossus's cracked chest
@@ -184,9 +189,60 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move_vec.z * status.get_move_mult() + _knockback_vel.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	move_and_slide()
+	if is_instance_valid(_anim_pivot):
+		var target_pos := Vector3.ZERO
+		var target_rot_x := 0.0
+		if _state == State.WINDUP:
+			if not _attack_dealt:
+				var p := clampf(1.0 - (_state_timer - 0.34) / 0.60, 0.0, 1.0)
+				target_pos = Vector3(0.0, 0.20 * p, -0.22 * p)
+				target_rot_x = deg_to_rad(-20.0 * p)
+			else:
+				var sp := clampf(1.0 - _state_timer / 0.34, 0.0, 1.0)
+				var k := 1.0 - pow(sp, 1.55)
+				target_pos = Vector3(0.0, -0.14 * k, 0.34 * k)
+				target_rot_x = deg_to_rad(30.0 * k)
+		var b := minf(1.0, delta * 14.0)
+		_anim_pivot.position = _anim_pivot.position.lerp(target_pos, b)
+		_anim_pivot.rotation.x = lerp_angle(_anim_pivot.rotation.x, target_rot_x, b)
 	if global_position.y < -4.0:
 		global_position = home_position
 		velocity = Vector3.ZERO
+
+
+func _build_attack_animation(inst: Node) -> void:
+	# Towering double-fist molten titan lift, then earth-shattering slam straight into the stone!
+	EnemyRigAnim.synthesize_53_attack(_anim_player, inst, "Attack", 0.94, [
+		{"t": 0.00, "idle": true},
+		{
+			"t": 0.52,
+			"spine": Vector3(deg_to_rad(-28.0), 0.0, 0.0),
+			"head": Vector3(deg_to_rad(-22.0), 0.0, 0.0),
+			"arm_r": Vector3(-0.38, 0.90, -0.22),
+			"fore_r": Vector3(-0.22, 0.96, 0.14),
+			"arm_l": Vector3(0.38, 0.90, -0.22),
+			"fore_l": Vector3(0.22, 0.96, 0.14),
+		},
+		{
+			"t": 0.64,
+			"spine": Vector3(deg_to_rad(38.0), 0.0, 0.0),
+			"head": Vector3(deg_to_rad(22.0), 0.0, 0.0),
+			"arm_r": Vector3(-0.20, -0.82, 0.54),
+			"fore_r": Vector3(-0.14, -0.86, 0.48),
+			"arm_l": Vector3(0.20, -0.82, 0.54),
+			"fore_l": Vector3(0.14, -0.86, 0.48),
+		},
+		{
+			"t": 0.78,
+			"spine": Vector3(deg_to_rad(32.0), 0.0, 0.0),
+			"head": Vector3(deg_to_rad(16.0), 0.0, 0.0),
+			"arm_r": Vector3(-0.22, -0.76, 0.60),
+			"fore_r": Vector3(-0.16, -0.80, 0.56),
+			"arm_l": Vector3(0.22, -0.76, 0.60),
+			"fore_l": Vector3(0.16, -0.80, 0.56),
+		},
+		{"t": 0.94, "idle": true},
+	])
 
 
 func take_damage(amount: float, knockback: Vector3, _accent: Color, interrupt: bool = false) -> void:
@@ -312,4 +368,4 @@ func _play_anim(anim_name: String, force: bool = false) -> void:
 	if not force and _current_anim == anim_name and _anim_player.is_playing():
 		return
 	_current_anim = anim_name
-	_anim_player.play(anim_name, 0.14, 0.80 if anim_name == "Walk" else 0.92)
+	_anim_player.play(anim_name, 0.14, 0.80 if anim_name == "Walk" else 1.0)

@@ -40,6 +40,7 @@ var _knockback_vel: Vector3 = Vector3.ZERO
 var _current_anim: String = ""
 
 var _model_root: Node3D
+var _anim_pivot: Node3D
 var _anim_player: AnimationPlayer
 var _glow_light: OmniLight3D
 var _cast_orb: MeshInstance3D
@@ -72,16 +73,20 @@ func _ready() -> void:
 	_model_root.scale = Vector3.ONE * MODEL_SCALE
 	add_child(_model_root)
 
+	_anim_pivot = Node3D.new()
+	_model_root.add_child(_anim_pivot)
+
 	var scene: PackedScene = load("res://assets/models/chalk_acolyte.glb")
 	if scene != null:
 		var inst := scene.instantiate()
-		_model_root.add_child(inst)
+		_anim_pivot.add_child(inst)
 		_anim_player = _find_animation_player(inst)
 		_collect_meshes(inst)
 		if _anim_player != null:
 			for loop_name in ["Idle", "Walk"]:
 				if _anim_player.has_animation(loop_name):
 					_anim_player.get_animation(loop_name).loop_mode = Animation.LOOP_LINEAR
+			_build_attack_animations(inst)
 			_play_anim("Idle")
 
 	_glow_light = OmniLight3D.new()
@@ -200,9 +205,72 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move_vec.z * status.get_move_mult() + _knockback_vel.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	move_and_slide()
+	if is_instance_valid(_anim_pivot):
+		var target_pos := Vector3.ZERO
+		var target_rot_x := 0.0
+		if _state == State.WINDUP:
+			var p := clampf(1.0 - _state_timer / 0.72, 0.0, 1.0)
+			if not _cast_fired:
+				target_pos = Vector3(0.0, 0.16 * p if _casting_heal else 0.06 * p, -0.18 * p)
+				target_rot_x = deg_to_rad(-14.0 * p)
+			else:
+				target_pos = Vector3(0.0, 0.08 if _casting_heal else 0.0, 0.24)
+				target_rot_x = deg_to_rad(14.0)
+		var b := minf(1.0, delta * 14.0)
+		_anim_pivot.position = _anim_pivot.position.lerp(target_pos, b)
+		_anim_pivot.rotation.x = lerp_angle(_anim_pivot.rotation.x, target_rot_x, b)
 	if global_position.y < -4.0:
 		global_position = home_position
 		velocity = Vector3.ZERO
+
+
+func _build_attack_animations(inst: Node) -> void:
+	# Twin-bolt cast: gather cyan resonance inward & back, then fling both hands decisively forward!
+	EnemyRigAnim.synthesize_53_attack(_anim_player, inst, "Attack", 0.72, [
+		{"t": 0.00, "idle": true},
+		{
+			"t": 0.36,
+			"spine": Vector3(deg_to_rad(-18.0), deg_to_rad(-14.0), 0.0),
+			"head": Vector3(deg_to_rad(-12.0), deg_to_rad(10.0), 0.0),
+			"arm_r": Vector3(-0.35, 0.62, 0.70),
+			"fore_r": Vector3(0.18, 0.78, 0.60),
+			"arm_l": Vector3(0.35, 0.62, 0.70),
+			"fore_l": Vector3(-0.18, 0.78, 0.60),
+		},
+		{
+			"t": 0.50,
+			"spine": Vector3(deg_to_rad(20.0), deg_to_rad(10.0), 0.0),
+			"head": Vector3(deg_to_rad(10.0), 0.0, 0.0),
+			"arm_r": Vector3(-0.22, 0.08, 0.97),
+			"fore_r": Vector3(-0.28, 0.14, 0.95),
+			"arm_l": Vector3(0.22, 0.08, 0.97),
+			"fore_l": Vector3(0.28, 0.14, 0.95),
+		},
+		{"t": 0.72, "idle": true},
+	])
+	# Sanctum heal pulse: hoist both arms skyward in invocation, then fling wide open!
+	EnemyRigAnim.synthesize_53_attack(_anim_player, inst, "AttackHeal", 0.72, [
+		{"t": 0.00, "idle": true},
+		{
+			"t": 0.40,
+			"spine": Vector3(deg_to_rad(-22.0), 0.0, 0.0),
+			"head": Vector3(deg_to_rad(-24.0), 0.0, 0.0),
+			"arm_r": Vector3(-0.32, 0.92, 0.22),
+			"fore_r": Vector3(-0.20, 0.96, 0.20),
+			"arm_l": Vector3(0.32, 0.92, 0.22),
+			"fore_l": Vector3(0.20, 0.96, 0.20),
+		},
+		{
+			"t": 0.54,
+			"spine": Vector3(deg_to_rad(14.0), 0.0, 0.0),
+			"head": Vector3(deg_to_rad(8.0), 0.0, 0.0),
+			"arm_r": Vector3(-0.92, 0.24, 0.30),
+			"fore_r": Vector3(-0.95, 0.18, 0.25),
+			"arm_l": Vector3(0.92, 0.24, 0.30),
+			"fore_l": Vector3(0.95, 0.18, 0.25),
+		},
+		{"t": 0.72, "idle": true},
+	])
 
 
 func _start_cast(dir: Vector3, is_heal: bool) -> void:
@@ -215,7 +283,7 @@ func _start_cast(dir: Vector3, is_heal: bool) -> void:
 	var m := _cast_orb.material_override as StandardMaterial3D
 	m.emission = Color(0.45, 1.0, 0.62) if is_heal else Color(0.32, 0.95, 1.0)
 	_face_dir(dir, 1.0)
-	_play_anim("Attack", true)
+	_play_anim("AttackHeal" if is_heal else "Attack", true)
 	AudioManager.play_sfx("acolyte_chant", 0.08, -3.5, 220)
 
 
@@ -390,4 +458,4 @@ func _play_anim(anim_name: String, force: bool = false) -> void:
 	if not force and _current_anim == anim_name and _anim_player.is_playing():
 		return
 	_current_anim = anim_name
-	_anim_player.play(anim_name, 0.10, 1.12 if anim_name == "Attack" else 1.0)
+	_anim_player.play(anim_name, 0.10, 1.0)

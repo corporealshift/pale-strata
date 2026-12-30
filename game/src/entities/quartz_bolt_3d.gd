@@ -12,6 +12,8 @@ var target_player: Player3D
 var shooter: EnemyStatus
 var speed: float = 12.6
 var damage: float = 16.0
+## Bolt crystal glow color (cyan by default; lavender for Choir Cantors, emerald for Arbalests).
+var tint: Color = Color(0.26, 0.92, 1.0)
 ## Fans of bolts leave this off: the mobile renderer allows few lights per mesh.
 var lit: bool = true
 
@@ -27,16 +29,16 @@ func _ready() -> void:
 	_shard.mesh = prism
 	_shard.rotation_degrees.x = 90.0
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.75, 0.98, 1.0)
+	mat.albedo_color = tint.lerp(Color.WHITE, 0.55)
 	mat.emission_enabled = true
-	mat.emission = Color(0.26, 0.92, 1.0)
+	mat.emission = tint
 	mat.emission_energy_multiplier = 4.2
 	_shard.material_override = mat
 	add_child(_shard)
 
 	if lit:
 		var light := OmniLight3D.new()
-		light.light_color = Color(0.28, 0.92, 1.0)
+		light.light_color = tint
 		light.light_energy = 2.6
 		light.omni_range = 4.5
 		add_child(light)
@@ -49,7 +51,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var next := position + dir * speed * delta
 	if is_blocked(self, position, next):
-		CombatVFX3D.spawn_hit_burst(get_parent(), position, Color(0.32, 0.94, 1.0), false)
+		CombatVFX3D.spawn_hit_burst(get_parent(), position, tint, false)
 		queue_free()
 		return
 	position = next
@@ -58,7 +60,7 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(target_player):
 		var offset := target_player.global_position - global_position
 		if Vector2(offset.x, offset.z).length() <= HIT_RADIUS:
-			CombatVFX3D.spawn_hit_burst(get_parent(), global_position, Color(0.32, 0.94, 1.0), false)
+			CombatVFX3D.spawn_hit_burst(get_parent(), global_position, tint, false)
 			if is_instance_valid(shooter):
 				shooter.strike(target_player, damage)
 			else:

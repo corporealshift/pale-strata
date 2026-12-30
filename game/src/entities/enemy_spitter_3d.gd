@@ -35,6 +35,7 @@ var _knockback_vel: Vector3 = Vector3.ZERO
 var _current_anim: String = ""
 
 var _model_root: Node3D
+var _anim_pivot: Node3D
 var _anim_player: AnimationPlayer
 var _glow_light: OmniLight3D
 var _charge_orb: MeshInstance3D
@@ -67,16 +68,20 @@ func _ready() -> void:
 	_model_root = Node3D.new()
 	add_child(_model_root)
 
+	_anim_pivot = Node3D.new()
+	_model_root.add_child(_anim_pivot)
+
 	var scene: PackedScene = load("res://assets/models/quartz_spitter.glb")
 	if scene != null:
 		var inst := scene.instantiate()
-		_model_root.add_child(inst)
+		_anim_pivot.add_child(inst)
 		_anim_player = _find_animation_player(inst)
 		_collect_meshes(inst)
 		if _anim_player != null:
 			for loop_name in ["Idle", "Walk"]:
 				if _anim_player.has_animation(loop_name):
 					_anim_player.get_animation(loop_name).loop_mode = Animation.LOOP_LINEAR
+			_build_attack_animation(inst)
 			_play_anim("Idle")
 
 	# Luminous cyan crystalline chest/jaw light
@@ -228,10 +233,50 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 	move_and_slide()
+	if is_instance_valid(_anim_pivot):
+		var target_pos := Vector3.ZERO
+		var target_rot_x := 0.0
+		if _state == State.WINDUP:
+			if not _shot_fired:
+				var p := clampf(1.0 - (_state_timer - 0.22) / 0.40, 0.0, 1.0)
+				target_pos = Vector3(0.0, 0.08 * p, -0.24 * p)
+				target_rot_x = deg_to_rad(-22.0 * p)
+			else:
+				target_pos = Vector3(0.0, -0.04, 0.30)
+				target_rot_x = deg_to_rad(24.0)
+		var b := minf(1.0, delta * 16.0)
+		_anim_pivot.position = _anim_pivot.position.lerp(target_pos, b)
+		_anim_pivot.rotation.x = lerp_angle(_anim_pivot.rotation.x, target_rot_x, b)
 
 	if global_position.y < -4.0:
 		global_position = home_position
 		velocity = Vector3.ZERO
+
+
+func _build_attack_animation(inst: Node) -> void:
+	# Crystal spit: arch head & torso far back while flaring claws wide, then whip forward to fire!
+	EnemyRigAnim.synthesize_53_attack(_anim_player, inst, "Attack", 0.62, [
+		{"t": 0.00, "idle": true},
+		{
+			"t": 0.34,
+			"spine": Vector3(deg_to_rad(-28.0), 0.0, 0.0),
+			"head": Vector3(deg_to_rad(-26.0), 0.0, 0.0),
+			"arm_r": Vector3(-0.78, 0.36, -0.50),
+			"fore_r": Vector3(-0.72, 0.56, -0.40),
+			"arm_l": Vector3(0.78, 0.36, -0.50),
+			"fore_l": Vector3(0.72, 0.56, -0.40),
+		},
+		{
+			"t": 0.45,
+			"spine": Vector3(deg_to_rad(30.0), 0.0, 0.0),
+			"head": Vector3(deg_to_rad(26.0), 0.0, 0.0),
+			"arm_r": Vector3(-0.48, -0.22, 0.85),
+			"fore_r": Vector3(-0.36, -0.08, 0.93),
+			"arm_l": Vector3(0.48, -0.22, 0.85),
+			"fore_l": Vector3(0.36, -0.08, 0.93),
+		},
+		{"t": 0.62, "idle": true},
+	])
 
 
 func _has_clear_shot() -> bool:
@@ -353,7 +398,7 @@ func _play_anim(anim_name: String, force: bool = false) -> void:
 	var speed := 1.0
 	match anim_name:
 		"Attack":
-			speed = 1.25
+			speed = 1.0
 		"Walk":
 			speed = 1.35
 	_anim_player.play(anim_name, 0.10, speed)

@@ -36,6 +36,7 @@ var _knockback_vel: Vector3 = Vector3.ZERO
 var _current_anim: String = ""
 
 var _model_root: Node3D
+var _anim_pivot: Node3D
 var _anim_player: AnimationPlayer
 var _glow_light: OmniLight3D
 var _aim_beam: MeshInstance3D
@@ -68,16 +69,20 @@ func _ready() -> void:
 	_model_root.scale = Vector3.ONE * MODEL_SCALE
 	add_child(_model_root)
 
+	_anim_pivot = Node3D.new()
+	_model_root.add_child(_anim_pivot)
+
 	var scene: PackedScene = load("res://assets/models/marrow_arbalest.glb")
 	if scene != null:
 		var inst := scene.instantiate()
-		_model_root.add_child(inst)
+		_anim_pivot.add_child(inst)
 		_anim_player = _find_animation_player(inst)
 		_collect_meshes(inst)
 		if _anim_player != null:
 			for loop_name in ["Idle", "Walk"]:
 				if _anim_player.has_animation(loop_name):
 					_anim_player.get_animation(loop_name).loop_mode = Animation.LOOP_LINEAR
+			_build_attack_animation(inst)
 			_play_anim("Idle")
 
 	# Eerie glowing emerald ocular light
@@ -187,9 +192,59 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move_vec.z * status.get_move_mult() + _knockback_vel.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	move_and_slide()
+	if is_instance_valid(_anim_pivot):
+		var target_pos := Vector3.ZERO
+		var target_rot_x := 0.0
+		if _state == State.WINDUP:
+			if not _shot_fired:
+				var p := clampf(1.0 - (_state_timer - 0.16) / 0.62, 0.0, 1.0)
+				target_pos = Vector3(0.0, -0.05 * p, 0.10 * p)
+				target_rot_x = deg_to_rad(8.0 * p)
+			else:
+				# Crisp crossbow sniper kickback!
+				target_pos = Vector3(0.0, 0.04, -0.26)
+				target_rot_x = deg_to_rad(-16.0)
+		var b := minf(1.0, delta * 16.0)
+		_anim_pivot.position = _anim_pivot.position.lerp(target_pos, b)
+		_anim_pivot.rotation.x = lerp_angle(_anim_pivot.rotation.x, target_rot_x, b)
 	if global_position.y < -4.0:
 		global_position = home_position
 		velocity = Vector3.ZERO
+
+
+func _build_attack_animation(inst: Node) -> void:
+	# Sniper brace: raise crossbow straight down the emerald sightline, lock steady, then sharp recoil kick!
+	EnemyRigAnim.synthesize_53_attack(_anim_player, inst, "Attack", 0.78, [
+		{"t": 0.00, "idle": true},
+		{
+			"t": 0.18,
+			"spine": Vector3(deg_to_rad(8.0), deg_to_rad(-16.0), 0.0),
+			"head": Vector3(deg_to_rad(6.0), deg_to_rad(14.0), 0.0),
+			"arm_r": Vector3(0.08, 0.02, 0.99),
+			"fore_r": Vector3(0.06, 0.10, 0.99),
+			"arm_l": Vector3(-0.34, -0.08, 0.94),
+			"fore_l": Vector3(-0.54, 0.12, 0.83),
+		},
+		{
+			"t": 0.58,
+			"spine": Vector3(deg_to_rad(10.0), deg_to_rad(-18.0), 0.0),
+			"head": Vector3(deg_to_rad(8.0), deg_to_rad(16.0), 0.0),
+			"arm_r": Vector3(0.08, 0.04, 0.99),
+			"fore_r": Vector3(0.06, 0.12, 0.99),
+			"arm_l": Vector3(-0.34, -0.06, 0.94),
+			"fore_l": Vector3(-0.54, 0.14, 0.83),
+		},
+		{
+			"t": 0.66,
+			"spine": Vector3(deg_to_rad(-18.0), deg_to_rad(-8.0), 0.0),
+			"head": Vector3(deg_to_rad(-14.0), deg_to_rad(8.0), 0.0),
+			"arm_r": Vector3(0.04, 0.42, 0.90),
+			"fore_r": Vector3(0.02, 0.58, 0.81),
+			"arm_l": Vector3(-0.28, 0.24, 0.93),
+			"fore_l": Vector3(-0.46, 0.44, 0.77),
+		},
+		{"t": 0.78, "idle": true},
+	])
 
 
 func _fire_sniper_bolt(dir: Vector3) -> void:
@@ -198,6 +253,7 @@ func _fire_sniper_bolt(dir: Vector3) -> void:
 	bolt.position = global_position + Vector3(0.0, 1.32, 0.0) + dir * 0.75
 	bolt.dir = Vector3(dir.x, 0.0, dir.z).normalized()
 	bolt.speed = 16.8
+	bolt.tint = Color(0.46, 1.0, 0.38)
 	bolt.target_player = target_player
 	bolt.shooter = status
 	bolt.damage = 20.0 * damage_mult
@@ -331,4 +387,4 @@ func _play_anim(anim_name: String, force: bool = false) -> void:
 	if not force and _current_anim == anim_name and _anim_player.is_playing():
 		return
 	_current_anim = anim_name
-	_anim_player.play(anim_name, 0.10, 1.25 if anim_name == "Walk" else 1.15)
+	_anim_player.play(anim_name, 0.10, 1.25 if anim_name == "Walk" else 1.0)

@@ -36,8 +36,14 @@ var _casting_ward: bool = false
 var _cast_fired: bool = false
 var _knockback_vel: Vector3 = Vector3.ZERO
 var _current_anim: String = ""
+var _anim_clock: float = 0.0
+var _strike_anim_timer: float = 0.0
+var _strike_was_ward: bool = false
+var _hit_recoil: float = 0.0
 
 var _model_root: Node3D
+var _anim_pivot: Node3D
+var _rig: EnemyRigAnim.Rig7
 var _anim_player: AnimationPlayer
 var _glow_light: OmniLight3D
 var _cast_orb: MeshInstance3D
@@ -70,14 +76,22 @@ func _ready() -> void:
 	_model_root.scale = Vector3.ONE * MODEL_SCALE
 	add_child(_model_root)
 
+	_anim_pivot = Node3D.new()
+	_model_root.add_child(_anim_pivot)
+
 	var path := "res://assets/models/choir_cantor.glb"
 	var scene: PackedScene = load(path) if ResourceLoader.exists(path) else load("res://assets/models/chalk_acolyte.glb")
 	if scene != null:
 		var inst := scene.instantiate()
-		_model_root.add_child(inst)
+		_anim_pivot.add_child(inst)
 		_anim_player = _find_animation_player(inst)
 		_collect_meshes(inst)
-		if _anim_player != null:
+		_rig = EnemyRigAnim.Rig7.bind(inst)
+		if _rig.is_valid() and _rig.has_bone("Base_L"):
+			if _anim_player != null:
+				_anim_player.stop()
+				_anim_player = null
+		elif _anim_player != null:
 			for loop_name in ["Idle", "Walk"]:
 				if _anim_player.has_animation(loop_name):
 					_anim_player.get_animation(loop_name).loop_mode = Animation.LOOP_LINEAR
@@ -167,14 +181,23 @@ func _physics_process(delta: float) -> void:
 			State.WINDUP:
 				_state_timer -= delta
 				_face_dir(dir, minf(1.0, delta * 6.0))
+				var dur := 0.82 if _casting_ward else 0.68
+				var ct := clampf(1.0 - (_state_timer / dur), 0.0, 1.0)
+				_cast_orb.scale = Vector3.ONE * lerpf(0.35, 1.55, ct)
+				_glow_light.light_energy = lerpf(1.9, 4.4, ct)
 				if not _cast_fired and _state_timer <= 0.22:
 					_cast_fired = true
+					_strike_anim_timer = 0.44
+					_strike_was_ward = _casting_ward
 					_cast_orb.visible = false
+					_glow_light.light_energy = 1.9
 					if _casting_ward:
 						_cast_choir_ward()
 					else:
 						_fire_bolts(dir)
 				if _state_timer <= 0.0:
+					_cast_orb.visible = false
+					_glow_light.light_energy = 1.9
 					_state = State.RECOVER
 					_state_timer = 0.65
 			State.RECOVER:
@@ -191,33 +214,111 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move_vec.z * status.get_move_mult() + _knockback_vel.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	move_and_slide()
-	if is_instance_valid(_model_root):
-		var t := Time.get_ticks_msec() * 0.001
-		var spd := Vector2(move_vec.x, move_vec.z).length()
-		var target_pos := Vector3(0.0, sin(t * 2.6) * 0.05, 0.0)
-		var target_rot_x := 0.0
-		var target_rot_z := 0.0
-		if _state == State.WINDUP:
-			var dur := 0.82 if _casting_ward else 0.68
-			var p := clampf(1.0 - _state_timer / dur, 0.0, 1.0)
-			if not _cast_fired:
-				target_pos.y = 0.16 * p
-				target_rot_x = deg_to_rad(-16.0 * p)
-				target_rot_z = sin(t * 24.0) * deg_to_rad(3.0 * p)
-			else:
-				target_pos.z = 0.24
-				target_rot_x = deg_to_rad(20.0)
-		elif _state == State.HITSTUN:
-			target_rot_x = deg_to_rad(-18.0)
-		elif spd > 0.2:
-			target_pos.y = absf(sin(t * 8.0)) * 0.09
-			target_rot_z = sin(t * 8.0) * deg_to_rad(5.0)
-		_model_root.position = _model_root.position.lerp(target_pos, minf(1.0, delta * 12.0))
-		_model_root.rotation.x = lerp_angle(_model_root.rotation.x, target_rot_x, minf(1.0, delta * 12.0))
-		_model_root.rotation.z = lerp_angle(_model_root.rotation.z, target_rot_z, minf(1.0, delta * 12.0))
+	_update_cantor_anim(delta, Vector2(move_vec.x, move_vec.z).length())
 	if global_position.y < -4.0:
 		global_position = home_position
 		velocity = Vector3.ZERO
+
+
+func _update_cantor_anim(delta: float, spd: float) -> void:
+	if not is_instance_valid(_anim_pivot):
+		return
+	_anim_clock += delta
+	_hit_recoil = maxf(0.0, _hit_recoil - delta * 6.5)
+	if _strike_anim_timer > 0.0:
+		_strike_anim_timer = maxf(0.0, _strike_anim_timer - delta)
+
+	var t := _anim_clock
+	var p_pos := Vector3(0.0, sin(t * 2.4) * 0.04, 0.0)
+	var p_rot := Vector3.ZERO
+	var spine := Vector3.ZERO
+	var head := Vector3.ZERO
+	var arm_l := Vector3.ZERO
+	var arm_r := Vector3.ZERO
+	var base_l := Vector3.ZERO
+	var base_r := Vector3.ZERO
+
+	if _state == State.WINDUP and not _cast_fired:
+		var dur := 0.82 if _casting_ward else 0.68
+		var p := clampf(1.0 - (_state_timer - 0.22) / maxf(0.1, dur - 0.22), 0.0, 1.0)
+		var ep := pow(p, 0.78)
+		var tremble := sin(t * 44.0) * deg_to_rad(2.5) * ep
+		if _casting_ward:
+			# Levitate & raise both arms wide overhead like a choir conductor invoking a hymn!
+			p_pos = Vector3(0.0, 0.24 * ep, 0.0)
+			p_rot = Vector3(deg_to_rad(-14.0 * ep), tremble, tremble)
+			spine = Vector3(deg_to_rad(-20.0 * ep), 0.0, 0.0)
+			head = Vector3(deg_to_rad(-24.0 * ep), 0.0, 0.0)
+			arm_l = Vector3(deg_to_rad(-118.0 * ep), 0.0, deg_to_rad(-42.0 * ep))
+			arm_r = Vector3(deg_to_rad(-118.0 * ep), 0.0, deg_to_rad(42.0 * ep))
+		else:
+			# Coil torso & raise censer-staff high to gather lavender harmonic bolts!
+			p_pos = Vector3(0.0, 0.10 * ep, -0.22 * ep)
+			p_rot = Vector3(deg_to_rad(-14.0 * ep), deg_to_rad(-16.0 * ep) + tremble, 0.0)
+			spine = Vector3(deg_to_rad(-18.0 * ep), deg_to_rad(-22.0 * ep), 0.0)
+			head = Vector3(deg_to_rad(-8.0 * ep), deg_to_rad(18.0 * ep), 0.0)
+			arm_r = Vector3(deg_to_rad(-122.0 * ep), 0.0, deg_to_rad(24.0 * ep))
+			arm_l = Vector3(deg_to_rad(-62.0 * ep), deg_to_rad(22.0 * ep), deg_to_rad(-14.0 * ep))
+	elif _strike_anim_timer > 0.0:
+		var st := 1.0 - (_strike_anim_timer / 0.44)
+		var k := sin(minf(1.0, st * 3.4) * PI * 0.5) if st < 0.24 else pow(maxf(0.0, 1.0 - (st - 0.24) / 0.76), 1.35)
+		if _strike_was_ward:
+			# Snap arms flung wide open as the violet Choir Ward ring radiates!
+			p_pos = Vector3(0.0, 0.12 * k, 0.10 * k)
+			p_rot = Vector3(deg_to_rad(14.0 * k), 0.0, 0.0)
+			spine = Vector3(deg_to_rad(18.0 * k), 0.0, 0.0)
+			head = Vector3(deg_to_rad(12.0 * k), 0.0, 0.0)
+			arm_l = Vector3(deg_to_rad(-36.0 * k), 0.0, deg_to_rad(-76.0 * k))
+			arm_r = Vector3(deg_to_rad(-36.0 * k), 0.0, deg_to_rad(76.0 * k))
+		else:
+			# Decisive forward staff thrust launching the three lavender bolts!
+			p_pos = Vector3(0.0, 0.02 * k, 0.36 * k)
+			p_rot = Vector3(deg_to_rad(18.0 * k), deg_to_rad(16.0 * k), 0.0)
+			spine = Vector3(deg_to_rad(24.0 * k), deg_to_rad(24.0 * k), 0.0)
+			head = Vector3(deg_to_rad(8.0 * k), deg_to_rad(-14.0 * k), 0.0)
+			arm_r = Vector3(deg_to_rad(-84.0 * k), deg_to_rad(-14.0 * k), deg_to_rad(-10.0 * k))
+			arm_l = Vector3(deg_to_rad(26.0 * k), 0.0, deg_to_rad(-24.0 * k))
+	elif _state == State.HITSTUN:
+		p_pos = Vector3(0.0, 0.04, -0.22)
+		p_rot = Vector3(deg_to_rad(-22.0), 0.0, deg_to_rad(8.0))
+		spine = Vector3(deg_to_rad(-18.0), 0.0, 0.0)
+		arm_l = Vector3(deg_to_rad(-22.0), 0.0, deg_to_rad(-30.0))
+		arm_r = Vector3(deg_to_rad(-22.0), 0.0, deg_to_rad(30.0))
+	elif spd > 0.2:
+		var w := t * 7.5
+		var s := sin(w)
+		p_pos.y = absf(s) * 0.08
+		p_rot = Vector3(deg_to_rad(5.0), s * deg_to_rad(4.0), s * deg_to_rad(4.5))
+		spine = Vector3(deg_to_rad(6.0), -s * deg_to_rad(8.0), 0.0)
+		arm_r = Vector3(deg_to_rad(-34.0 - s * 14.0), 0.0, deg_to_rad(8.0))
+		arm_l = Vector3(s * deg_to_rad(18.0), 0.0, deg_to_rad(-6.0))
+		base_l = Vector3(-s * deg_to_rad(22.0), 0.0, 0.0)
+		base_r = Vector3(s * deg_to_rad(22.0), 0.0, 0.0)
+	else:
+		var b := sin(t * 2.2)
+		spine = Vector3(b * deg_to_rad(4.0), 0.0, 0.0)
+		head = Vector3(b * deg_to_rad(5.0), sin(t * 1.2) * deg_to_rad(10.0), 0.0)
+		arm_r = Vector3(deg_to_rad(-26.0 + b * 6.0), 0.0, deg_to_rad(8.0))
+		arm_l = Vector3(deg_to_rad(-10.0 - b * 5.0), 0.0, deg_to_rad(-8.0))
+
+	if _hit_recoil > 0.01:
+		spine.x -= deg_to_rad(10.0) * _hit_recoil
+		head.x -= deg_to_rad(12.0) * _hit_recoil
+
+	var blend := minf(1.0, delta * 14.0)
+	_anim_pivot.position = _anim_pivot.position.lerp(p_pos, blend)
+	_anim_pivot.rotation = Vector3(
+		lerp_angle(_anim_pivot.rotation.x, p_rot.x, blend),
+		lerp_angle(_anim_pivot.rotation.y, p_rot.y, blend),
+		lerp_angle(_anim_pivot.rotation.z, p_rot.z, blend),
+	)
+	if _rig != null and _rig.is_valid():
+		_rig.pose_char("Spine", spine, 0.34)
+		_rig.pose_char("Head", head, 0.34)
+		_rig.pose_char("Arm_L", arm_l, 0.36)
+		_rig.pose_char("Arm_R", arm_r, 0.36)
+		_rig.pose_char("Base_L", base_l, 0.28)
+		_rig.pose_char("Base_R", base_r, 0.28)
 
 
 func _start_cast(dir: Vector3, is_ward: bool) -> void:
@@ -263,13 +364,18 @@ func _fire_bolts(dir: Vector3) -> void:
 	_cast_cooldown = 2.4
 	if get_parent() == null:
 		return
-	for ang_deg: float in [-10.0, 0.0, 10.0]:
+	var base_dir := Vector3(dir.x, 0.0, dir.z).normalized()
+	for ang_deg: float in [-11.0, 0.0, 11.0]:
 		var b := QuartzBolt3D.new()
-		b.direction = dir.rotated(Vector3.UP, deg_to_rad(ang_deg))
-		b.speed = 11.2
+		var d := base_dir.rotated(Vector3.UP, deg_to_rad(ang_deg))
+		b.dir = d
+		b.speed = 11.4
 		b.damage = 11.0 * damage_mult
-		b.color = Color(0.82, 0.54, 1.0)
-		b.position = global_position + Vector3(0.0, 1.45, 0.0) + b.direction * 0.65
+		b.tint = Color(0.82, 0.54, 1.0)
+		b.lit = is_zero_approx(ang_deg)
+		b.target_player = target_player
+		b.shooter = status
+		b.position = global_position + Vector3(0.0, 1.45, 0.0) + d * 0.65
 		get_parent().add_child(b)
 
 
@@ -279,6 +385,7 @@ func take_damage(amount: float, knockback: Vector3, _accent: Color, interrupt: b
 	amount = status.take_hit(amount, interrupt)
 	interrupt = interrupt and status.staggers()
 	_hp = maxf(0.0, _hp - amount)
+	_hit_recoil = 1.0
 	_apply_hit_flash()
 	_update_hp_bar()
 	if _hp <= 0.0:
