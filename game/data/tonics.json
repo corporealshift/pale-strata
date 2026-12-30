@@ -30,7 +30,7 @@
       "duration": 25.0,
       "gold_cost": 35,
       "max_stack": 3,
-      "description": "+65% energy regeneration, +25% Harmonic damage, and -20% cooldowns for 25 seconds",
+      "description": "+65% Energy Flask potency, +25% Harmonic damage, and -20% cooldowns for 25 seconds",
       "modifiers": [
         {
           "key": "energy_regen_pct",
@@ -79,7 +79,7 @@
       "duration": 45.0,
       "gold_cost": 999,
       "max_stack": 3,
-      "description": "A crucible brew: -22% damage taken, +20% damage of all kinds, +15% critical chance, and +45% energy regeneration for 45 seconds",
+      "description": "A crucible brew: -22% damage taken, +20% damage of all kinds, +15% critical chance, and +45% Energy Flask potency for 45 seconds",
       "modifiers": [
         {
           "key": "damage_taken_pct",

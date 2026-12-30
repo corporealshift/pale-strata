@@ -402,7 +402,7 @@
         "secret_id": "resonance_conduit",
         "hint": "Find the Resonance Conduit"
       },
-      "text": "The Resonance Conduit hums at the same note as the town well, and when I traced that note down through the Foundations I found the hall where the Arch-Calcinator keeps its furnace guard. Orin does not claim to know what it was built to burn, only that the foundations below it are older than the town above them, and that the guard wakes when the hall is disturbed."
+      "text": "The Resonance Conduit hums at the exact same note as our town well, and tracing that vibration down through the Foundations led straight to the Arch-Calcinator's chamber. I still don't know what those furnaces were originally built to fire, though the stonework down there looks centuries older than Chalkhead itself."
     },
     {
       "id": "the_drowned_regulator",
@@ -414,7 +414,7 @@
         "secret_id": "tide_register",
         "hint": "Find the Tide Register"
       },
-      "text": "The Tide Register records the water level twice a day for two hundred years, and the last entries are all the same number. Haldor checked the valves himself and found the Regulator still holding that level by hand cranks nobody has touched. He does not claim the Regulator was built to starve the wells, only that it has held them at exactly the level the register kept, and that the level never changed while the town dried."
+      "text": "The Tide Register logged the exact same water depth twice a day for two hundred years, and when I inspected the pressure hall myself I found the Drowned Regulator still holding the sluice wheels in place. Whatever starved Chalkhead's wells wasn't a drought - that machine kept the water locked down below the whole time."
     },
     {
       "id": "the_choir_sovereign",
@@ -426,7 +426,7 @@
         "secret_id": "ossuary_slab",
         "hint": "Find the Ossuary Slab"
       },
-      "text": "The Ossuary Slab lists forty masons, sixty water-carriers, nine cooks, and a single bell-ringer under one date, and the Sovereign keeps singing over the names. Old Wen does not claim the Sovereign was built to keep the dead upright, only that it still sings the hauling song the Acolytes use, and that the name scratched out on the slab is the one the Sovereign seems to be guarding."
+      "text": "Every name on the Ossuary Slab shares a single date - forty masons, sixty water-carriers, nine cooks, and one bell-ringer - and down in the deep nave the Choir Sovereign is still leading them in the old hauling chant. I suspect the scratched-out name at the bottom belonged to whoever was left in charge of that choir."
     },
     {
       "id": "the_slag_colossus",
@@ -438,7 +438,7 @@
         "secret_id": "slag_crucible",
         "hint": "Find the Slag Crucible"
       },
-      "text": "The Slag Crucible holds a bronze pour abandoned halfway, with a mould beside it the size of a door. Tallow does not claim the Colossus was built to tend the crucibles, only that it still guards the pour, and that the mould was left unfinished because whoever worked there stopped mid-pour and swept the floor before leaving."
+      "text": "Whoever worked the Slag Crucible walked off mid-pour and still took the time to sweep the foundry floor before leaving, which makes no sense unless they knew they weren't coming back. Meanwhile that Slag Colossus has been prowling around the unfinished bronze mould for two centuries, keeping the hearth hot."
     },
     {
       "id": "the_water_carriers_rota",
@@ -463,7 +463,7 @@
         "count": 10,
         "hint": "Fell 10 Kiln Hounds"
       },
-      "text": "Kiln Hounds patrol the hot sluice chambers where men could not stay an hour, and they still walk the same beats the First Builders set. Tallow does not claim they were built to guard anything in particular, only that they turn back toward the furnaces whenever they are disturbed, and that their furnace bellies stay warm long after the rooms around them cool."
+      "text": "Those riveted Kiln Hounds still walk the exact patrol loops through the hot sluice chambers where no human crew could last an hour. Even after you knock one loose from its post, its furnace belly stays blazing hot for hours, so the bronze alloy inside them has to be holding some kind of self-feeding ember."
     },
     {
       "id": "the_fourth_voice",
@@ -476,7 +476,7 @@
         "count": 10,
         "hint": "Silence 10 Choir Cantors"
       },
-      "text": "The lavender stone in the Singing Ossuary resonates in four clear parts, and Sera transcribed the fourth voice after silencing ten Cantors. She does not claim the fourth voice was meant for visitors, only that it sounds like a call to gather, and that the Cantors sing it before they shield the rest of the choir."
+      "text": "Once we cleared enough Choir Cantors out of the Singing Ossuary for me to hear myself think, I finally got the fourth vocal part written down on paper. It isn't a funeral hymn at all - it's a sharp rallying call meant to pull nearby constructs together and harden their shells before an impact."
     }
   ]
 }

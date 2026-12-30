@@ -996,7 +996,7 @@
         {
           "id": "four_part_echo",
           "name": "Four-Part Echo",
-          "brief": "The ossuary hums in four parts, and the fourth note only comes when a Cantor sings. Take four Cantors down and bring me the notes they were holding, because I want to hear what the fourth part is actually saying.",
+          "brief": "Those Choir Cantors down in the ossuary swing lavender censer-stones that drown out my tuning forks from two rooms away. Clear four of them out so I can finally take clean acoustic measurements.",
           "objective": {
             "type": "kill",
             "enemy": "cantor",
